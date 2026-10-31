@@ -43,7 +43,7 @@ const providerSdks = [
   "@openrouter/*",
 ];
 
-// Relative imports that reach into another workspace (use @wrider/* names instead).
+// Relative imports that reach into another workspace (use @prime/* names instead).
 const crossWorkspaceRelative = ["**/packages/**", "**/apps/**", "**/server/**", "**/tool-*/**"];
 
 /** @param {string} owner wrapper package name, or null */
@@ -52,7 +52,7 @@ function wrappedLibraryRules(owner) {
     .filter(([pkg]) => pkg !== owner)
     .map(([pkg, group]) => ({
       group,
-      message: `Wrap this library: import it only inside @wrider/${pkg}, then import @wrider/${pkg}.`,
+      message: `Wrap this library: import it only inside @prime/${pkg}, then import @prime/${pkg}.`,
     }));
 }
 
@@ -60,19 +60,19 @@ function restrictions({ owner = null, forbidTools = [], forbidApps = true, allow
   const patterns = [...wrappedLibraryRules(owner)];
   if (forbidTools.length > 0) {
     patterns.push({
-      group: forbidTools.map((t) => `@wrider/${t}`),
+      group: forbidTools.map((t) => `@prime/${t}`),
       message: "Tool packages never import each other or are imported by shared packages (ARCHITECTURE.md).",
     });
   }
   if (forbidApps) {
-    patterns.push({ group: ["@wrider/app-*"], message: "Nothing imports an app; apps are thin shells." });
+    patterns.push({ group: ["@prime/app-*"], message: "Nothing imports an app; apps are thin shells." });
   }
   if (!allowSdks) {
     patterns.push({ group: providerSdks, message: "AI providers are called only from server/." });
   }
   patterns.push({
     group: crossWorkspaceRelative,
-    message: "Don't reach into another workspace with a relative path; import its @wrider/* name.",
+    message: "Don't reach into another workspace with a relative path; import its @prime/* name.",
   });
   return ["error", { patterns }];
 }

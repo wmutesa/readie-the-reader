@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@wrider/storage";
+export const PACKAGE_NAME = "@prime/storage";
 
 export {
   databaseName,
@@ -12,13 +12,13 @@ export {
 } from "./database";
 
 export {
-  WRIDER_MIGRATIONS,
-  openWriderDatabase,
+  PRIME_MIGRATIONS,
+  openPrimeDatabase,
   type BoardItemRecord,
   type ClassmateMemoryRecord,
   type DiscussionRecord,
   type HighlightColor,
   type HighlightRecord,
   type ReaderFileRecord,
-  type WriderSchema,
+  type PrimeSchema,
 } from "./schema";

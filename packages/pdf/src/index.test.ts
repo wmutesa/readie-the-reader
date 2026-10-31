@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PACKAGE_NAME } from "./index";
 
-describe("@wrider/pdf", () => {
+describe("@prime/pdf", () => {
   it("loads", () => {
-    expect(PACKAGE_NAME).toBe("@wrider/pdf");
+    expect(PACKAGE_NAME).toBe("@prime/pdf");
   });
 });

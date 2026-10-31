@@ -1,5 +1,5 @@
 {
-  "name": "@wrider/storage",
+  "name": "@prime/storage",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@wrider/core": "*",
+    "@prime/core": "*",
     "dexie": "4.4.7"
   }
 }

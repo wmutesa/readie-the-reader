@@ -1,6 +1,6 @@
-// WRIDER's shared data model (docs/ARCHITECTURE.md → Data model). Every tool's stores are declared
+// PRIME Reader's data model. Every tool's stores are declared
 // here, in one ordered list of versions, so the suite's single database upgrades consistently.
-import type { AppId } from "@wrider/core";
+import type { AppId } from "@prime/core";
 import { openDatabase, type Database, type Migration } from "./database";
 
 /** A study-group session (M2). Tool-specific fields are kept as-is. */
@@ -46,7 +46,7 @@ export interface ReaderFileRecord {
 
 /**
  * A highlight on a PDF page. start/end are character offsets into the page's text (see
- * @wrider/pdf textModel); quote, prefix and suffix let us find the text again if it moves.
+ * @prime/pdf textModel); quote, prefix and suffix let us find the text again if it moves.
  */
 export interface HighlightRecord {
   id: string;
@@ -61,7 +61,7 @@ export interface HighlightRecord {
   createdAt: number;
 }
 
-export interface WriderSchema {
+export interface PrimeSchema {
   discussions: DiscussionRecord;
   boardItems: BoardItemRecord;
   classmateMemory: ClassmateMemoryRecord;
@@ -70,7 +70,7 @@ export interface WriderSchema {
 }
 
 /** Append new versions at the end; never edit a version that has shipped. */
-export const WRIDER_MIGRATIONS: readonly Migration<WriderSchema>[] = [
+export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
   {
     version: 1,
     stores: {
@@ -88,6 +88,6 @@ export const WRIDER_MIGRATIONS: readonly Migration<WriderSchema>[] = [
   },
 ];
 
-export function openWriderDatabase(appId: AppId): Database<WriderSchema> {
-  return openDatabase<WriderSchema>({ appId, migrations: WRIDER_MIGRATIONS });
+export function openPrimeDatabase(appId: AppId): Database<PrimeSchema> {
+  return openDatabase<PrimeSchema>({ appId, migrations: PRIME_MIGRATIONS });
 }

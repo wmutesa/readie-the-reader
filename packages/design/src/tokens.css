@@ -1,4 +1,4 @@
-/* WRIDER design tokens. Source of truth: docs/DESIGN.md (tokens.test.ts checks they match).
+/* PRIME Reader design tokens. Source of truth: docs/DESIGN.md (tokens.test.ts checks they match).
    Theme: light by default; dark with data-theme="dark" on <html>, or the system setting
    when no data-theme is set. */
 

@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@wrider/design";
+export const PACKAGE_NAME = "@prime/design";
 
 export { Avatar, type AvatarProps } from "./Avatar";
 export { avatarImages, reactionImages, type AvatarImage, type Reaction } from "./avatars";

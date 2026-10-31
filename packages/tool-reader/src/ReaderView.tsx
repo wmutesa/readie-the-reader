@@ -8,8 +8,8 @@ import {
   type PdfDocument,
   type PdfPage,
   type ScreenBox,
-} from "@wrider/pdf";
-import type { Database, HighlightColor, HighlightRecord, WriderSchema } from "@wrider/storage";
+} from "@prime/pdf";
+import type { Database, HighlightColor, HighlightRecord, PrimeSchema } from "@prime/storage";
 import { rectsForRange, selectionToPieces, TEXT_LAYER_CLASS } from "./selection";
 import "./reader.css";
 
@@ -27,7 +27,7 @@ const SCALE_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
 
 interface LoadedPage {
   page: PdfPage;
-  text: PageText & { items: import("@wrider/pdf").PdfTextItem[] };
+  text: PageText & { items: import("@prime/pdf").PdfTextItem[] };
 }
 
 interface PendingSelection {
@@ -156,7 +156,7 @@ function visibleHighlights(
 }
 
 export interface ReaderViewProps {
-  db: Database<WriderSchema>;
+  db: Database<PrimeSchema>;
 }
 
 export function ReaderView({ db }: ReaderViewProps) {

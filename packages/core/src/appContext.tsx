@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 /** Which app is running. Also used as the storage namespace prefix. */
-export type AppId = "wrider" | "writer" | "reader" | "board" | "journal" | "teach";
+export type AppId = "reader";
 
 /** Suite = all tools with cross-tool features; standalone = one sellable app. */
 export type AppMode = "suite" | "standalone";

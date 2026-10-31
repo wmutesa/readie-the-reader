@@ -1,11 +1,10 @@
 {
-  "name": "@wrider/core",
+  "name": "@prime/core",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./ai": "./src/ai.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

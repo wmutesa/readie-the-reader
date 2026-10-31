@@ -25,7 +25,7 @@ async function storedHighlights(page: Page) {
   return page.evaluate(
     () =>
       new Promise<unknown[]>((resolve, reject) => {
-        const open = indexedDB.open("wrider-reader");
+        const open = indexedDB.open("prime-reader");
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const db = open.result;

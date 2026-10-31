@@ -19,13 +19,11 @@ const v1: Migration<Schema> = {
 
 afterEach(async () => {
   await deleteDatabase("reader");
-  await deleteDatabase("writer");
 });
 
 describe("databaseName", () => {
   it("gives each app its own namespace", () => {
-    expect(databaseName("wrider")).toBe("wrider");
-    expect(databaseName("reader")).toBe("wrider-reader");
+    expect(databaseName("reader")).toBe("prime-reader");
   });
 });
 
@@ -43,16 +41,6 @@ describe("openDatabase", () => {
     await docs.delete("a");
     expect((await docs.list()).map((d) => d.id)).toEqual(["b"]);
     db.close();
-  });
-
-  it("keeps apps' data apart", async () => {
-    const reader = openDatabase<Schema>({ appId: "reader", migrations: [v1] });
-    const writer = openDatabase<Schema>({ appId: "writer", migrations: [v1] });
-    await reader.collection("documents").put({ id: "a", type: "reader", title: "Paper" });
-
-    expect(await writer.collection("documents").count()).toBe(0);
-    reader.close();
-    writer.close();
   });
 
   it("runs migrations on existing data", async () => {

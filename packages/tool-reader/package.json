@@ -1,5 +1,5 @@
 {
-  "name": "@wrider/tool-reader",
+  "name": "@prime/tool-reader",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@wrider/core": "*",
-    "@wrider/pdf": "*",
-    "@wrider/storage": "*",
+    "@prime/core": "*",
+    "@prime/pdf": "*",
+    "@prime/storage": "*",
     "react": "19.3.1"
   }
 }

@@ -1,9 +1,15 @@
 # PRIME Reader
 
-A private reader for PDFs: read the original layout, select text exactly, highlight it in four
-colors, and keep the highlights in a sidebar. Everything is saved on your own device.
+A private reader for PDFs. Read the original layout, select text exactly, highlight it in four
+colors, and keep every highlight in a sidebar. Everything stays on your own device.
 
-Part of the WRIDER academic workspace. This repository holds the standalone Reader only.
+## Features
+
+- Import a PDF; pages keep their original layout, with continuous scrolling and zoom.
+- Select text with the mouse, across lines and across pages. Selections are exact, character by character.
+- Four highlight colors. Highlights survive zoom and reload, and are re-found if the text moves.
+- Sidebar: highlights for this page or all pages, filter by color, show on page, copy, remove.
+- Page jump box; the sidebar collapses to give the pages more room.
 
 ## Run it
 
@@ -12,14 +18,15 @@ npm install
 npm run dev        # opens http://localhost:5175
 ```
 
-Click **Import PDF**, pick a PDF (or `tests/fixtures/sample.pdf`), and drag across text.
+Click **Import PDF** and pick a PDF, or use `tests/fixtures/sample.pdf` from this repo.
 
 ## Where data is saved
 
-In your browser's IndexedDB, under the site `http://localhost:5175`, in the database `wrider-reader`.
-Nothing is sent to a server. Clearing the site's data in the browser deletes the PDFs and highlights.
+In your browser's IndexedDB, under the site `http://localhost:5175`, in the database `prime-reader`
+(tables `readerFiles` and `highlights`). Nothing is sent to a server. Clearing the site's data in the
+browser deletes your PDFs and highlights. Other browsers and profiles do not see them.
 
-## Test
+## Test and build
 
 ```bash
 npm test           # unit tests
@@ -31,12 +38,13 @@ npm run e2e        # browser tests (Playwright)
 
 ## Layout
 
-- `apps/reader`: the standalone Reader app (Vite + React).
-- `packages/tool-reader`: the Reader UI and selection logic.
+- `apps/reader`: the app shell (Vite + React).
+- `packages/tool-reader`: the reader UI and selection logic.
 - `packages/pdf`: the only code that talks to PDF.js.
-- `packages/storage`: the IndexedDB schema.
-- `packages/core`, `packages/design`: shared app context and design tokens.
+- `packages/storage`: the IndexedDB schema and migrations.
+- `packages/core`: app context.
+- `packages/design`: base styles and fonts.
 
 ## Licenses
 
-PDF.js (Apache-2.0) and other notices are in `THIRD_PARTY_LICENSES.md`.
+See `THIRD_PARTY_LICENSES.md`.

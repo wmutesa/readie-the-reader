@@ -1,6 +1,6 @@
-import type { AppContextValue } from "@wrider/core";
+import type { AppContextValue } from "@prime/core";
 
-export const APP_NAME = "Reader";
+export const APP_NAME = "PRIME Reader";
 
 export const appContext: AppContextValue = {
   mode: "standalone",

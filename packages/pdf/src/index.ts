@@ -1,8 +1,8 @@
-// The only file that talks to PDF.js. Everything else in WRIDER uses these wrappers.
+// The only file that talks to PDF.js. Everything else in PRIME Reader uses these wrappers.
 import { buildPageText, type PageText } from "./textModel";
 
 export * from "./textModel";
-export const PACKAGE_NAME = "@wrider/pdf";
+export const PACKAGE_NAME = "@prime/pdf";
 
 type PdfJs = typeof import("pdfjs-dist");
 let pdfjsPromise: Promise<PdfJs> | null = null;
