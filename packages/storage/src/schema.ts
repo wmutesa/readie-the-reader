@@ -1,37 +1,10 @@
-// PRIME Reader's data model. Every tool's stores are declared
-// here, in one ordered list of versions, so the suite's single database upgrades consistently.
+// PRIME Reader's data model. Every store is declared here, in one ordered list of versions, so the
+// app's single database upgrades consistently. Append new versions at the end; never edit one that
+// has shipped.
 import type { AppId } from "@prime/core";
 import { openDatabase, type Database, type Migration } from "./database";
 
-/** A study-group session (M2). Tool-specific fields are kept as-is. */
-export interface DiscussionRecord {
-  id: string;
-  topic: string;
-  startedAt: number;
-  endedAt: number | null;
-  [field: string]: unknown;
-}
-
-/** One item on a board (shared board in M2, full Board in M6). */
-export interface BoardItemRecord {
-  id: string;
-  boardId: string;
-  kind: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  data: unknown;
-}
-
-/** What a classmate remembers about past sessions; the classmate decides whether to use it. */
-export interface ClassmateMemoryRecord {
-  classmateId: string;
-  summary: string;
-  updatedAt: number;
-}
-
-/** The four highlight colors. They carry no meaning (docs/PRODUCT.md, Reader). */
+/** The four highlight colors. They carry no meaning. */
 export type HighlightColor = "yellow" | "blue" | "pink" | "green";
 
 /** A PDF the Reader has imported. The bytes live in the app's own database. */
@@ -61,15 +34,67 @@ export interface HighlightRecord {
   createdAt: number;
 }
 
-export interface PrimeSchema {
-  discussions: DiscussionRecord;
-  boardItems: BoardItemRecord;
-  classmateMemory: ClassmateMemoryRecord;
-  readerFiles: ReaderFileRecord;
-  highlights: HighlightRecord;
+export interface ReplyRecord {
+  id: string;
+  text: string;
+  createdAt: number;
 }
 
-/** Append new versions at the end; never edit a version that has shipped. */
+/** A note goes to the sidebar; a comment stays in the margin next to its line, with replies. */
+export type NoteKind = "note" | "comment";
+
+/**
+ * A note or comment. When it is attached to text, start/end/quote/prefix/suffix work like a
+ * highlight's. A page note (the "+" button) has no text: start = end = 0, quote = "", line = 0.
+ */
+export interface NoteRecord {
+  id: string;
+  fileId: string;
+  page: number;
+  kind: NoteKind;
+  text: string;
+  start: number;
+  end: number;
+  quote: string;
+  prefix: string;
+  suffix: string;
+  /** 1-based line on the page, for labels like "p.4 · l.9". 0 for a page note. */
+  line: number;
+  resolved: boolean;
+  replies: ReplyRecord[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type SummaryScope = "page" | "range" | "all";
+
+/** A summary the reader writes in their own words, for one page, a page range or the whole file. */
+export interface SummaryRecord {
+  /** `${fileId}:${scope}:${fromPage}-${toPage}`, so each scope keeps one draft. */
+  id: string;
+  fileId: string;
+  scope: SummaryScope;
+  fromPage: number;
+  toPage: number;
+  text: string;
+  updatedAt: number;
+}
+
+/** Tables left over from the WRIDER suite. PRIME Reader never uses them; version 3 deletes them. */
+interface RemovedRecord {
+  [field: string]: unknown;
+}
+
+export interface PrimeSchema {
+  readerFiles: ReaderFileRecord;
+  highlights: HighlightRecord;
+  readerNotes: NoteRecord;
+  summaries: SummaryRecord;
+  discussions: RemovedRecord;
+  boardItems: RemovedRecord;
+  classmateMemory: RemovedRecord;
+}
+
 export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
   {
     version: 1,
@@ -84,6 +109,16 @@ export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
     stores: {
       readerFiles: { key: "id", indexes: ["addedAt"] },
       highlights: { key: "id", indexes: ["fileId", "page"] },
+    },
+  },
+  {
+    version: 3,
+    stores: {
+      readerNotes: { key: "id", indexes: ["fileId", "page"] },
+      summaries: { key: "id", indexes: ["fileId"] },
+      discussions: null,
+      boardItems: null,
+      classmateMemory: null,
     },
   },
 ];

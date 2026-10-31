@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Database, HighlightRecord, NoteRecord, PrimeSchema, SummaryRecord } from "@prime/storage";
+
+export interface Annotations {
+  highlights: HighlightRecord[];
+  notes: NoteRecord[];
+  summaries: SummaryRecord[];
+  /** False until the saved data of the open file has been read. */
+  ready: boolean;
+  addHighlights(records: HighlightRecord[]): Promise<void>;
+  removeHighlight(id: string): Promise<void>;
+  addNote(record: NoteRecord): Promise<void>;
+  editNote(id: string, text: string): Promise<void>;
+  removeNote(id: string): Promise<void>;
+  setResolved(id: string, resolved: boolean): Promise<void>;
+  addReply(noteId: string, text: string): Promise<void>;
+  saveSummary(record: SummaryRecord): Promise<void>;
+}
+
+/** The saved data of one file. `fileId` says which file it belongs to. */
+interface Loaded {
+  fileId: string;
+  highlights: HighlightRecord[];
+  notes: NoteRecord[];
+  summaries: SummaryRecord[];
+}
+
+const NONE: Pick<Loaded, "highlights" | "notes" | "summaries"> = { highlights: [], notes: [], summaries: [] };
+
+/** Everything the reader marked or wrote in one PDF, kept in step with the database. */
+export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null): Annotations {
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  // The latest notes. Every change starts from this copy and updates it at once, so two quick
+  // changes to the same note (a reply, then Resolve) never overwrite each other.
+  const notesRef = useRef<NoteRecord[]>([]);
+
+  useEffect(() => {
+    notesRef.current = [];
+    if (!fileId) return;
+    let cancelled = false;
+    void Promise.all([
+      db.collection("highlights").where("fileId", fileId),
+      db.collection("readerNotes").where("fileId", fileId),
+      db.collection("summaries").where("fileId", fileId),
+    ]).then(([highlights, notes, summaries]) => {
+      if (cancelled) return;
+      notesRef.current = notes;
+      setLoaded({ fileId, highlights, notes, summaries });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, fileId]);
+
+  // Data belongs to a file; while another file's data is still on screen it counts as not ready.
+  const current = loaded && loaded.fileId === fileId ? loaded : null;
+  const data = current ?? NONE;
+
+  const change = useCallback(
+    (apply: (data: Loaded) => Loaded) =>
+      setLoaded((prev) => (prev && prev.fileId === fileId ? apply(prev) : prev)),
+    [fileId],
+  );
+
+  const updateNotes = useCallback(
+    (apply: (notes: NoteRecord[]) => NoteRecord[]) => {
+      const next = apply(notesRef.current);
+      notesRef.current = next;
+      change((prev) => ({ ...prev, notes: next }));
+    },
+    [change],
+  );
+
+  const addHighlights = useCallback(
+    async (records: HighlightRecord[]) => {
+      for (const record of records) await db.collection("highlights").put(record);
+      change((prev) => ({ ...prev, highlights: [...prev.highlights, ...records] }));
+    },
+    [db, change],
+  );
+
+  const removeHighlight = useCallback(
+    async (id: string) => {
+      await db.collection("highlights").delete(id);
+      change((prev) => ({ ...prev, highlights: prev.highlights.filter((h) => h.id !== id) }));
+    },
+    [db, change],
+  );
+
+  const addNote = useCallback(
+    async (record: NoteRecord) => {
+      updateNotes((prev) => [...prev, record]);
+      await db.collection("readerNotes").put(record);
+    },
+    [db, updateNotes],
+  );
+
+  const changeNote = useCallback(
+    async (id: string, apply: (note: NoteRecord) => NoteRecord) => {
+      const existing = notesRef.current.find((n) => n.id === id);
+      if (!existing) return;
+      const next = apply(existing);
+      updateNotes((prev) => prev.map((n) => (n.id === id ? next : n)));
+      await db.collection("readerNotes").put(next);
+    },
+    [db, updateNotes],
+  );
+
+  const editNote = useCallback(
+    (id: string, text: string) => changeNote(id, (n) => ({ ...n, text, updatedAt: Date.now() })),
+    [changeNote],
+  );
+
+  const setResolved = useCallback(
+    (id: string, resolved: boolean) => changeNote(id, (n) => ({ ...n, resolved, updatedAt: Date.now() })),
+    [changeNote],
+  );
+
+  const addReply = useCallback(
+    (noteId: string, text: string) =>
+      changeNote(noteId, (n) => ({
+        ...n,
+        replies: [...n.replies, { id: crypto.randomUUID(), text, createdAt: Date.now() }],
+        updatedAt: Date.now(),
+      })),
+    [changeNote],
+  );
+
+  const removeNote = useCallback(
+    async (id: string) => {
+      updateNotes((prev) => prev.filter((n) => n.id !== id));
+      await db.collection("readerNotes").delete(id);
+    },
+    [db, updateNotes],
+  );
+
+  const saveSummary = useCallback(
+    async (record: SummaryRecord) => {
+      await db.collection("summaries").put(record);
+      change((prev) => ({ ...prev, summaries: [...prev.summaries.filter((s) => s.id !== record.id), record] }));
+    },
+    [db, change],
+  );
+
+  return {
+    highlights: data.highlights,
+    notes: data.notes,
+    summaries: data.summaries,
+    ready: fileId === null || current !== null,
+    addHighlights, removeHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary,
+  };
+}

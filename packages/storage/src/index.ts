@@ -14,11 +14,13 @@ export {
 export {
   PRIME_MIGRATIONS,
   openPrimeDatabase,
-  type BoardItemRecord,
-  type ClassmateMemoryRecord,
-  type DiscussionRecord,
   type HighlightColor,
   type HighlightRecord,
-  type ReaderFileRecord,
+  type NoteKind,
+  type NoteRecord,
   type PrimeSchema,
+  type ReaderFileRecord,
+  type ReplyRecord,
+  type SummaryRecord,
+  type SummaryScope,
 } from "./schema";
