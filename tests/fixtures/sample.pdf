@@ -3,48 +3,53 @@
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 3 0 obj
-<< /Length 189 >>
-stream
-BT /F1 14 Tf 72 720 Td 20 TL
-(Energy is conserved in an isolated system.) Tj T*
-(The quick brown fox jumps over the lazy dog.) Tj T*
-(Momentum is not conserved when friction acts.) Tj T*
-ET
-endstream
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
 endobj
 4 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 3 0 R >>
-endobj
-5 0 obj
-<< /Length 144 >>
+<< /Length 209 >>
 stream
-BT /F1 14 Tf 72 720 Td 20 TL
-(Second page: a force does work when it moves an object.) Tj T*
-(Power is the rate at which work is done.) Tj T*
+BT 72 720 Td 20 TL
+/F1 14 Tf (Energy is conserved in an isolated system.) Tj T*
+/F1 14 Tf (The quick brown fox jumps over the lazy dog.) Tj T*
+/F1 14 Tf (Momentum is not conserved when friction acts.) Tj T*
 ET
 endstream
 endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
 6 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 5 0 R >>
+<< /Length 190 >>
+stream
+BT 72 720 Td 20 TL
+/F1 14 Tf (Second page: a force does work when it moves an object.) Tj T*
+/F1 14 Tf (Power is the rate at which work is done.) Tj T*
+/F2 12 Tf (code = x + y * z;) Tj T*
+ET
+endstream
 endobj
 7 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
 endobj
 xref
-0 8
+0 9
 0000000000 65535 f 
 0000000009 00000 n 
 0000000079 00000 n 
-0000000142 00000 n 
-0000000382 00000 n 
-0000000508 00000 n 
-0000000703 00000 n 
-0000000829 00000 n 
+0000000147 00000 n 
+0000000210 00000 n 
+0000000470 00000 n 
+0000000606 00000 n 
+0000000847 00000 n 
+0000000983 00000 n 
 trailer
-<< /Size 8 /Root 7 0 R >>
+<< /Size 9 /Root 8 0 R >>
 startxref
-878
+1032
 %%EOF

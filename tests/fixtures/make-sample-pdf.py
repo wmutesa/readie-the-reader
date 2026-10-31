@@ -1,16 +1,19 @@
-# Writes tests/fixtures/sample.pdf: two pages of plain text, no dependencies.
+# Writes tests/fixtures/sample.pdf: two pages of plain text (Helvetica, plus one Courier line),
+# no dependencies.
 # Run: python3 tests/fixtures/make-sample-pdf.py
 import os
 
+# Each line is (font, size, text). F1 = Helvetica, F2 = Courier.
 PAGES = [
     [
-        "Energy is conserved in an isolated system.",
-        "The quick brown fox jumps over the lazy dog.",
-        "Momentum is not conserved when friction acts.",
+        ("F1", 14, "Energy is conserved in an isolated system."),
+        ("F1", 14, "The quick brown fox jumps over the lazy dog."),
+        ("F1", 14, "Momentum is not conserved when friction acts."),
     ],
     [
-        "Second page: a force does work when it moves an object.",
-        "Power is the rate at which work is done.",
+        ("F1", 14, "Second page: a force does work when it moves an object."),
+        ("F1", 14, "Power is the rate at which work is done."),
+        ("F2", 12, "code = x + y * z;"),
     ],
 ]
 
@@ -23,12 +26,13 @@ def add(body):
     return len(objects)
 
 font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+courier = add("<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>")
 pages_id = add("PLACEHOLDER")
 page_ids = []
 for lines in PAGES:
-    stream = "BT /F1 14 Tf 72 720 Td 20 TL\n" + "\n".join(f"({esc(l)}) Tj T*" for l in lines) + "\nET"
+    stream = "BT 72 720 Td 20 TL\n" + "\n".join(f"/{f} {size} Tf ({esc(text)}) Tj T*" for f, size, text in lines) + "\nET"
     content = add(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
-    page_ids.append(add(f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 {font} 0 R >> >> /Contents {content} 0 R >>"))
+    page_ids.append(add(f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 {font} 0 R /F2 {courier} 0 R >> >> /Contents {content} 0 R >>"))
 objects[pages_id - 1] = f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {len(page_ids)} >>"
 catalog = add(f"<< /Type /Catalog /Pages {pages_id} 0 R >>")
 

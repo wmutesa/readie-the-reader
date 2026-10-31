@@ -25,6 +25,8 @@ export interface PdfTextItem {
   transform: number[];
   width: number;
   height: number;
+  /** PDF.js's generic fallback for the item's font: "sans-serif", "serif" or "monospace". */
+  fontFamily: string;
 }
 
 /** Where one text item is on screen at a given scale (CSS pixels, top-left origin). */
@@ -86,6 +88,7 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
             transform: item.transform,
             width: item.width,
             height: item.height,
+            fontFamily: content.styles[item.fontName]?.fontFamily ?? "sans-serif",
           }));
       };
 

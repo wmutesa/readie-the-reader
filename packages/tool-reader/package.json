@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@fontsource/arimo": "5.3.0",
+    "@fontsource/cousine": "5.3.0",
+    "@fontsource/tinos": "5.3.0",
     "@prime/core": "*",
+    "@prime/design": "*",
     "@prime/pdf": "*",
     "@prime/storage": "*",
     "react": "19.3.1"

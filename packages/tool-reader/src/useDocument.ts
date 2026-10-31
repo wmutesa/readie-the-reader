@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { openPdf, type PdfDocument } from "@prime/pdf";
+import type { Database, PrimeSchema } from "@prime/storage";
+import type { LoadedPage } from "./types";
+
+export interface FileInfo {
+  id: string;
+  name: string;
+  addedAt: number;
+}
+
+export interface ActiveFile {
+  id: string;
+  name: string;
+  lastPage: number;
+  pages: LoadedPage[];
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The reader's library: the saved PDFs, the one that is open, and the actions on them. */
+export function useDocument(db: Database<PrimeSchema>) {
+  const [files, setFiles] = useState<FileInfo[]>([]);
+  const [active, setActive] = useState<ActiveFile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const docRef = useRef<PdfDocument | null>(null);
+  // Only the most recent open request may show its result.
+  const requestRef = useRef(0);
+  const pageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const open = useCallback(
+    async (id: string) => {
+      const mine = ++requestRef.current;
+      setLoading(true);
+      setError(null);
+      let opened: PdfDocument | null = null;
+      try {
+        const record = await db.collection("readerFiles").get(id);
+        if (!record) throw new Error("That file is no longer saved.");
+        opened = await openPdf(record.data);
+        const pages: LoadedPage[] = [];
+        for (let n = 1; n <= opened.numPages; n++) {
+          const page = await opened.getPage(n);
+          pages.push({ page, text: await page.getText() });
+          if (mine !== requestRef.current) throw new Error("superseded");
+        }
+        const previous = docRef.current;
+        docRef.current = opened;
+        void previous?.destroy();
+        setActive({ id, name: record.name, lastPage: record.lastPage, pages });
+        opened = null;
+      } catch (e) {
+        if (mine === requestRef.current) setError(messageOf(e));
+      } finally {
+        void opened?.destroy();
+        if (mine === requestRef.current) setLoading(false);
+      }
+    },
+    [db],
+  );
+
+  // Start with the most recently added PDF.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const records = await db.collection("readerFiles").list();
+      const infos = records
+        .map(({ id, name, addedAt }) => ({ id, name, addedAt }))
+        .sort((a, b) => b.addedAt - a.addedAt);
+      if (cancelled) return;
+      setFiles(infos);
+      const latest = infos[0];
+      if (latest) await open(latest.id);
+      else setLoading(false);
+    })().catch((e: unknown) => {
+      if (!cancelled) {
+        setError(messageOf(e));
+        setLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, open]);
+
+  const importFile = useCallback(
+    async (file: File) => {
+      setError(null);
+      try {
+        const data = await file.arrayBuffer();
+        // Read it once first, so a file that is not a PDF is never saved.
+        let pageCount: number;
+        try {
+          const probe = await openPdf(data);
+          pageCount = probe.numPages;
+          await probe.destroy();
+        } catch {
+          throw new Error(`“${file.name}” could not be read as a PDF.`);
+        }
+        const id = crypto.randomUUID();
+        const addedAt = Date.now();
+        await db.collection("readerFiles").put({ id, name: file.name, data, pageCount, lastPage: 1, addedAt });
+        setFiles((prev) => [{ id, name: file.name, addedAt }, ...prev]);
+        await open(id);
+      } catch (e) {
+        setError(messageOf(e));
+      }
+    },
+    [db, open],
+  );
+
+  const removeFile = useCallback(
+    async (id: string) => {
+      for (const store of ["highlights", "readerNotes", "summaries"] as const) {
+        const collection = db.collection(store);
+        for (const record of await collection.where("fileId", id)) await collection.delete(record.id);
+      }
+      await db.collection("readerFiles").delete(id);
+      const remaining = files.filter((f) => f.id !== id);
+      setFiles(remaining);
+      if (active?.id === id) {
+        const next = remaining[0];
+        if (next) await open(next.id);
+        else {
+          requestRef.current++;
+          void docRef.current?.destroy();
+          docRef.current = null;
+          setActive(null);
+        }
+      }
+    },
+    [db, files, active, open],
+  );
+
+  /** Remembers the page the reader is on (saved shortly after they stop scrolling). */
+  const rememberPage = useCallback(
+    (page: number) => {
+      const id = active?.id;
+      if (!id) return;
+      clearTimeout(pageTimer.current);
+      pageTimer.current = setTimeout(() => {
+        void db
+          .collection("readerFiles")
+          .get(id)
+          .then((record) => (record ? db.collection("readerFiles").put({ ...record, lastPage: page }) : undefined));
+      }, 500);
+    },
+    [db, active?.id],
+  );
+
+  useEffect(() => () => clearTimeout(pageTimer.current), []);
+
+  return { files, active, loading, error, setError, open, importFile, removeFile, rememberPage };
+}
