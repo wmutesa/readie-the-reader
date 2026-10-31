@@ -1,0 +1,18 @@
+{
+  "name": "@wrider/tool-reader",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@wrider/core": "*",
+    "@wrider/pdf": "*",
+    "@wrider/storage": "*",
+    "react": "19.3.1"
+  }
+}

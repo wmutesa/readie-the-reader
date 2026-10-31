@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+.DS_Store
+# On-device voice models (npm run voice:models)
+packages/voice/models/
