@@ -448,3 +448,27 @@
 .rd-guide-format { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--pr-hover); box-shadow: inset 3px 0 0 #FCE9A6; font: 12.5px/1.6 var(--pr-serif); white-space: pre-wrap; color: var(--pr-text); }
 .rd-guide-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .rd-guide-actions button { padding: 6px 12px !important; box-shadow: inset 0 0 0 1px var(--pr-line); }
+
+/* ---------- menus: fully rounded, with a soft open ---------- */
+.rd-menu, .rd-popover { background: var(--pr-surface) !important; border-radius: 22px; padding: 8px; transform-origin: top left; animation: rd-menu-in 0.18s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.rd-menu--right, .rd-popover-anchor .rd-menu--right { transform-origin: top right; }
+.rd-info--floating { border-radius: 22px; transform-origin: top left; animation: rd-menu-in 0.18s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@keyframes rd-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+/* Items are pills; the highlight glides in rather than snapping. */
+.rd-menu button, .rd-menu .rd-menu-link { border-radius: 999px !important; padding: 7px 14px !important; transition: background-color 0.14s ease, color 0.14s ease; }
+.rd-menu .rd-pop-label { padding: 0 14px; }
+.rd-menu-sep { margin: 6px 12px; }
+.rd-link-form { padding: 6px 6px; }
+.rd-link-form input { border-radius: 999px; padding: 0 14px; height: 32px; }
+.rd-link-form button { border-radius: 999px !important; height: 32px; padding: 0 16px !important; }
+.rd-size-row button, .rd-clear-row button { border-radius: 999px !important; transition: background-color 0.14s ease, box-shadow 0.14s ease; }
+.rd-color-button, .rd-zoom-value { border-radius: 999px !important; }
+.rd-swatch { transition: transform 0.14s ease; }
+.rd-guide-format { border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .rd-menu, .rd-popover, .rd-info--floating { animation: none; }
+  .rd-menu button, .rd-menu .rd-menu-link, .rd-swatch { transition: none; }
+}
