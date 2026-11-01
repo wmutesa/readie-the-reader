@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The yellow "r." is now the logo everywhere: website header, favicons, the installed web app's icons
+  (new file names so installs refresh) and the desktop app icon (desktop 0.9.4).
 - macOS: clearer first-open steps (System Settings → Privacy & Security → Open Anyway; right-click →
   Open no longer works on recent macOS). The desktop workflow signs and notarizes the Mac app as soon as
   the Apple Developer secrets are added.

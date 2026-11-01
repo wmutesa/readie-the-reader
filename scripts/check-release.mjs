@@ -52,11 +52,11 @@ function checkBundle(name, dir, { allowed, mustHave }) {
 }
 
 checkBundle("reader", path.join(root, "apps/reader/dist"), {
-  allowed: /^(index\.html|_headers|manifest\.webmanifest|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-192|icon-512|icon-maskable-512)\.png|favicon(-r)?\.ico|favicon-r\.svg|icon\.svg|assets\/[\w.-]+\.(js|mjs|css|woff2?|wasm|png|svg)|dict\/[\w.-]+\.json|pdfjs\/(standard_fonts|cmaps|iccs|wasm)\/[\w.-]+|sample\/[\w.-]+\.pdf|intro\/[\w.-]+\.(mp4|webp))$/,
+  allowed: /^(index\.html|_headers|manifest\.webmanifest|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-r-192|icon-r-512|icon-r-maskable-512)\.png|favicon(-r)?\.ico|favicon-r\.svg|icon-r\.svg|assets\/[\w.-]+\.(js|mjs|css|woff2?|wasm|png|svg)|dict\/[\w.-]+\.json|pdfjs\/(standard_fonts|cmaps|iccs|wasm)\/[\w.-]+|sample\/[\w.-]+\.pdf|intro\/[\w.-]+\.(mp4|webp))$/,
   mustHave: ["index.html", "_headers", "manifest.webmanifest"],
 });
 checkBundle("website", path.join(root, "site"), {
-  allowed: /^(index\.html|404\.html|app\.html|_headers|site\.webmanifest|wordmark\.svg|icon\.svg|favicon(-r)?\.ico|favicon-r\.svg|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-192|icon-512|icon-maskable-512)\.png)$/,
+  allowed: /^(index\.html|404\.html|app\.html|_headers|site\.webmanifest|wordmark\.svg|icon-r\.svg|favicon(-r)?\.ico|favicon-r\.svg|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-r-192|icon-r-512|icon-r-maskable-512)\.png)$/,
   mustHave: ["index.html", "404.html", "_headers"],
 });
 

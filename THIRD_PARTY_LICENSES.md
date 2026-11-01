@@ -20,7 +20,7 @@ Every library and font bundled in Readie, with its license. Check this list befo
 | docx | 9.15.1 | MIT | `@prime/tool-reader` (writes notes as Word .docx), loaded only when you download notes as Word or for Google Docs |
 | docx's bundled libraries: JSZip (used under MIT), hash.js, nanoid, xml, xml-js | see package-lock.json | MIT | inside docx |
 | DejaVu fonts (subsets embedded in `apps/reader/public/sample/welcome.pdf`, the sample paper) | 2.37 | Bitstream Vera / DejaVu license (free, embedding allowed) | the sample paper only |
-| IM Fell English (letter outlines of "R" and "Readie", by Igino Marini) | 5.3.0 (@fontsource) | SIL OFL 1.1 | the Readie logo and wordmark (`site/icon.svg`, `site/wordmark.svg`, app icons); only the outlines are used, no font file is shipped |
+| IM Fell English (letter outlines of "R" and "Readie", by Igino Marini) | 5.3.0 (@fontsource) | SIL OFL 1.1 | the Readie logo and wordmark (`site/icon-r.svg`, `site/wordmark.svg`, app icons); only the outlines are used, no font file is shipped |
 | React, React DOM, React Router | see package.json | MIT | apps and packages |
 | marked | 18.1.2 | MIT | `scripts/build-docs.mjs` (docs to PDF), development only, not shipped |
 | Vite, Vitest, Playwright, TypeScript, ESLint | see package.json | MIT / Apache-2.0 | development only, not shipped |
