@@ -1,11 +1,11 @@
 # Security policy
 
 ## Reporting a problem
-Please report security issues privately to **engineering.willy.mutesa@gmail.com** with "PRIME Reader
+Please report security issues privately to **engineering.willy.mutesa@gmail.com** with "READIE
 security" in the subject. Include steps to reproduce. You will get an answer within a few days.
 Please do not open a public issue for security problems.
 
-## What PRIME Reader protects
+## What READIE protects
 - Documents, notes and marks stay in the user's browser (IndexedDB). They are never uploaded.
 - The site only talks to itself. A strict Content-Security-Policy and other headers are sent with every
   response (`apps/reader/public/_headers`).

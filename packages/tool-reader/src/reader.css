@@ -1,6 +1,6 @@
-/* PRIME Reader: a calm, Preview-like look. System font, a neutral canvas, frosted panels. */
+/* READIE: a calm, Preview-like look. System font, a neutral canvas, frosted panels. */
 
-/* PRIME Reader: a calm, Preview-like layout in pure black and white. Light: white with black text.
+/* READIE: a calm, Preview-like layout in pure black and white. Light: white with black text.
    Dark: black with white text, and the document itself turned black with white text. */
 
 .rd-root, .wr-overlay, .rd-tour, .rd-issue {
@@ -257,6 +257,11 @@
 /* Two pages side by side, close together but each its own sheet (not an open book): 1  2, 3  4 … */
 .rd-pages-inner--two { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-items: start; column-gap: 10px; row-gap: 20px; }
 .rd-pages-inner--two .rd-sheet { margin-inline: 0; }
+/* The two pages always meet in the middle: the left page hugs the gap from the left, the right page from
+   the right, whatever width a browser gives the columns (Safari sized them wider than the pages). */
+.rd-pages-inner--two { grid-template-columns: repeat(2, min-content); }
+.rd-pages-inner--two > .rd-sheet:nth-child(odd) { justify-self: end; }
+.rd-pages-inner--two > .rd-sheet:nth-child(even) { justify-self: start; }
 .rd-pages-inner--two .rd-empty { grid-column: 1 / -1; }
 
 /* ---------- notes: editor and cards ---------- */
@@ -783,3 +788,7 @@
 }
 :root[data-theme="dark"] .rd-notes-page { background: var(--pr-surface) !important; box-shadow: none !important; }
 @media (max-width: 720px) { .rd-panel--docked { position: absolute; width: min(340px, 100%); } .rd-notes-resizer { display: none; } }
+
+/* The top bar flows straight into the page: no dividing line (a soft shadow only once pages scroll under it). */
+.rd-toolbar { border-bottom: 0 !important; box-shadow: none; }
+.rd-notes-toolbar { border-bottom: 0; padding-bottom: 0; }

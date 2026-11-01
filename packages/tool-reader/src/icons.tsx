@@ -1,4 +1,4 @@
-// Two markup icons drawn for PRIME Reader: an upright "A" with a line under it (underline) and through
+// Two markup icons drawn for READIE: an upright "A" with a line under it (underline) and through
 // it (strike-through). They sit optically centred in their buttons, unlike letter-and-baseline icons.
 import type { SVGProps } from "react";
 

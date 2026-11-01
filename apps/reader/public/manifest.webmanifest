@@ -1,6 +1,6 @@
 {
-  "name": "PRIME Reader",
-  "short_name": "PRIME Reader",
+  "name": "READIE",
+  "short_name": "READIE",
   "description": "A private reader for PDFs and documents: mark up, write notes as you read, export to PDF, Word and Google Docs.",
   "start_url": "/",
   "scope": "/",

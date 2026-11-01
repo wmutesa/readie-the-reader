@@ -11,7 +11,7 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   {
-    title: "Welcome to PRIME Reader",
+    title: "Welcome to READIE",
     body: "A private reader for PDFs and documents. Watch the short intro, then take the tour to see where everything is. Your files and notes stay on this device.",
   },
   {
@@ -167,7 +167,7 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
               playsInline
               controls
               preload="auto"
-              aria-label="Intro video: a short walkthrough of PRIME Reader"
+              aria-label="Intro video: a short walkthrough of READIE"
               onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
             />
             <button

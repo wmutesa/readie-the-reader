@@ -1,4 +1,4 @@
-// PRIME Reader's data model. Every store is declared here, in one ordered list of versions, so the
+// READIE's data model. Every store is declared here, in one ordered list of versions, so the
 // app's single database upgrades consistently. Append new versions at the end; never edit one that
 // has shipped.
 import type { AppId } from "@prime/core";
@@ -121,7 +121,7 @@ export interface NotebookRecord {
   updatedAt: number;
 }
 
-/** Tables left over from the WRIDER suite. PRIME Reader never uses them; version 3 deletes them. */
+/** Tables left over from the WRIDER suite. READIE never uses them; version 3 deletes them. */
 interface RemovedRecord {
   [field: string]: unknown;
 }

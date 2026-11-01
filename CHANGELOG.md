@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **New name and logo: READIE.** The mark is a 17th-century letterpress "R" (IM Fell English, open font
+  licence) in a bookplate double frame on a modern flat rounded square, with a highlighter swash; the
+  wordmark is READIE in the same face. New favicons and app icons for the site and the reader. Saved
+  documents and notes are kept (storage names did not change).
+- Two pages side by side always meet in the middle (Safari had left a wide gap between them).
+- No line under the reader's top bar or the site's top bar: they flow into the page.
+- Website: wider layout, an emoji on each feature, line drawings that draw themselves in (a laptop with
+  a padlock in the privacy band; a notebook with a question and a pencil beside the FAQ).
 - Website: the top bar is just the logo, a smaller light/dark switch (icon exactly centred) and a menu
   that drops down; even padding in the feature grid; section labels and serif headings set apart from
   calmer body text; highlighter strokes sweep under key words; the privacy band responds on hover (chips

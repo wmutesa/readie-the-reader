@@ -580,19 +580,19 @@ test("the folder lists the documents and switches between them; ⋯ removes one 
 
   await page.locator("input[type=file]").first().setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
   // The name is in the browser tab, not in the toolbar.
-  await expect(page).toHaveTitle(/^second — PRIME Reader$/);
+  await expect(page).toHaveTitle(/^second — READIE$/);
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Documents" }).click();
   await expect(page.getByRole("menuitemradio", { name: "second.pdf" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("menuitemradio", { name: "sample.pdf" }).click();
-  await expect(page).toHaveTitle(/^sample — PRIME Reader$/);
+  await expect(page).toHaveTitle(/^sample — READIE$/);
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Remove this document…" }).click();
   await page.getByRole("menuitem", { name: /Click again to remove/ }).click();
-  await expect(page).toHaveTitle(/^second — PRIME Reader$/);
+  await expect(page).toHaveTitle(/^second — READIE$/);
   await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
   expect((await stored<{ name: string }>(page, "readerFiles")).map((f) => f.name)).toEqual(["second.pdf"]);
 });
@@ -709,7 +709,7 @@ test("an HTML page keeps its article and drops menus and footers", async ({ page
 
 test("picture files are not opened as documents", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles(FIXTURE("sample.png"));
-  await expect(page.getByRole("alertdialog")).toContainText("is not a kind of file PRIME Reader can open");
+  await expect(page.getByRole("alertdialog")).toContainText("is not a kind of file READIE can open");
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
@@ -718,7 +718,7 @@ test("opens a web link: the page is fetched by the site's own server and marked 
   await page.getByLabel("Web link").fill("http://localhost:5175/__fixtures/article.html");
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await expect(page.locator(".rd-textlayer")).toContainText("The First Law");
-  await expect(page).toHaveTitle(/^Thermodynamics Primer — PRIME Reader$/);
+  await expect(page).toHaveTitle(/^Thermodynamics Primer — READIE$/);
   const files = await stored<{ sourceType: string; sourceUrl: string }>(page, "readerFiles");
   expect(files[0]).toMatchObject({ sourceType: "web", sourceUrl: "http://localhost:5175/__fixtures/article.html" });
   await selectPhrase(page, "Heat flows");
@@ -922,13 +922,13 @@ test("the website's top bar is the logo, a small light/dark switch and a menu; f
 
 test("the reader itself can be installed as an app", async ({ page }) => {
   const manifest = await (await page.request.get("http://localhost:5175/manifest.webmanifest")).json();
-  expect(manifest).toMatchObject({ name: "PRIME Reader", display: "standalone", start_url: "/" });
+  expect(manifest).toMatchObject({ name: "READIE", display: "standalone", start_url: "/" });
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 });
 
 test("a new user gets the intro video and a guided tour with a sample paper; both can be replayed from the ⋯ menu", async ({ page }) => {
   const card = page.getByRole("dialog", { name: /^Tour:/ });
-  await expect(card).toHaveAccessibleName("Tour: Welcome to PRIME Reader");
+  await expect(card).toHaveAccessibleName("Tour: Welcome to READIE");
   // The intro video plays on the first open (muted, from the reader's own files).
   const video = card.locator("video");
   await expect(video).toHaveAttribute("src", "/intro/intro.mp4");
@@ -954,7 +954,7 @@ test("a new user gets the intro video and a guided tour with a sample paper; bot
   await expect(card).toHaveCount(0);
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Intro and tour" }).click();
-  await expect(card).toHaveAccessibleName("Tour: Welcome to PRIME Reader");
+  await expect(card).toHaveAccessibleName("Tour: Welcome to READIE");
   await expect(card.locator("video")).toBeVisible();
   await card.getByRole("button", { name: "Take the tour" }).click();
   await expect(card).toHaveAccessibleName("Tour: Markup tools");

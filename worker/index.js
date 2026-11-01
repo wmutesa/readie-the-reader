@@ -1,4 +1,4 @@
-// PRIME Reader's Cloudflare Worker: serves the app's files, plus /api/fetch for "Open link".
+// READIE's Cloudflare Worker: serves the app's files, plus /api/fetch for "Open link".
 import { handleFetchProxy } from "./proxy.js";
 
 export default {

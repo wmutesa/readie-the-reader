@@ -170,7 +170,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   // The document's name goes in the browser tab (the toolbar keeps only an icon for it).
   useEffect(() => {
     const previous = document.title;
-    if (active) document.title = `${active.name.replace(/\.pdf$/i, "")} — PRIME Reader`;
+    if (active) document.title = `${active.name.replace(/\.pdf$/i, "")} — READIE`;
     return () => {
       document.title = previous;
     };

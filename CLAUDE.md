@@ -1,6 +1,6 @@
-# PRIME Reader — instructions for Claude Code (and any contributor)
+# READIE — instructions for Claude Code (and any contributor)
 
-PRIME Reader is a private, local-first reader for PDFs, Word files and web pages (Vite + React +
+READIE is a private, local-first reader for PDFs, Word files and web pages (Vite + React +
 TypeScript, npm workspaces, deployed on Cloudflare Workers). Read `docs/ARCHITECTURE.md` first.
 
 ## Keep the three documents current (every session, every change)

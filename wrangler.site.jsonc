@@ -1,4 +1,4 @@
-// The PRIME Reader website (info and download page), separate from the reader web app.
+// The READIE website (info and download page), separate from the reader web app.
 // Static files only, from site/. Deploy: npx wrangler deploy -c wrangler.site.jsonc
 {
   "$schema": "node_modules/wrangler/config-schema.json",

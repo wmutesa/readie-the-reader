@@ -1,4 +1,4 @@
-# PRIME Reader
+# READIE
 
 A private, local-first reader for PDFs, Word files and web pages. Read the original layout, select text
 exactly, mark it up, write notes as you read, and take everything with you as **PDF, Word or Google
@@ -100,7 +100,7 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
 - **Light mode by default** (choose Dark or Same as system in the ⋯ menu). Clickable things show a pointer,
   buttons press with a little spring, the chosen tool sits on a pill that slides between tools, new
   highlights sweep in, and menus slide open — all of it switched off for people who ask for less motion.
-- **When something can't be opened**, a card explains why, lists what PRIME Reader opens and what to do
+- **When something can't be opened**, a card explains why, lists what READIE opens and what to do
   next, with buttons to open a file or try a link.
 - **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
   document itself turns black with white text (its colors keep their hue).

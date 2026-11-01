@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Every library and font bundled in PRIME Reader, with its license. Check this list before each release.
+Every library and font bundled in READIE, with its license. Check this list before each release.
 
 | Component | Version | License | Used by |
 |---|---|---|---|
@@ -20,6 +20,7 @@ Every library and font bundled in PRIME Reader, with its license. Check this lis
 | docx | 9.5.1 | MIT | `@prime/tool-reader` (writes notes as Word .docx), loaded only when you download notes as Word or for Google Docs |
 | docx's bundled libraries: JSZip (used under MIT), hash.js, nanoid, xml, xml-js | see package-lock.json | MIT | inside docx |
 | DejaVu fonts (subsets embedded in `apps/reader/public/sample/welcome.pdf`, the sample paper) | 2.37 | Bitstream Vera / DejaVu license (free, embedding allowed) | the sample paper only |
+| IM Fell English (letter outlines of "R" and "READIE", by Igino Marini) | 5.3.0 (@fontsource) | SIL OFL 1.1 | the READIE logo and wordmark (`site/icon.svg`, app icons, website header); only the outlines are used, no font file is shipped |
 | React, React DOM, React Router | see package.json | MIT | apps and packages |
 | marked | 16.4.1 | MIT | `scripts/build-docs.mjs` (docs to PDF), development only, not shipped |
 | Vite, Vitest, Playwright, TypeScript, ESLint | see package.json | MIT / Apache-2.0 | development only, not shipped |

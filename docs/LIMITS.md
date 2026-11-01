@@ -1,9 +1,9 @@
 ---
-title: PRIME Reader — Limits and performance report
+title: READIE — Limits and performance report
 subtitle: What it can and cannot do today, measured speeds, and the limits of the services it runs on
 ---
 
-# PRIME Reader — limits and performance report
+# READIE — limits and performance report
 
 > **Living document.** Re-measure and update it when a change affects speed, size, formats or hosting
 > (see `CLAUDE.md`). PDF copy in `docs/pdf/`.

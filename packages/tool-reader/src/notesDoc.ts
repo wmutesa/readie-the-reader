@@ -190,7 +190,7 @@ export function notesBlocks({ notebook, highlights, summaries }: NotesInput): Bl
 }
 
 export const docTitle = (fileName: string) => fileName.replace(/\.[a-z0-9]{1,5}$/i, "").trim() || "Document";
-const subtitle = (fileName: string) => `${fileName} · PRIME Reader · ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}`;
+const subtitle = (fileName: string) => `${fileName} · READIE · ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}`;
 
 /** The notes as a PDF. */
 export async function notesPdf(input: NotesInput): Promise<ArrayBuffer> {
@@ -221,7 +221,7 @@ export async function notesDocx(input: NotesInput): Promise<Blob> {
     else if (b.kind === "paragraph" || b.kind === "code") children.push(new Paragraph({ spacing: { after: 160, line: 312 }, children: text(b.text) }));
   }
   const doc = new Document({
-    creator: "PRIME Reader",
+    creator: "READIE",
     title: `Notes: ${docTitle(input.fileName)}`,
     ...(dark ? { background: { color: "000000" } } : {}),
     sections: [{ children }],
