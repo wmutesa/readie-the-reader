@@ -5,7 +5,8 @@ name: Desktop apps
 #   (Readie-macOS.dmg, Readie-Windows-setup.exe, Readie-Windows.msi), so the website can link to
 #   .../releases/latest/download/<name>.
 # - Run it by hand (Actions → Desktop apps → Run workflow) → builds and keeps the installers as
-#   workflow artifacts only.
+#   workflow artifacts; tick "publish" and give a version to also publish a release (the tag
+#   desktop-v<version> is created on GitHub).
 # Releases go to this repository unless the variable RELEASES_REPO (owner/name) and the secret
 # RELEASES_TOKEN point at a separate public repository for downloads.
 
@@ -13,6 +14,15 @@ on:
   push:
     tags: ["desktop-v*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release
+        type: boolean
+        default: false
+      version:
+        description: Version to publish (for example 0.9.1)
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -70,7 +80,7 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || (inputs.publish && inputs.version != '')
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -82,8 +92,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
           REPO: ${{ vars.RELEASES_REPO || github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('desktop-v{0}', inputs.version) }}
         run: |
           ls -la out
-          gh release create "$TAG" out/* --repo "$REPO" --title "Readie ${TAG#desktop-v}" \
+          gh release create "$TAG" out/* --repo "$REPO" --target "$GITHUB_SHA" --title "Readie ${TAG#desktop-v}" \
             --notes "Readie for macOS (universal: Apple silicon and Intel) and Windows. See the changelog for what changed. The apps are not signed yet: on macOS right-click → Open the first time; on Windows choose More info → Run anyway."
