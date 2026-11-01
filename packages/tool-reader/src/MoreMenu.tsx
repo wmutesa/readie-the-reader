@@ -32,8 +32,8 @@ export interface MoreMenuProps {
   onTheme(theme: Theme): void;
   onTour(): void;
   /** How page numbers show on the page previews (two looks to choose from). */
-  thumbNumbers: "circle" | "gradient";
-  onThumbNumbers(style: "circle" | "gradient"): void;
+  thumbNumbers: "corner" | "circle" | "gradient";
+  onThumbNumbers(style: "corner" | "circle" | "gradient"): void;
   /** Shown in this menu only when the toolbar is too narrow to show them itself. */
   onSummary?(): void;
   onExport?(format: ExportFormat): void;
@@ -155,10 +155,10 @@ export function MoreMenu({ file, theme, onTheme, onTour, thumbNumbers, onThumbNu
             </button>
           ))}
           <p className="rd-pop-label">Page numbers on previews</p>
-          {(["circle", "gradient"] as const).map((style) => (
+          {(["corner", "circle", "gradient"] as const).map((style) => (
             <button key={style} type="button" role="menuitemradio" aria-checked={thumbNumbers === style} onClick={() => onThumbNumbers(style)}>
               <span className="rd-menu-check">{thumbNumbers === style && <Check size={14} aria-hidden="true" />}</span>
-              {style === "circle" ? "Round badge" : "Shaded edge"}
+              {style === "corner" ? "Number in the corner" : style === "circle" ? "Round badge" : "Shaded edge"}
             </button>
           ))}
           <div className="rd-menu-sep" role="separator" />

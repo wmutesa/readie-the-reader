@@ -584,3 +584,11 @@
 }
   :root[data-theme="dark"] .rd-thumbs--circle .rd-thumb-number { background: #fff; color: #000; }
 :root[data-theme="dark"] .rd-thumbs--gradient .rd-thumb-number { color: #000; background: linear-gradient(to top, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0)); }
+
+/* Look 3 — just the number, bottom-left corner, nothing behind it. */
+.rd-thumbs--corner .rd-thumb-number { left: 7px; bottom: 6px; font-size: 10.5px; font-weight: 600; color: #1c1c1e; }
+.rd-thumbs--corner .rd-thumb--active .rd-thumb-number { color: #000; font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rd-thumbs--corner .rd-thumb-number { color: #fff; }
+}
+  :root[data-theme="dark"] .rd-thumbs--corner .rd-thumb-number { color: #fff; }

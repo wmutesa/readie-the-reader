@@ -239,8 +239,8 @@ export interface ToolbarProps {
   onTheme(theme: Theme): void;
   /** True when the reader is showing dark mode (chosen, or the system's). */
   dark: boolean;
-  thumbNumbers: "circle" | "gradient";
-  onThumbNumbers(style: "circle" | "gradient"): void;
+  thumbNumbers: "corner" | "circle" | "gradient";
+  onThumbNumbers(style: "corner" | "circle" | "gradient"): void;
   onTour(): void;
   hasPages: boolean;
   thumbsOpen: boolean;

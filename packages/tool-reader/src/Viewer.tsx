@@ -38,7 +38,7 @@ const isView = oneOf<"single" | "two">("single", "two");
 const isLayout = oneOf<NotesLayout>("docked", "floating");
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 const isTheme = oneOf<Theme>("light", "dark", "system");
-const isThumbNumbers = oneOf<ThumbNumbers>("circle", "gradient");
+const isThumbNumbers = oneOf<ThumbNumbers>("corner", "circle", "gradient");
 
 // Whether the system is in dark mode, kept up to date when it changes.
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -109,7 +109,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
   const [theme, setTheme] = usePref<Theme>("theme", "system", isTheme);
-  const [thumbNumbers, setThumbNumbers] = usePref<ThumbNumbers>("thumb-numbers", "circle", isThumbNumbers);
+  const [thumbNumbers, setThumbNumbers] = usePref<ThumbNumbers>("thumb-numbers", "corner", isThumbNumbers);
   const systemDark = useSyncExternalStore(subscribeDark, systemIsDark, () => false);
   const dark = theme === "dark" || (theme === "system" && systemDark);
 

@@ -44,13 +44,13 @@ function Thumb({ loaded, number, active, marked, onSelect }: { loaded: LoadedPag
   );
 }
 
-export type ThumbNumbers = "circle" | "gradient";
+export type ThumbNumbers = "corner" | "circle" | "gradient";
 
 /**
- * Small page previews down the left. The page number sits on the preview near its foot: in a round
- * badge ("circle") or on a soft shade rising from the bottom edge ("gradient"). A dot marks pages with marks.
+ * Small page previews down the left. The page number sits on the preview: plain in the bottom-left
+ * corner ("corner"), in a round badge ("circle"), or on a soft shade from the bottom ("gradient"). A dot marks pages with marks.
  */
-export function Thumbnails({ pages, currentPage, markedPages, onSelect, numbers = "circle" }: { pages: LoadedPage[]; currentPage: number; markedPages: ReadonlySet<number>; onSelect(page: number): void; numbers?: ThumbNumbers }) {
+export function Thumbnails({ pages, currentPage, markedPages, onSelect, numbers = "corner" }: { pages: LoadedPage[]; currentPage: number; markedPages: ReadonlySet<number>; onSelect(page: number): void; numbers?: ThumbNumbers }) {
   return (
     <nav className={`rd-thumbs rd-thumbs--${numbers}`} aria-label="Page thumbnails">
       <ul>
