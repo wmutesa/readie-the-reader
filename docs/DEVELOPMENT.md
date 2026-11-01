@@ -118,6 +118,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | First desktop builds green on GitHub (macOS universal .dmg, Windows .exe/.msi, ≈ 22 MB each); release desktop-v0.9.1 tagged. Fixed a file-name case clash that only broke Mac/Windows builds. |
 | 2026-11-01 | Desktop apps (Tauri 2) for macOS and Windows with a release workflow and site downloads; proprietary LICENSE; release check for production files; unused code and assets removed; dependencies updated; wiki posts. |
 | 2026-11-01 | PDF.js 5 → 6 (supersedes Dependabot #9): wrapper updated, all tests pass, verified under the real CSP; bundle +12 kB compressed, worker 1.26 MB. |
 | 2026-11-01 | Community files, issue/PR templates, CODEOWNERS, wiki pages + publishing workflow, package links, CI badge; Dependabot keeps TypeScript and Node types on their current majors. |

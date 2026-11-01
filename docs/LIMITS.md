@@ -81,7 +81,7 @@ Total deployed: 702 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per 
 | Chrome, Edge (desktop) | Tested automatically (Chromium) |
 | Safari (Mac), Safari (iPad/iPhone), Firefox | Expected to work; **manual testing pending** |
 | Touch and pen | Pointer events, so touch and Apple Pencil draw; no palm rejection yet |
-| Desktop apps | macOS 11+ (universal) and Windows 10/11, built by CI on `desktop-v*` tags. Not signed yet (first-run warning). Separate library from the browser. Downloads on the site work once releases are public (public repository, or `RELEASES_REPO` set to a public releases repository). |
+| Desktop apps | macOS 11+ (universal) and Windows 10/11, built by CI on `desktop-v*` tags (≈ 10 min). Download ≈ 22 MB each (most of it the built-in dictionary). Not signed yet (first-run warning). Separate library from the browser. Downloads on the site work once releases are public (public repository, or `RELEASES_REPO` set to a public releases repository). |
 | Small screens | Toolbar folds up; notes become a drawer below ~720 px |
 
 ## 5. Hosting limits — is Cloudflare enough?
