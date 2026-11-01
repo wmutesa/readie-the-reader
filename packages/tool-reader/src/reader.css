@@ -792,3 +792,7 @@
 /* The top bar flows straight into the page: no dividing line (a soft shadow only once pages scroll under it). */
 .rd-toolbar { border-bottom: 0 !important; box-shadow: none; }
 .rd-notes-toolbar { border-bottom: 0; padding-bottom: 0; }
+
+/* The reader fills the window; documents scroll inside their own area. The page itself never scrolls
+   sideways (Safari counted invisible text-layer overflow as page width on narrow windows). */
+html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }

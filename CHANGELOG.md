@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Safari: the reader no longer scrolls sideways on a narrow window.
 - PDF.js gets its fonts, character maps and image decoders from the app itself: converted documents use
   the right fonts in Safari and the desktop app, and scanned PDFs with JPEG 2000 / JBIG2 images show
   them (WebKit warned they were missing).
