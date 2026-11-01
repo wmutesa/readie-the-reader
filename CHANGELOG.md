@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Fix: documents failed to open in Safari** ("undefined is not a function"). PDF.js 6 reads page text
+  by looping over a stream, which older Safari cannot do; Readie now adds that ability where it is
+  missing and uses PDF.js's legacy build (more features for older browsers). Desktop 0.9.3 has the fix.
 - Safari: the reader no longer scrolls sideways on a narrow window.
 - PDF.js gets its fonts, character maps and image decoders from the app itself: converted documents use
   the right fonts in Safari and the desktop app, and scanned PDFs with JPEG 2000 / JBIG2 images show

@@ -80,6 +80,10 @@ then swapped in (no blur, no blank flash on zoom). The drawing is cut into horiz
 most 4 million device pixels; each strip draws itself only when near the window and frees its memory
 when far. So any zoom is drawn at full density without hitting the browser's canvas limit.
 
+**Older browsers.** `@prime/pdf` loads PDF.js's *legacy* build (it adds features older Safari lacks,
+such as iterator helpers and base64 methods) and, before that, `streamPolyfill.ts`: older Safari cannot
+loop over a ReadableStream with `for await`, which PDF.js uses to read every page's text.
+
 **PDF.js data.** Fonts for PDFs that do not embed them (like the documents Readie converts), character
 maps for Chinese, Japanese and Korean text, a colour profile and the JPEG 2000 / JBIG2 image decoders
 are copied from `pdfjs-dist` into `public/pdfjs/` at build time and loaded only when a document needs

@@ -118,6 +118,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Fixed: opening documents failed in older Safari (stream `for await` in PDF.js 6). Legacy PDF.js build + stream patch; reproduced and verified by imitating an older engine under the real CSP. Desktop 0.9.3. |
 | 2026-11-01 | First WebKit run on a Mac: 50/52 pass, file opening works; PDF.js fonts, cmaps and decoders now served by the app; the reader page never scrolls sideways (Safari); desktop 0.9.2 published. |
 | 2026-11-01 | Yellow-tile favicon (reader and site). Desktop: file drop and inline styles fixed for 0.9.2; WebKit test workflow added (Safari engine, used by the macOS app). |
 | 2026-11-01 | First desktop builds green on GitHub (macOS universal .dmg 22 MB, Windows .exe and .msi 11 MB); release desktop-v0.9.1 published. Fixed a file-name case clash that only broke Mac/Windows builds. |

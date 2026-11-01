@@ -1,17 +1,21 @@
-// The only file that talks to PDF.js. Everything else in PRIME Reader uses these wrappers.
+// The only file that talks to PDF.js. Everything else in Readie uses these wrappers.
+import { addStreamIteration } from "./streamPolyfill";
 import { buildPageText, type PageText } from "./textModel";
 
 export * from "./textModel";
 export const PACKAGE_NAME = "@prime/pdf";
 
-type PdfJs = typeof import("pdfjs-dist");
+type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfjsPromise: Promise<PdfJs> | null = null;
 
 // PDF.js is loaded on first use so importing this package stays light (and works in tests).
 // The worker runs PDF parsing off the main thread; it is bundled with the app, not fetched from a CDN.
+// The *legacy* build is used: the modern one needs very recent browsers (older Safari failed with
+// "undefined is not a function" on its stream reading); the legacy build adds what is missing.
 function loadPdfJs(): Promise<PdfJs> {
-  pdfjsPromise ??= import("pdfjs-dist").then((pdfjs) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+  addStreamIteration();
+  pdfjsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
     return pdfjs;
   });
   return pdfjsPromise;

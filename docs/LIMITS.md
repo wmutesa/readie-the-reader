@@ -40,7 +40,7 @@ Download sizes:
 |---|---|---|
 | App code (`index-*.js`) | 471 kB (150 kB) | Always |
 | Styles | 65 kB (12 kB) | Always |
-| PDF.js | 430 kB (129 kB) + worker 1.26 MB | Always (needed to show a page) |
+| PDF.js (legacy build, for older Safari) | 487 kB (148 kB) + worker 1.32 MB | Always (needed to show a page) |
 | Converter + PDF maker (`convert-*.js`) | 439 kB (183 kB) | Only when a non-PDF is opened or a PDF is downloaded |
 | Word reader (mammoth) | 299 kB (88 kB) | Only when a Word file is opened |
 | Word writer (docx) | 335 kB (96 kB) | Only when notes are downloaded as Word |
@@ -79,7 +79,8 @@ Total deployed: 891 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per 
 | | Status |
 |---|---|
 | Chrome, Edge (desktop) | Tested automatically (Chromium) |
-| Safari (Mac), Safari (iPad/iPhone), Firefox | Expected to work; **manual testing pending** |
+| Safari (Mac), Safari (iPad/iPhone) | Latest WebKit tested on GitHub's Macs (Actions → WebKit). Older Safari: PDF.js's legacy build plus a small stream patch (opening failed with "undefined is not a function" before); checked by imitating an older engine in Chromium. Manual check on an older Mac still recommended. |
+| Firefox | Expected to work; manual testing pending |
 | Touch and pen | Pointer events, so touch and Apple Pencil draw; no palm rejection yet |
 | Desktop apps | macOS 11+ (universal) and Windows 10/11, built by CI on `desktop-v*` tags (≈ 10 min). Download: macOS .dmg 22 MB (universal, two builds in one), Windows setup .exe 11 MB, .msi 11 MB; most of it is the built-in dictionary. Not signed yet (first-run warning). Separate library from the browser. Downloads on the site work once releases are public (public repository, or `RELEASES_REPO` set to a public releases repository). |
 | Small screens | Toolbar folds up; notes become a drawer below ~720 px |
