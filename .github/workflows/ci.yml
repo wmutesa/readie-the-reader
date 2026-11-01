@@ -35,7 +35,7 @@ jobs:
           CI: "true"
       - name: Build the documents as PDFs
         run: npm run docs:pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: docs-and-test-report
