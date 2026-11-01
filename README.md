@@ -44,6 +44,18 @@ The app is a static site, so any static host can serve it. With Netlify (free, w
 3. The settings are read from `netlify.toml` (build `npm run build -w apps/reader`, publish `apps/reader/dist`, Node 24). Click **Deploy**.
 4. From then on, every push to `main` publishes the new version in about a minute. Open your site's link and reload.
 
+With Cloudflare Pages instead (also free, also works with a private repo):
+
+1. Sign up at https://dash.cloudflare.com, then **Workers & Pages → Create → Pages → Connect to Git**.
+2. Let it access GitHub and pick `prime-reader`, branch `main`.
+3. Build settings (Cloudflare does not read `netlify.toml`):
+   - Framework preset: **None**
+   - Build command: `npm run build -w apps/reader`
+   - Build output directory: `apps/reader/dist`
+   - Root directory: leave empty
+   - Environment variable (only if the build complains about the Node version): `NODE_VERSION` = `24`. The repo's `.node-version` file already asks for Node 24.
+4. **Save and Deploy.** Your site is `something.pages.dev`; every push to `main` publishes again.
+
 Your PDFs and notes stay in your browser for that site's address, so they are separate from the ones you saved at `localhost:5175`.
 
 ## Where data is saved
