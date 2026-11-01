@@ -48,3 +48,37 @@ export function touchesStroke(p: Point, points: readonly Point[], width: number,
   }
   return false;
 }
+
+/**
+ * Erases the part of a stroke within `radius` of `center` (as a real eraser would) and returns what is
+ * left, as separate pieces. An empty list means the whole stroke is gone; one piece equal in length to
+ * the input means nothing was touched.
+ */
+export function eraseFromStroke(points: readonly Point[], center: Point, radius: number): Point[][] {
+  const pieces: Point[][] = [];
+  let current: Point[] = [];
+  for (const p of points) {
+    if (Math.hypot(p[0] - center[0], p[1] - center[1]) <= radius) {
+      if (current.length > 0) pieces.push(current);
+      current = [];
+    } else current.push(p);
+  }
+  if (current.length > 0) pieces.push(current);
+  // A single point left on its own is a speck, not a stroke.
+  return pieces.filter((piece) => piece.length > 1);
+}
+
+/** Adds points along long segments, so the eraser can cut a stroke between widely spaced points. */
+export function densify(points: readonly Point[], step = 1.5): Point[] {
+  const out: Point[] = [];
+  points.forEach((p, i) => {
+    const prev = points[i - 1];
+    if (prev) {
+      const gap = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      const n = Math.floor(gap / step);
+      for (let k = 1; k < n; k++) out.push([prev[0] + ((p[0] - prev[0]) * k) / n, prev[1] + ((p[1] - prev[1]) * k) / n]);
+    }
+    out.push(p);
+  });
+  return out;
+}

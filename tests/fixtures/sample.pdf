@@ -6,7 +6,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 3 0 obj
-<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
 endobj
 4 0 obj
 << /Length 209 >>
@@ -35,21 +35,34 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
 endobj
 8 0 obj
+<< /Length 90 >>
+stream
+BT 72 720 Td 20 TL
+/F1 14 Tf (Third page: impulse equals the change in momentum.) Tj T*
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
 << /Type /Catalog /Pages 3 0 R >>
 endobj
 xref
-0 9
+0 11
 0000000000 65535 f 
 0000000009 00000 n 
 0000000079 00000 n 
 0000000147 00000 n 
-0000000210 00000 n 
-0000000470 00000 n 
-0000000606 00000 n 
-0000000847 00000 n 
-0000000983 00000 n 
+0000000216 00000 n 
+0000000476 00000 n 
+0000000612 00000 n 
+0000000853 00000 n 
+0000000989 00000 n 
+0000001129 00000 n 
+0000001265 00000 n 
 trailer
-<< /Size 9 /Root 8 0 R >>
+<< /Size 11 /Root 10 0 R >>
 startxref
-1032
+1315
 %%EOF

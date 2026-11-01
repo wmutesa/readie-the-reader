@@ -5,7 +5,10 @@ import type { AppId } from "@prime/core";
 import { openDatabase, type Database, type Migration } from "./database";
 
 /** The markup colors. They carry no meaning. (The first four are the original highlight colors.) */
-export type HighlightColor = "yellow" | "blue" | "pink" | "green" | "orange" | "purple" | "red" | "gray";
+export type HighlightColor = "yellow" | "blue" | "pink" | "green" | "orange" | "purple" | "red" | "gray" | "black";
+
+/** Light (pastel) or strong (saturated) fill for highlights and marker strokes. Lines and pen ink are always strong. */
+export type ColorTone = "light" | "strong";
 
 /** How marked text looks: a highlight behind it, a line under it, or a line through it. */
 export type MarkupStyle = "highlight" | "underline" | "strike";
@@ -33,6 +36,8 @@ export interface HighlightRecord {
   color: HighlightColor;
   /** Missing on records saved before underline and strike-through existed: those are highlights. */
   style?: MarkupStyle;
+  /** Missing means light. */
+  tone?: ColorTone;
   quote: string;
   prefix: string;
   suffix: string;
@@ -49,6 +54,8 @@ export interface DrawingRecord {
   page: number;
   tool: DrawingTool;
   color: HighlightColor;
+  /** Missing means light. */
+  tone?: ColorTone;
   /** Line width in PDF points. */
   width: number;
   points: [number, number][];

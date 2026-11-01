@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { resolveAnchor, type ScreenBox } from "@prime/pdf";
-import type { DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@prime/storage";
-import { HIGHLIGHT_COLORS, INK_COLORS } from "./colors";
-import { pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
+import type { ColorTone, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@prime/storage";
+import { fillColor, INK_COLORS } from "./colors";
+import { densify, eraseFromStroke, pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
 import type { Match } from "./search";
 import { rectsForRange, rectsWithSpans, TEXT_LAYER_CLASS } from "./selection";
 import { END_OF_CONTENT_CLASS } from "./selectionHelper";
@@ -19,7 +19,7 @@ interface Box {
 }
 
 interface Painted {
-  fills: (Box & { color: HighlightColor })[];
+  fills: (Box & { color: HighlightColor; tone?: ColorTone })[];
   lines: (Box & { color: HighlightColor; style: MarkupStyle })[];
   rings: Box[];
   marks: Box[];
@@ -47,16 +47,22 @@ export interface PageViewProps {
   activeHighlightId: string | null;
   tool: Tool;
   color: HighlightColor;
+  tone: ColorTone;
+  /** How far the eraser reaches, in PDF points. */
+  eraserRadius: number;
   onStroke(page: number, points: Point[]): void;
-  onErase(ids: string[]): void;
+  /** A stroke the eraser passed over, and what is left of it (zero or more pieces). */
+  onEraseStroke(id: string, pieces: Point[][]): void;
+  /** Marks (highlights, underlines, strike-throughs) the eraser touched. */
+  onEraseMarks(ids: string[]): void;
 }
 
-function Stroke({ d, tool, color, width }: { d: string; tool: DrawingRecord["tool"]; color: HighlightColor; width: number }) {
+function Stroke({ d, tool, color, tone, width }: { d: string; tool: DrawingRecord["tool"]; color: HighlightColor; tone?: ColorTone; width: number }) {
   return (
     <path
       d={d}
       fill="none"
-      stroke={tool === "pen" ? INK_COLORS[color] : HIGHLIGHT_COLORS[color]}
+      stroke={tool === "pen" ? INK_COLORS[color] : fillColor(color, tone)}
       strokeWidth={width}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -75,13 +81,18 @@ function Stroke({ d, tool, color, width }: { d: string; tool: DrawingRecord["too
  *   6. while a drawing tool is on: a pad that takes the pen strokes (so drawing never selects text)
  */
 export function PageView(props: PageViewProps) {
-  const { loaded, number, scale, highlights, notes, drawings, matches, currentMatch, activeHighlightId, tool, color, onStroke, onErase } = props;
+  const { loaded, number, scale, highlights, notes, drawings, matches, currentMatch, activeHighlightId, tool, color, tone, eraserRadius, onStroke, onEraseStroke, onEraseMarks } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [painted, setPainted] = useState<Painted>(EMPTY);
   const [live, setLive] = useState<Point[] | null>(null);
+  const [eraserAt, setEraserAt] = useState<Point | null>(null);
   const erasing = useRef(false);
+  // Strokes and marks already rubbed out during this drag (the new state arrives a moment later).
+  const erased = useRef(new Set<string>());
+  // Where each mark is on the page (page pixels), for the eraser.
+  const markBoxes = useRef<{ id: string; left: number; top: number; width: number; height: number }[]>([]);
   // Pages far from the window are not drawn, so a long PDF stays light.
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
 
@@ -159,6 +170,7 @@ export function PageView(props: PageViewProps) {
     }
 
     const next: Painted = { fills: [], lines: [], rings: [], marks: [], matches: [] };
+    const boxesForEraser: typeof markBoxes.current = [];
     for (const h of highlights) {
       const where = resolveAnchor(text.text, h);
       if (!where) continue;
@@ -167,7 +179,8 @@ export function PageView(props: PageViewProps) {
         const box = rel(rect);
         const key = `${h.id}-${i}`;
         const run = runs.get(spanStart);
-        if (style === "highlight" || !run) next.fills.push({ key, color: h.color, ...box });
+        boxesForEraser.push({ id: h.id, ...box });
+        if (style === "highlight" || !run) next.fills.push({ key, color: h.color, tone: h.tone, ...box });
         else {
           const baseline = run.top + run.fontSize;
           const thickness = Math.max(1, run.fontSize * 0.065);
@@ -186,8 +199,14 @@ export function PageView(props: PageViewProps) {
       const current = currentMatch !== null && m.start === currentMatch.start && m.page === currentMatch.page;
       rectsForRange(layer, m.start, m.end).forEach((r, j) => next.matches.push({ key: `m${i}-${j}`, current, ...rel(r) }));
     });
+    markBoxes.current = boxesForEraser;
+    erased.current.clear();
     setPainted(next);
   }, [highlights, notes, matches, currentMatch, activeHighlightId, text, boxes, scale, spanStyles]);
+
+  useEffect(() => {
+    erased.current.clear();
+  }, [drawings]);
 
   // ---------- pen, marker and eraser ----------
   const drawing = isDrawingTool(tool);
@@ -197,9 +216,29 @@ export function PageView(props: PageViewProps) {
     const r = pageRef.current!.getBoundingClientRect();
     return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale];
   }
+  /** Rubs out what lies under the eraser at a point: the touched part of strokes, and whole marks. */
   function eraseAt(p: Point) {
-    const hit = drawings.filter((d) => touchesStroke(p, d.points, d.width)).map((d) => d.id);
-    if (hit.length > 0) onErase(hit);
+    for (const d of drawings) {
+      if (erased.current.has(d.id) || !touchesStroke(p, d.points, d.width, eraserRadius)) continue;
+      const dense = densify(d.points);
+      const pieces = eraseFromStroke(dense, p, eraserRadius + d.width / 2);
+      if (pieces.length === 1 && pieces[0]!.length === dense.length) continue;
+      erased.current.add(d.id);
+      onEraseStroke(d.id, pieces.map((piece) => thinPoints(piece)));
+    }
+    const reach = eraserRadius * scale;
+    const [x, y] = [p[0] * scale, p[1] * scale];
+    const marks = [
+      ...new Set(
+        markBoxes.current
+          .filter((b) => !erased.current.has(b.id) && x >= b.left - reach && x <= b.left + b.width + reach && y >= b.top - reach && y <= b.top + b.height + reach)
+          .map((b) => b.id),
+      ),
+    ];
+    if (marks.length > 0) {
+      marks.forEach((id) => erased.current.add(id));
+      onEraseMarks(marks);
+    }
   }
   function onPadDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
@@ -212,6 +251,7 @@ export function PageView(props: PageViewProps) {
     }
   }
   function onPadMove(e: PointerEvent<HTMLDivElement>) {
+    if (tool === "eraser") setEraserAt(toPoint(e));
     if (live) setLive((points) => (points ? [...points, toPoint(e)] : points));
     else if (erasing.current) eraseAt(toPoint(e));
   }
@@ -228,18 +268,18 @@ export function PageView(props: PageViewProps) {
   const pens = drawings.filter((d) => d.tool === "pen");
   const viewBox = `0 0 ${page.width} ${page.height}`;
   const liveStroke =
-    live && drawing ? <Stroke d={pathFromPoints(live)} tool={tool} color={color} width={STROKE_WIDTH[tool]} /> : null;
+    live && drawing ? <Stroke d={pathFromPoints(live)} tool={tool} color={color} tone={tone} width={STROKE_WIDTH[tool]} /> : null;
 
   return (
     <div className="rd-sheet" style={{ width, height }}>
       <div className="rd-page" data-page={number} ref={pageRef} style={{ width, height }}>
         <div className="rd-under" aria-hidden="true">
           {painted.fills.map((p) => (
-            <div key={p.key} className="rd-highlight" style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: HIGHLIGHT_COLORS[p.color] }} />
+            <div key={p.key} className="rd-highlight" style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: fillColor(p.color, p.tone) }} />
           ))}
           <svg className="rd-ink" viewBox={viewBox} preserveAspectRatio="none">
             {markers.map((d) => (
-              <Stroke key={d.id} d={pathFromPoints(d.points)} tool="marker" color={d.color} width={d.width} />
+              <Stroke key={d.id} d={pathFromPoints(d.points)} tool="marker" color={d.color} tone={d.tone} width={d.width} />
             ))}
             {tool === "marker" && liveStroke}
           </svg>
@@ -293,7 +333,15 @@ export function PageView(props: PageViewProps) {
             onPointerMove={onPadMove}
             onPointerUp={onPadUp}
             onPointerCancel={onPadUp}
-          />
+            onPointerLeave={() => setEraserAt(null)}
+          >
+            {tool === "eraser" && eraserAt && (
+              <span
+                className="rd-eraser-ring"
+                style={{ left: eraserAt[0] * scale, top: eraserAt[1] * scale, width: eraserRadius * 2 * scale, height: eraserRadius * 2 * scale }}
+              />
+            )}
+          </div>
         )}
       </div>
     </div>

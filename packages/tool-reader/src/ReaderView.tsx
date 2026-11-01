@@ -21,17 +21,18 @@ export function ReaderView({ db }: ReaderViewProps) {
       error={library.error}
       onImport={(file) => void library.importFile(file)}
       onRememberPage={library.rememberPage}
-      library={
+      library={({ onInfo, onDownload }) => (
         <LibraryMenu
           files={library.files}
           activeId={library.active?.id ?? null}
           activeName={library.active?.name ?? ""}
-          pageCount={library.active?.pages.length ?? 0}
           onOpen={(id) => void library.open(id)}
           onImport={(file) => void library.importFile(file)}
           onRemove={(id) => void library.removeFile(id)}
+          onInfo={onInfo}
+          onDownload={onDownload}
         />
-      }
+      )}
     />
   );
 }

@@ -15,6 +15,9 @@ PAGES = [
         ("F1", 14, "Power is the rate at which work is done."),
         ("F2", 12, "code = x + y * z;"),
     ],
+    [
+        ("F1", 14, "Third page: impulse equals the change in momentum."),
+    ],
 ]
 
 def esc(s):

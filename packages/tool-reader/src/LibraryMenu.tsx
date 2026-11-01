@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, FilePlus2, Trash2 } from "lucide-react";
+import { Check, Download, FilePlus2, FolderOpen, Info, Trash2 } from "lucide-react";
 import type { FileInfo } from "./useDocument";
 
 export interface LibraryMenuProps {
   files: FileInfo[];
   activeId: string | null;
   activeName: string;
-  pageCount: number;
   onOpen(id: string): void;
   onImport(file: File): void;
   onRemove(id: string): void;
+  /** Extra items for the open document (Document info, Download notes), supplied by the viewer. */
+  onInfo?(): void;
+  onDownload?(): void;
 }
 
-/** The document title, like Preview's: click it to switch PDFs, import one, or remove the open one. */
-export function LibraryMenu({ files, activeId, activeName, pageCount, onOpen, onImport, onRemove }: LibraryMenuProps) {
+/** The Documents menu: switch PDFs, import one, see its info, download its notes, or remove it. */
+export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onRemove, onInfo, onDownload }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -24,7 +26,11 @@ export function LibraryMenu({ files, activeId, activeName, pageCount, onOpen, on
     const close = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    const escape = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // used up here: does not also switch the tool back to Select
+      setOpen(false);
+    };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", escape);
     return () => {
@@ -60,36 +66,51 @@ export function LibraryMenu({ files, activeId, activeName, pageCount, onOpen, on
     );
   }
 
+  const item = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+
   return (
     <div className="rd-library" ref={rootRef}>
       <button
         type="button"
-        className="rd-title"
+        className="rd-icon"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Document: ${activeName}. Switch, import or remove`}
+        aria-label="Documents"
+        title={`Documents (${activeName})`}
         onClick={() => {
           setConfirming(false);
           setOpen((v) => !v);
         }}
       >
-        <span className="rd-title-name">{activeName}</span>
-        <span className="rd-title-sub">{pageCount} {pageCount === 1 ? "page" : "pages"}</span>
-        <ChevronDown size={14} aria-hidden="true" />
+        <FolderOpen size={17} aria-hidden="true" />
       </button>
       {input}
       {open && (
         <div className="rd-menu" role="menu" aria-label="Documents">
+          <p className="rd-menu-heading" title={activeName}>{activeName}</p>
+          {onInfo && (
+            <button type="button" role="menuitem" onClick={item(onInfo)}>
+              <span className="rd-menu-check"><Info size={14} aria-hidden="true" /></span>
+              Document info
+            </button>
+          )}
+          {onDownload && (
+            <button type="button" role="menuitem" onClick={item(onDownload)}>
+              <span className="rd-menu-check"><Download size={14} aria-hidden="true" /></span>
+              Download notes as Markdown
+            </button>
+          )}
+          <div className="rd-menu-sep" role="separator" />
           {files.map((f) => (
             <button
               key={f.id}
               type="button"
               role="menuitemradio"
               aria-checked={f.id === activeId}
-              onClick={() => {
-                setOpen(false);
-                if (f.id !== activeId) onOpen(f.id);
-              }}
+              onClick={item(() => f.id !== activeId && onOpen(f.id))}
             >
               <span className="rd-menu-check">{f.id === activeId && <Check size={14} aria-hidden="true" />}</span>
               {f.name}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
+import { densify, eraseFromStroke, pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
 
 describe("thinPoints", () => {
   it("drops jitter but keeps the start and the end", () => {
@@ -25,5 +25,30 @@ describe("touchesStroke", () => {
   });
   it("is wider for a broad marker stroke", () => {
     expect(touchesStroke([50, 9], line, 14)).toBe(true);
+  });
+});
+
+describe("eraseFromStroke", () => {
+  const line: Point[] = Array.from({ length: 21 }, (_, i) => [i * 5, 0] as Point); // 0..100
+
+  it("cuts out only the part under the eraser and keeps both ends", () => {
+    const pieces = eraseFromStroke(line, [50, 0], 12);
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0]![pieces[0]!.length - 1]![0]).toBeLessThan(40);
+    expect(pieces[1]![0]![0]).toBeGreaterThan(60);
+  });
+
+  it("leaves an untouched stroke whole, and removes one that is fully covered", () => {
+    expect(eraseFromStroke(line, [50, 40], 5)).toEqual([line]);
+    expect(eraseFromStroke([[0, 0], [1, 0]], [0.5, 0], 5)).toEqual([]);
+  });
+});
+
+describe("densify", () => {
+  it("adds points along long segments", () => {
+    const dense = densify([[0, 0], [10, 0]], 2);
+    expect(dense.length).toBeGreaterThan(4);
+    expect(dense[0]).toEqual([0, 0]);
+    expect(dense[dense.length - 1]).toEqual([10, 0]);
   });
 });

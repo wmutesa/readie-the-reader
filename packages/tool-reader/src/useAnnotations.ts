@@ -20,6 +20,12 @@ export interface Annotations {
   saveSummary(record: SummaryRecord): Promise<void>;
   addDrawing(record: DrawingRecord): Promise<void>;
   removeDrawing(id: string): Promise<void>;
+  /** Swaps a stroke for what is left of it after erasing (zero or more pieces). */
+  replaceDrawing(id: string, pieces: DrawingRecord[]): Promise<void>;
+  /** Changes any fields of a mark (color, style, tone). */
+  updateHighlight(id: string, patch: Partial<HighlightRecord>): Promise<void>;
+  /** Removes several marks and strokes at once (Clear page, Clear all). Notes are never touched. */
+  removeMany(ids: { highlights: string[]; drawings: string[] }): Promise<void>;
 }
 
 /** The saved data of one file. `fileId` says which file it belongs to. */
@@ -181,12 +187,33 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
     [db, change],
   );
 
+  const replaceDrawing = useCallback(
+    async (id: string, pieces: DrawingRecord[]) => {
+      change((prev) => ({ ...prev, drawings: [...prev.drawings.filter((d) => d.id !== id), ...pieces] }));
+      await db.collection("drawings").delete(id);
+      for (const piece of pieces) await db.collection("drawings").put(piece);
+    },
+    [db, change],
+  );
+
+  const removeMany = useCallback(
+    async ({ highlights: hs, drawings: ds }: { highlights: string[]; drawings: string[] }) => {
+      const h = new Set(hs);
+      const d = new Set(ds);
+      change((prev) => ({ ...prev, highlights: prev.highlights.filter((x) => !h.has(x.id)), drawings: prev.drawings.filter((x) => !d.has(x.id)) }));
+      for (const id of hs) await db.collection("highlights").delete(id);
+      for (const id of ds) await db.collection("drawings").delete(id);
+    },
+    [db, change],
+  );
+
   return {
     highlights: data.highlights,
     drawings: data.drawings,
     notes: data.notes,
     summaries: data.summaries,
     ready: fileId === null || current !== null,
-    addHighlights, removeHighlight, recolorHighlight, restyleHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary, addDrawing, removeDrawing,
+    addHighlights, removeHighlight, recolorHighlight, restyleHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary, addDrawing, removeDrawing, replaceDrawing, removeMany,
+    updateHighlight: changeHighlight,
   };
 }

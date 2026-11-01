@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Copy, Highlighter, StickyNote, Strikethrough, Trash2, Underline, X } from "lucide-react";
-import type { HighlightColor, MarkupStyle } from "@prime/storage";
-import { HIGHLIGHT_COLORS, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
+import type { ColorTone, HighlightColor, MarkupStyle } from "@prime/storage";
+import { ALL_COLORS, fillColor, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
 import type { Definition } from "./dictionary";
 import { NoteEditor } from "./NoteEditor";
 import type { PendingSelection } from "./types";
@@ -58,10 +58,10 @@ function DefineCard({ term, define, onClose, style }: { term: string; define(tex
   );
 }
 
-function Swatches({ current, label, onPick }: { current?: HighlightColor; label(c: HighlightColor): string; onPick(c: HighlightColor): void }) {
+function Swatches({ colors = HIGHLIGHT_COLOR_NAMES, tone, current, label, onPick }: { colors?: HighlightColor[]; tone: ColorTone; current?: HighlightColor; label(c: HighlightColor): string; onPick(c: HighlightColor): void }) {
   return (
     <>
-      {HIGHLIGHT_COLOR_NAMES.map((c) => (
+      {colors.map((c) => (
         <button
           key={c}
           type="button"
@@ -69,7 +69,7 @@ function Swatches({ current, label, onPick }: { current?: HighlightColor; label(
           aria-label={label(c)}
           title={label(c)}
           aria-pressed={current === undefined ? undefined : c === current}
-          style={{ background: HIGHLIGHT_COLORS[c], boxShadow: `inset 0 0 0 1px ${INK_COLORS[c]}66` }}
+          style={{ background: c === "black" ? INK_COLORS.black : fillColor(c, tone), boxShadow: `inset 0 0 0 1px ${INK_COLORS[c]}66` }}
           onClick={() => onPick(c)}
         />
       ))}
@@ -81,6 +81,8 @@ export interface SelectionBarProps {
   pending: PendingSelection;
   /** The color used by Underline and Strike (the toolbar's color). */
   color: HighlightColor;
+  /** Light or strong, for the highlight swatches (the toolbar's choice). */
+  tone: ColorTone;
   /** Open straight on the note card (used when adding a note to a mark). */
   startWith?: "bar" | "write";
   onMark(color: HighlightColor, style: MarkupStyle): void;
@@ -92,7 +94,7 @@ export interface SelectionBarProps {
 }
 
 /** The small bar over a text selection: colors, underline, strike-through, note, define, copy. */
-export function SelectionBar({ pending, color, startWith = "bar", onMark, onNoteText, onCopy, onDismiss, define }: SelectionBarProps) {
+export function SelectionBar({ pending, color, tone, startWith = "bar", onMark, onNoteText, onCopy, onDismiss, define }: SelectionBarProps) {
   const [mode, setMode] = useState<"bar" | "write" | "define">(startWith);
   const quote = pending.pieces.map((p) => p.quote).join(" … ");
 
@@ -106,7 +108,7 @@ export function SelectionBar({ pending, color, startWith = "bar", onMark, onNote
         // Keep the text selection while the bar's buttons are pressed.
         onMouseDown={(e) => e.preventDefault()}
       >
-        <Swatches label={(c) => `Highlight ${c}`} onPick={(c) => onMark(c, "highlight")} />
+        <Swatches tone={tone} label={(c) => `Highlight ${c}`} onPick={(c) => onMark(c, "highlight")} />
         <span className="rd-floatbar-sep" aria-hidden="true" />
         <button type="button" className="rd-icon" aria-label="Underline" title={`Underline (${color})`} onClick={() => onMark(color, "underline")}>
           <Underline size={15} aria-hidden="true" />
@@ -153,6 +155,8 @@ export function SelectionBar({ pending, color, startWith = "bar", onMark, onNote
 export interface MarkBarProps {
   color: HighlightColor;
   style: MarkupStyle;
+  tone: ColorTone;
+  onTone(tone: ColorTone): void;
   left: number;
   top: number;
   bottom: number;
@@ -163,7 +167,7 @@ export interface MarkBarProps {
 }
 
 /** Shown when the reader clicks a mark: change its color or style, add a note, or remove it. */
-export function MarkBar({ color, style, left, top, bottom, onColor, onStyle, onNote, onRemove }: MarkBarProps) {
+export function MarkBar({ color, style, tone, onTone, left, top, bottom, onColor, onStyle, onNote, onRemove }: MarkBarProps) {
   const styles: { value: MarkupStyle; label: string; icon: React.ReactNode }[] = [
     { value: "highlight", label: "Make it a highlight", icon: <Highlighter size={15} aria-hidden="true" /> },
     { value: "underline", label: "Make it an underline", icon: <Underline size={15} aria-hidden="true" /> },
@@ -171,7 +175,12 @@ export function MarkBar({ color, style, left, top, bottom, onColor, onStyle, onN
   ];
   return (
     <div className="rd-floatbar" role="toolbar" aria-label="Mark" style={barStyle(left, top, bottom)} onMouseDown={(e) => e.preventDefault()}>
-      <Swatches current={color} label={(c) => `Make it ${c}`} onPick={onColor} />
+      <Swatches colors={style === "highlight" ? HIGHLIGHT_COLOR_NAMES : ALL_COLORS} tone={tone} current={color} label={(c) => `Make it ${c}`} onPick={onColor} />
+      {style === "highlight" && (
+        <button type="button" className="rd-tone" aria-pressed={tone === "strong"} title={tone === "strong" ? "Make it light" : "Make it strong"} onClick={() => onTone(tone === "strong" ? "light" : "strong")}>
+          {tone === "strong" ? "Strong" : "Light"}
+        </button>
+      )}
       <span className="rd-floatbar-sep" aria-hidden="true" />
       {styles.map((s) => (
         <button key={s.value} type="button" className="rd-icon" aria-label={s.label} title={s.label} aria-pressed={style === s.value} onClick={() => onStyle(s.value)}>

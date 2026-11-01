@@ -14,6 +14,7 @@ export {
 export {
   PRIME_MIGRATIONS,
   openPrimeDatabase,
+  type ColorTone,
   type DrawingRecord,
   type DrawingTool,
   type HighlightColor,

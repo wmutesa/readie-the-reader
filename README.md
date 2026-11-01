@@ -13,28 +13,37 @@ your own device: no account, no server, no tracking.
 - **Markup tools** (top bar, or keys V H U S P M E; Esc goes back to Select):
   - **Select** text, then choose from the bar: eight colors, underline, strike-through, note, define, copy.
   - **Highlight**, **Underline**, **Strike through**: drag over text and it is marked at once.
-  - **Pen** (thin ink on top of the page), **Marker** (broad stroke under the ink), **Eraser** (rubs out strokes).
-  - **Eight colors** in the color menu. Highlights and marker strokes sit under the ink, so text stays black;
-    underline and strike-through lines are placed from the PDF's own baseline.
+  - **Pen** (thin ink on top of the page) and **Marker** (broad stroke under the ink).
+  - **Eraser**: rubs out where it passes, like a real one. It cuts pen and marker strokes at that spot and
+    removes highlights and lines it touches; three sizes. **Clear this page** and **Clear all pages** clean
+    everything at once (they ask twice). Notes are never erased.
+  - **Colors**: eight colors in a light and a strong version, plus black for underline, strike-through and the
+    pen. Highlights and marker strokes sit under the ink, so text stays black; underline and strike-through
+    lines are placed from the PDF's own baseline.
   - Click any mark to change its color or style, add a note to it, or remove it.
 - **Notes save as you type.** There is no Save button: select text and press **Note**, or press **+** for a note
   on the current page, and type. Edit a note in place; delete it with the small trash icon. An empty note
   about a page is dropped when you leave it.
 - **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
   anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
-- **Two pages side by side**, or one page at a time (top bar).
-- **Document info** (ⓘ): title, author, pages, page size, file size, dates, PDF version, your notes and marks.
+- **Two pages** read like an open book: the cover on its own, then pages 2 | 3, 4 | 5 touching with no gap.
+  Choose it in the zoom menu (click the percentage), next to Fit width and the zoom sizes.
+- **Documents menu** (folder icon): switch PDFs, import one (or drag a PDF onto the window), **Document info**
+  (title, author, pages, page size, file size, dates, PDF version, your notes and marks), download notes, or
+  remove a PDF with its notes. The document's name shows in the browser tab.
 - **Define** shows dictionary definitions from WordNet, served by this site itself (no outside service), and
   finds regular forms ("jumps" → "jump"). On a Mac you can also Force Click a word, or right-click it and
   choose **Look Up**, for Apple's Dictionary. A web page cannot open Apple's or Windows' dictionaries itself.
 - **Zoom.** Trackpad pinch (or Ctrl + scroll) zooms around the pointer; ⌘+ / ⌘− / ⌘0 (Ctrl on Windows);
-  **Fit width** is the default (up to a comfortable 160%).
+  − and + in the top bar; the percentage opens a menu with Fit width (the default, up to a comfortable 160%),
+  exact sizes, and single or two pages.
+- **Top bar by priority**: the markup tools and color in the middle; search, notes, summary and zoom on the
+  right; pages and documents on the left.
 - **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
 - **Pages rail** with a dot on pages that have notes; page box ("1 of 12"); reopens where you stopped.
 - **Summary**: a paper page (title, scope, date, word count) where you summarise a page, a page range or the
   whole PDF in your own words. It saves as you type.
 - **Download notes as Markdown** (notes, marks and summaries).
-- **Documents menu** (click the title): switch PDFs, import (or drag a PDF onto the window), remove one with its notes.
 - Light and dark mode follow your system.
 
 ## Run it

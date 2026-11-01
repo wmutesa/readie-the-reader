@@ -1,33 +1,39 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeftRight, Brush, ChevronDown, ChevronUp, Columns2, Eraser, Highlighter, Info, MousePointer2, NotebookPen,
-  PanelLeft, PenLine, RectangleVertical, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
+  Brush, Check, ChevronDown, ChevronUp, Eraser, Highlighter, MousePointer2, NotebookPen,
+  PanelLeft, PenLine, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
 } from "lucide-react";
-import type { HighlightColor } from "@prime/storage";
-import { HIGHLIGHT_COLORS, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
-import type { Tool } from "./tools";
-import { MAX_SCALE, MIN_SCALE } from "./zoom";
+import type { ColorTone, HighlightColor } from "@prime/storage";
+import { ALL_COLORS, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
+import type { EraserSize, Tool } from "./tools";
+import type { DocumentInfo } from "./useDocument";
+import { MAX_SCALE, MIN_SCALE, SCALE_STEPS } from "./zoom";
 
 const TOOL_BUTTONS: { tool: Tool; label: string; icon: ReactNode; key: string }[] = [
-  { tool: "select", label: "Select text", icon: <MousePointer2 size={16} />, key: "V" },
-  { tool: "highlight", label: "Highlight", icon: <Highlighter size={16} />, key: "H" },
-  { tool: "underline", label: "Underline", icon: <Underline size={16} />, key: "U" },
-  { tool: "strike", label: "Strike through", icon: <Strikethrough size={16} />, key: "S" },
-  { tool: "pen", label: "Pen", icon: <PenLine size={16} />, key: "P" },
-  { tool: "marker", label: "Marker", icon: <Brush size={16} />, key: "M" },
-  { tool: "eraser", label: "Eraser", icon: <Eraser size={16} />, key: "E" },
+  { tool: "select", label: "Select text", icon: <MousePointer2 size={17} />, key: "V" },
+  { tool: "highlight", label: "Highlight", icon: <Highlighter size={17} />, key: "H" },
+  { tool: "underline", label: "Underline", icon: <Underline size={17} />, key: "U" },
+  { tool: "strike", label: "Strike through", icon: <Strikethrough size={17} />, key: "S" },
+  { tool: "pen", label: "Pen", icon: <PenLine size={17} />, key: "P" },
+  { tool: "marker", label: "Marker", icon: <Brush size={17} />, key: "M" },
+  { tool: "eraser", label: "Eraser", icon: <Eraser size={17} />, key: "E" },
 ];
 
 export const TOOL_KEYS: Record<string, Tool> = Object.fromEntries(TOOL_BUTTONS.map((b) => [b.key.toLowerCase(), b.tool]));
 
 /** A small popover that closes on Escape or a click outside it. */
-function usePopover() {
+export function usePopover() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const outside = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const escape = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Esc closes the popover and is used up here, so it does not also switch the tool back to Select.
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setOpen(false);
+    };
     document.addEventListener("mousedown", outside);
     document.addEventListener("keydown", escape);
     return () => {
@@ -38,32 +44,141 @@ function usePopover() {
   return { open, setOpen, ref };
 }
 
-function ColorPicker({ color, onColor }: { color: HighlightColor; onColor(color: HighlightColor): void }) {
+function ColorPicker({ color, tone, onColor }: { color: HighlightColor; tone: ColorTone; onColor(color: HighlightColor, tone: ColorTone): void }) {
   const { open, setOpen, ref } = usePopover();
+  const swatch = (c: HighlightColor, t: ColorTone) => (
+    <button
+      key={`${t}-${c}`}
+      type="button"
+      role="radio"
+      aria-checked={c === color && t === tone}
+      aria-label={c === "black" ? "black" : `${t} ${c}`}
+      title={c === "black" ? "Black (for underline, strike-through and pen)" : `${t === "strong" ? "Strong" : "Light"} ${c}`}
+      className="rd-swatch"
+      style={{ background: c === "black" ? INK_COLORS.black : t === "strong" ? STRONG_COLORS[c] : HIGHLIGHT_COLORS[c] }}
+      onClick={() => {
+        onColor(c, t);
+        setOpen(false);
+      }}
+    />
+  );
+  const shown = color === "black" ? INK_COLORS.black : tone === "strong" ? STRONG_COLORS[color] : HIGHLIGHT_COLORS[color];
   return (
     <div className="rd-popover-anchor" ref={ref}>
-      <button type="button" className="rd-color-button" aria-label={`Color: ${color}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="rd-color-dot" style={{ background: HIGHLIGHT_COLORS[color], boxShadow: `inset 0 0 0 2px ${INK_COLORS[color]}` }} />
+      <button type="button" className="rd-color-button" aria-label={`Color: ${color === "black" ? "black" : `${tone} ${color}`}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="rd-color-dot" style={{ background: shown, boxShadow: `inset 0 0 0 1.5px ${INK_COLORS[color]}` }} />
         <ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && (
-        <div className="rd-popover rd-color-grid" role="radiogroup" aria-label="Markup color">
-          {HIGHLIGHT_COLOR_NAMES.map((c) => (
+        <div className="rd-popover rd-colors-pop" role="radiogroup" aria-label="Markup color">
+          <p className="rd-pop-label">Light</p>
+          <div className="rd-color-row">{HIGHLIGHT_COLOR_NAMES.map((c) => swatch(c, "light"))}</div>
+          <p className="rd-pop-label">Strong</p>
+          <div className="rd-color-row">{HIGHLIGHT_COLOR_NAMES.map((c) => swatch(c, "strong"))}</div>
+          <p className="rd-pop-label">Ink</p>
+          <div className="rd-color-row">
+            {swatch("black", "strong")}
+            <span className="rd-pop-hint">Black is for underline, strike-through and the pen.</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EraserOptions({ size, onSize, onClearPage, onClearAll, page }: { size: EraserSize; onSize(s: EraserSize): void; onClearPage(): void; onClearAll(): void; page: number }) {
+  const { open, setOpen, ref } = usePopover();
+  const [confirm, setConfirm] = useState<"page" | "all" | null>(null);
+  return (
+    <div className="rd-popover-anchor" ref={ref}>
+      <button
+        type="button"
+        className="rd-color-button"
+        aria-label="Eraser options"
+        title="Eraser options"
+        aria-expanded={open}
+        onClick={() => {
+          setConfirm(null);
+          setOpen(!open);
+        }}
+      >
+        <Eraser size={15} aria-hidden="true" />
+        <ChevronDown size={12} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="rd-popover rd-eraser-pop" role="dialog" aria-label="Eraser options">
+          <p className="rd-pop-label">Rub out where the eraser passes</p>
+          <div className="rd-size-row" role="radiogroup" aria-label="Eraser size">
+            {(["small", "medium", "large"] as const).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={size === s} aria-label={`${s} eraser`} title={s} onClick={() => onSize(s)}>
+                <span className={`rd-size-dot rd-size-dot--${s}`} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <p className="rd-pop-hint">Cuts pen and marker strokes where it passes, and removes highlights and lines it touches. Notes are kept.</p>
+          <div className="rd-menu-sep" role="separator" />
+          <p className="rd-pop-label">Clean all</p>
+          <div className="rd-clear-row">
             <button
-              key={c}
               type="button"
-              role="radio"
-              aria-checked={c === color}
-              aria-label={c}
-              title={c}
-              className="rd-swatch"
-              style={{ background: HIGHLIGHT_COLORS[c], boxShadow: `inset 0 0 0 1.5px ${INK_COLORS[c]}` }}
+              className={confirm === "page" ? "rd-danger-fill" : undefined}
               onClick={() => {
-                onColor(c);
+                if (confirm !== "page") return setConfirm("page");
+                onClearPage();
+                setConfirm(null);
                 setOpen(false);
               }}
-            />
+            >
+              {confirm === "page" ? `Clear page ${page}?` : "Clear this page"}
+            </button>
+            <button
+              type="button"
+              className={confirm === "all" ? "rd-danger-fill" : undefined}
+              onClick={() => {
+                if (confirm !== "all") return setConfirm("all");
+                onClearAll();
+                setConfirm(null);
+                setOpen(false);
+              }}
+            >
+              {confirm === "all" ? "Clear every page?" : "Clear all pages"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ZoomMenu({ scale, fit, view, onZoom, onFit, onView }: { scale: number; fit: boolean; view: "single" | "two"; onZoom(scale: number): void; onFit(): void; onView(view: "single" | "two"): void }) {
+  const { open, setOpen, ref } = usePopover();
+  const pick = (fn: () => void) => () => {
+    fn();
+    setOpen(false);
+  };
+  return (
+    <div className="rd-popover-anchor" ref={ref}>
+      <button type="button" className="rd-zoom-value" aria-label="Zoom and layout" aria-haspopup="menu" aria-expanded={open} title="Zoom and page layout" onClick={() => setOpen(!open)}>
+        {Math.round(scale * 100)}%
+      </button>
+      {open && (
+        <div className="rd-menu rd-menu--right" role="menu" aria-label="Zoom and layout">
+          <button type="button" role="menuitemradio" aria-checked={fit} onClick={pick(onFit)}>
+            <span className="rd-menu-check">{fit && <Check size={14} aria-hidden="true" />}</span>Fit width
+          </button>
+          {SCALE_STEPS.map((s) => (
+            <button key={s} type="button" role="menuitemradio" aria-checked={!fit && Math.abs(scale - s) < 0.005} onClick={pick(() => onZoom(s))}>
+              <span className="rd-menu-check">{!fit && Math.abs(scale - s) < 0.005 && <Check size={14} aria-hidden="true" />}</span>
+              {Math.round(s * 100)}%
+            </button>
           ))}
+          <div className="rd-menu-sep" role="separator" />
+          <button type="button" role="menuitemradio" aria-checked={view === "single"} onClick={pick(() => onView("single"))}>
+            <span className="rd-menu-check">{view === "single" && <Check size={14} aria-hidden="true" />}</span>Single page
+          </button>
+          <button type="button" role="menuitemradio" aria-checked={view === "two"} onClick={pick(() => onView("two"))}>
+            <span className="rd-menu-check">{view === "two" && <Check size={14} aria-hidden="true" />}</span>Two pages
+          </button>
         </div>
       )}
     </div>
@@ -77,16 +192,23 @@ export interface ToolbarProps {
   onThumbs(): void;
   jumpValue: string;
   pageCount: number;
+  currentPage: number;
   onJumpValue(value: string): void;
   onJump(): void;
   tool: Tool;
   onTool(tool: Tool): void;
   color: HighlightColor;
-  onColor(color: HighlightColor): void;
+  tone: ColorTone;
+  onColor(color: HighlightColor, tone: ColorTone): void;
+  eraserSize: EraserSize;
+  onEraserSize(size: EraserSize): void;
+  onClearPage(): void;
+  onClearAll(): void;
   view: "single" | "two";
   onView(view: "single" | "two"): void;
   scale: number;
   fit: boolean;
+  onZoom(scale: number): void;
   onZoomIn(): void;
   onZoomOut(): void;
   onFit(): void;
@@ -94,13 +216,15 @@ export interface ToolbarProps {
   noteCount: number;
   onNotes(): void;
   onSummary(): void;
-  info: ReactNode;
   search: { query: string; onQuery(q: string): void; count: number; index: number; onStep(direction: 1 | -1): void };
   /** The search box, so Ctrl/⌘+F can focus it. */
   searchRef: React.RefObject<HTMLInputElement | null>;
 }
 
-/** The top bar, in Preview's order: document · markup tools · view · notes and search. */
+/**
+ * The top bar, by priority: the markup tools in the middle (the most used), reading aids on the
+ * right (search, notes, summary, zoom), and the document and pages at the left.
+ */
 export function Toolbar({ searchRef, ...p }: ToolbarProps) {
   const { search } = p;
   return (
@@ -129,54 +253,21 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
       {p.hasPages && (
         <>
           <div className="rd-toolbar-group rd-toolbar-tools">
-            <div className="rd-segmented" role="group" aria-label="Markup tools">
+            <div className="rd-segmented rd-segmented--tools" role="group" aria-label="Markup tools">
               {TOOL_BUTTONS.map((b) => (
-                <button
-                  key={b.tool}
-                  type="button"
-                  className="rd-icon"
-                  aria-label={b.label}
-                  title={`${b.label} (${b.key})`}
-                  aria-pressed={p.tool === b.tool}
-                  onClick={() => p.onTool(b.tool)}
-                >
+                <button key={b.tool} type="button" className="rd-icon" aria-label={b.label} title={`${b.label} (${b.key})`} aria-pressed={p.tool === b.tool} onClick={() => p.onTool(b.tool)}>
                   <span aria-hidden="true">{b.icon}</span>
                 </button>
               ))}
             </div>
-            <ColorPicker color={p.color} onColor={p.onColor} />
+            {p.tool === "eraser" ? (
+              <EraserOptions size={p.eraserSize} onSize={p.onEraserSize} onClearPage={p.onClearPage} onClearAll={p.onClearAll} page={p.currentPage} />
+            ) : (
+              <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} />
+            )}
           </div>
 
           <div className="rd-toolbar-group rd-toolbar-end">
-            <div className="rd-segmented" role="group" aria-label="Page layout">
-              <button type="button" className="rd-icon" aria-label="Single page" title="Single page" aria-pressed={p.view === "single"} onClick={() => p.onView("single")}>
-                <RectangleVertical size={16} aria-hidden="true" />
-              </button>
-              <button type="button" className="rd-icon" aria-label="Two pages" title="Two pages side by side" aria-pressed={p.view === "two"} onClick={() => p.onView("two")}>
-                <Columns2 size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="rd-segmented" role="group" aria-label="Zoom">
-              <button type="button" className="rd-icon" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={p.scale <= MIN_SCALE} onClick={p.onZoomOut}>
-                <ZoomOut size={16} aria-hidden="true" />
-              </button>
-              <span className="rd-zoom-value" aria-live="polite">{Math.round(p.scale * 100)}%</span>
-              <button type="button" className="rd-icon" aria-label="Zoom in" title="Zoom in (⌘+)" disabled={p.scale >= MAX_SCALE} onClick={p.onZoomIn}>
-                <ZoomIn size={16} aria-hidden="true" />
-              </button>
-              <button type="button" className="rd-icon" aria-label="Fit width" title="Fit width (⌘0)" aria-pressed={p.fit} onClick={p.onFit}>
-                <ArrowLeftRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <span className="rd-toolbar-sep" aria-hidden="true" />
-            {p.info}
-            <button type="button" className="rd-icon" aria-label="Add summary" title="Summary" onClick={p.onSummary}>
-              <NotebookPen size={17} aria-hidden="true" />
-            </button>
-            <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={p.notesOpen} onClick={p.onNotes}>
-              <StickyNote size={17} aria-hidden="true" />
-              {p.noteCount > 0 && <span className="rd-badge" aria-hidden="true">{p.noteCount}</span>}
-            </button>
             <form
               className="rd-search"
               role="search"
@@ -213,21 +304,27 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
                 </>
               )}
             </form>
+            <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={p.notesOpen} onClick={p.onNotes}>
+              <StickyNote size={17} aria-hidden="true" />
+              {p.noteCount > 0 && <span className="rd-badge" aria-hidden="true">{p.noteCount}</span>}
+            </button>
+            <button type="button" className="rd-icon" aria-label="Add summary" title="Summary" onClick={p.onSummary}>
+              <NotebookPen size={17} aria-hidden="true" />
+            </button>
+            <div className="rd-segmented rd-zoom" role="group" aria-label="Zoom">
+              <button type="button" className="rd-icon" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={p.scale <= MIN_SCALE} onClick={p.onZoomOut}>
+                <ZoomOut size={16} aria-hidden="true" />
+              </button>
+              <ZoomMenu scale={p.scale} fit={p.fit} view={p.view} onZoom={p.onZoom} onFit={p.onFit} onView={p.onView} />
+              <button type="button" className="rd-icon" aria-label="Zoom in" title="Zoom in (⌘+)" disabled={p.scale >= MAX_SCALE} onClick={p.onZoomIn}>
+                <ZoomIn size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </>
       )}
     </header>
   );
-}
-
-export interface InfoButtonProps {
-  name: string;
-  pageCount: number;
-  pageWidth: number;
-  pageHeight: number;
-  info: import("./useDocument").DocumentInfo;
-  noteCount: number;
-  markCount: number;
 }
 
 const formatBytes = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
@@ -244,9 +341,35 @@ export function paperName(width: number, height: number): string | undefined {
   return undefined;
 }
 
-/** Info (like Preview's Inspector): what the PDF says about itself, and its size. */
-export function InfoButton({ name, pageCount, pageWidth, pageHeight, info, noteCount, markCount }: InfoButtonProps) {
-  const { open, setOpen, ref } = usePopover();
+export interface InfoPanelProps {
+  name: string;
+  pageCount: number;
+  pageWidth: number;
+  pageHeight: number;
+  info: DocumentInfo;
+  noteCount: number;
+  markCount: number;
+  onClose(): void;
+}
+
+/** Document info (like Preview's Inspector): what the PDF says about itself, and its size. */
+export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCount, markCount, onClose }: InfoPanelProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const outside = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onClose();
+    };
+    const timer = setTimeout(() => document.addEventListener("mousedown", outside));
+    document.addEventListener("keydown", escape);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [onClose]);
   const inches = `${(pageWidth / 72).toFixed(2)} × ${(pageHeight / 72).toFixed(2)} in`;
   const mm = `${Math.round((pageWidth / 72) * 25.4)} × ${Math.round((pageHeight / 72) * 25.4)} mm`;
   const paper = paperName(pageWidth, pageHeight);
@@ -269,25 +392,20 @@ export function InfoButton({ name, pageCount, pageWidth, pageHeight, info, noteC
     ["Your marks", String(markCount)],
   ];
   return (
-    <div className="rd-popover-anchor" ref={ref}>
-      <button type="button" className="rd-icon" aria-label="Document info" title="Document info" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Info size={17} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="rd-popover rd-info" role="dialog" aria-label="Document info">
-          <h3>Document info</h3>
-          <dl>
-            {rows
-              .filter(([, value]) => value !== undefined && value !== "")
-              .map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-          </dl>
-        </div>
-      )}
+    <div ref={ref} className="rd-popover rd-info rd-info--floating" role="dialog" aria-label="Document info">
+      <h3>Document info</h3>
+      <dl>
+        {rows
+          .filter(([, value]) => value !== undefined && value !== "")
+          .map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+      </dl>
     </div>
   );
 }
+
+export { ALL_COLORS };

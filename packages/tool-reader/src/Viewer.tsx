@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { lineOf, makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
-import type { Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
+import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
 import { exportFileName, notesToMarkdown } from "./markdown";
@@ -14,8 +14,8 @@ import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { SummaryOverlay } from "./SummaryOverlay";
 import { Thumbnails } from "./Thumbnails";
-import { InfoButton, Toolbar, TOOL_KEYS } from "./Toolbar";
-import { isColor, isDrawingTool, isMarkupTool, isTool, STROKE_WIDTH, type Tool } from "./tools";
+import { InfoPanel, Toolbar, TOOL_KEYS } from "./Toolbar";
+import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTone, isTool, STROKE_WIDTH, type EraserSize, type Tool } from "./tools";
 import type { PendingSelection, SelectionPiece } from "./types";
 import { useAnnotations } from "./useAnnotations";
 import type { ActiveFile } from "./useDocument";
@@ -25,7 +25,6 @@ const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
 const NO_DRAWINGS: DrawingRecord[] = [];
 const NO_MATCHES: Match[] = [];
-const PAGE_GAP = 20;
 /** Left plus right padding around the pages (see .rd-pages-inner). */
 const PAGES_PADDING = 56;
 const MemoPage = memo(PageView);
@@ -64,8 +63,8 @@ export interface ViewerProps {
   active: ActiveFile | null;
   loading: boolean;
   error: string | null;
-  /** The document title menu (switch, import, remove), shown at the left of the toolbar. */
-  library: ReactNode;
+  /** The Documents menu (switch, import, remove), given the open document's Info and Download actions. */
+  library(extras: { onInfo(): void; onDownload(): void }): ReactNode;
   onImport(file: File): void;
   onRememberPage(page: number): void;
 }
@@ -77,7 +76,9 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const { highlights, notes, summaries, drawings } = annotations;
 
   const [tool, setTool] = usePref<Tool>("tool", "select", isTool);
-  const [color, setColor] = usePref<HighlightColor>("color", "yellow", isColor);
+  const [color, setColorPref] = usePref<HighlightColor>("color", "yellow", isColor);
+  const [tone, setTone] = usePref<ColorTone>("tone", "light", isTone);
+  const [eraserSize, setEraserSize] = usePref<EraserSize>("eraser-size", "medium", isEraserSize);
   const [view, setView] = usePref<"single" | "two">("view", "single", isView);
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
@@ -90,6 +91,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const [startWith, setStartWith] = useState<"bar" | "write">("bar");
   const [activeMark, setActiveMark] = useState<ActiveMark | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [jumpValue, setJumpValue] = useState("1");
   const [query, setQuery] = useState("");
@@ -108,7 +110,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const noteDraft = useRef<{ piece: SelectionPiece; id: string | null; creating: Promise<string | null> | null } | null>(null);
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
-  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING - (view === "two" ? PAGE_GAP : 0), view === "two" ? widestPage * 2 : widestPage, 0) : zoom;
+  // Two pages are a spread: they touch, with no gap between them.
+  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING, view === "two" ? widestPage * 2 : widestPage, 0) : zoom;
   const padActive = isDrawingTool(tool) || tool === "eraser";
 
   // ---------- go back to where the reader stopped ----------
@@ -126,6 +129,20 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     const root = rootRef.current;
     return root ? installSelectionHelper(root) : undefined;
   }, []);
+
+  // The document's name goes in the browser tab (the toolbar keeps only an icon for it).
+  useEffect(() => {
+    const previous = document.title;
+    if (active) document.title = `${active.name.replace(/\.pdf$/i, "")} — PRIME Reader`;
+    return () => {
+      document.title = previous;
+    };
+  }, [active]);
+
+  function setColor(next: HighlightColor, nextTone: ColorTone) {
+    setColorPref(next);
+    setTone(nextTone);
+  }
 
   function onScroll() {
     cancelAnimationFrame(frameRef.current);
@@ -180,7 +197,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         }
         return;
       }
-      if (e.altKey || isTyping(e.target)) return;
+      // An Esc already used by a menu, popover or card does not also switch tools.
+      if (e.altKey || e.defaultPrevented || isTyping(e.target)) return;
       if (key === "escape") chooseTool("select");
       else if (TOOL_KEYS[key]) chooseTool(TOOL_KEYS[key]);
     }
@@ -287,6 +305,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
       page: piece.page,
       color: markColor,
       style,
+      tone,
       createdAt: Date.now(),
       ...makeAnchor(pages[piece.page - 1]?.text.text ?? "", piece.start, piece.end),
     }));
@@ -400,8 +419,24 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   function addStroke(page: number, points: Point[]) {
     if (!active || !isDrawingTool(tool)) return;
     void annotations.addDrawing({
-      id: crypto.randomUUID(), fileId: active.id, page, tool, color, width: STROKE_WIDTH[tool], points, createdAt: Date.now(),
+      id: crypto.randomUUID(), fileId: active.id, page, tool, color, tone, width: STROKE_WIDTH[tool], points, createdAt: Date.now(),
     });
+  }
+
+  function eraseStroke(id: string, pieces: Point[][]) {
+    const original = drawings.find((d) => d.id === id);
+    if (!original) return;
+    void annotations.replaceDrawing(
+      id,
+      pieces.map((points) => ({ ...original, id: crypto.randomUUID(), points, createdAt: Date.now() })),
+    );
+  }
+
+  /** Clean all: removes every mark and stroke on one page, or on all pages. Notes are kept. */
+  function clearMarks(page: number | "all") {
+    const on = <T extends { page: number }>(x: T) => page === "all" || x.page === page;
+    void annotations.removeMany({ highlights: highlights.filter(on).map((h) => h.id), drawings: drawings.filter(on).map((d) => d.id) });
+    setActiveMark(null);
   }
 
   function download() {
@@ -465,22 +500,29 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   return (
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
-        library={library}
+        library={library({ onInfo: () => setInfoOpen(true), onDownload: download })}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
         jumpValue={jumpValue}
         pageCount={pages.length}
+        currentPage={currentPage}
         onJumpValue={setJumpValue}
         onJump={jumpToTyped}
         tool={tool}
         onTool={chooseTool}
         color={color}
+        tone={tone}
         onColor={setColor}
+        eraserSize={eraserSize}
+        onEraserSize={setEraserSize}
+        onClearPage={() => clearMarks(currentPage)}
+        onClearAll={() => clearMarks("all")}
         view={view}
         onView={setView}
         scale={scale * (pinch?.factor ?? 1)}
         fit={zoom === "fit"}
+        onZoom={zoomTo}
         onZoomIn={() => zoomTo(stepScale(scale, 1))}
         onZoomOut={() => zoomTo(stepScale(scale, -1))}
         onFit={() => setZoom("fit")}
@@ -488,19 +530,6 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         noteCount={notes.length}
         onNotes={() => setNotesOpen(!notesOpen)}
         onSummary={() => setSummaryOpen(true)}
-        info={
-          active && firstPage ? (
-            <InfoButton
-              name={active.name}
-              pageCount={pages.length}
-              pageWidth={firstPage.width}
-              pageHeight={firstPage.height}
-              info={active.info}
-              noteCount={notes.length}
-              markCount={highlights.length + drawings.length}
-            />
-          ) : null
-        }
         search={{
           query,
           onQuery: (q) => {
@@ -513,6 +542,18 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         }}
         searchRef={findRef}
       />
+      {infoOpen && active && firstPage && (
+        <InfoPanel
+          name={active.name}
+          pageCount={pages.length}
+          pageWidth={firstPage.width}
+          pageHeight={firstPage.height}
+          info={active.info}
+          noteCount={notes.length}
+          markCount={highlights.length + drawings.length}
+          onClose={() => setInfoOpen(false)}
+        />
+      )}
       {error && <p role="alert" className="rd-error">{error}</p>}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
@@ -545,8 +586,11 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
                 activeHighlightId={activeMark?.id ?? null}
                 tool={tool}
                 color={color}
+                tone={tone}
+                eraserRadius={ERASER_RADIUS[eraserSize]}
                 onStroke={addStroke}
-                onErase={(ids) => ids.forEach((id) => void annotations.removeDrawing(id))}
+                onEraseStroke={eraseStroke}
+                onEraseMarks={(ids) => void annotations.removeMany({ highlights: ids, drawings: [] })}
               />
             ))}
           </div>
@@ -562,6 +606,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
           key={`${startWith}:${pending.pieces.map((p) => `${p.page}:${p.start}`).join("|")}`}
           pending={pending}
           color={color}
+          tone={tone}
           startWith={startWith}
           define={define}
           onMark={(c, style) => void mark(pending.pieces, c, style)}
@@ -575,6 +620,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         <MarkBar
           color={activeHighlight.color}
           style={activeHighlight.style ?? "highlight"}
+          tone={activeHighlight.tone ?? "light"}
+          onTone={(t) => void annotations.updateHighlight(activeMark.id, { tone: t })}
           left={activeMark.left}
           top={activeMark.top}
           bottom={activeMark.bottom}

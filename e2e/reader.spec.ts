@@ -262,17 +262,27 @@ test("Fit width fits the page; zoom buttons, keys and pinch change it", async ({
   await openSample(page);
   const area = page.locator(".rd-pages");
   expect(await area.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
-  const fit = page.getByRole("button", { name: "Fit width" });
-  await expect(fit).toHaveAttribute("aria-pressed", "true");
+  const fitChecked = async () => {
+    await page.getByRole("button", { name: "Zoom and layout" }).click();
+    const checked = await page.getByRole("menuitemradio", { name: "Fit width" }).getAttribute("aria-checked");
+    await page.keyboard.press("Escape");
+    return checked === "true";
+  };
+  expect(await fitChecked()).toBe(true);
   const zoomValue = async () => Number((await page.locator(".rd-zoom-value").innerText()).replace("%", ""));
   const start = await zoomValue();
 
   await page.getByRole("button", { name: "Zoom in" }).click();
-  await expect(fit).toHaveAttribute("aria-pressed", "false");
+  expect(await fitChecked()).toBe(false);
   expect(await zoomValue()).toBeGreaterThan(start);
 
+  // The zoom menu picks an exact size, and Fit width again.
+  await page.getByRole("button", { name: "Zoom and layout" }).click();
+  await page.getByRole("menuitemradio", { name: "200%" }).click();
+  await expect.poll(zoomValue).toBe(200);
+
   await page.keyboard.press("Control+0");
-  await expect(fit).toHaveAttribute("aria-pressed", "true");
+  expect(await fitChecked()).toBe(true);
   await page.keyboard.press("Control+-");
   await expect.poll(zoomValue).toBeLessThan(start);
   await page.keyboard.press("Control+0");
@@ -284,7 +294,8 @@ test("Fit width fits the page; zoom buttons, keys and pinch change it", async ({
   for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -40);
   await page.keyboard.up("Control");
   await expect.poll(zoomValue).toBeGreaterThan(start + 20);
-  await expect(fit).toHaveAttribute("aria-pressed", "false");
+  // The pinch becomes a fixed zoom when the fingers stop (a moment later).
+  await expect.poll(fitChecked).toBe(false);
 });
 
 // ---------------------------------------------------------------- notes
@@ -371,8 +382,8 @@ test("notes dock at the side or pop out; the floating panel drags anywhere and i
 
 test("Underline and Strike-through tools mark dragged text at once, in the chosen color", async ({ page }) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Color: yellow" }).click();
-  await page.getByRole("radio", { name: "purple" }).click();
+  await page.getByRole("button", { name: "Color: light yellow" }).click();
+  await page.getByRole("radio", { name: "light purple" }).click();
   await page.getByRole("button", { name: "Underline", exact: true }).first().click();
   await expect(page.getByRole("button", { name: "Underline", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
 
@@ -439,12 +450,18 @@ test("the pen and marker draw strokes that stay after a reload; the eraser rubs 
   await page.reload();
   await expect(page.locator('[data-page="1"] .rd-ink path')).toHaveCount(2);
 
+  // The eraser cuts the pen stroke where it passes (a vertical swipe through its middle): two pieces remain.
   await page.getByRole("button", { name: "Eraser" }).click();
-  await page.mouse.move(box.x + 90, box.y + 300);
+  await page.mouse.move(box.x + 175, box.y + 280);
   await page.mouse.down();
-  await page.mouse.move(box.x + 260, box.y + 304, { steps: 12 });
+  await page.mouse.move(box.x + 175, box.y + 325, { steps: 10 });
   await page.mouse.up();
-  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).map((d) => d.tool)).toEqual(["marker"]);
+  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).map((d) => d.tool).sort()).toEqual(["marker", "pen", "pen"]);
+  const pens = (await stored<{ tool: string; points: [number, number][] }>(page, "drawings")).filter((d) => d.tool === "pen");
+  const scale = box.width / 612;
+  const cut = 175 / scale;
+  expect(pens.some((d) => Math.max(...d.points.map((q) => q[0])) < cut)).toBe(true);
+  expect(pens.some((d) => Math.min(...d.points.map((q) => q[0])) > cut)).toBe(true);
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Select text" })).toHaveAttribute("aria-pressed", "true");
@@ -452,22 +469,30 @@ test("the pen and marker draw strokes that stay after a reload; the eraser rubs 
 
 // ---------------------------------------------------------------- views and info
 
-test("two pages sit side by side", async ({ page }) => {
+test("two pages read as a spread: the cover alone, then pages touching with no gap", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
-  await page.getByRole("button", { name: "Two pages" }).click();
+  await page.getByRole("button", { name: "Zoom and layout" }).click();
+  await page.getByRole("menuitemradio", { name: "Two pages" }).click();
   const one = (await page.locator('[data-page="1"]').boundingBox())!;
   const two = (await page.locator('[data-page="2"]').boundingBox())!;
-  expect(Math.abs(one.y - two.y)).toBeLessThan(1);
-  expect(two.x).toBeGreaterThan(one.x + one.width);
+  const three = (await page.locator('[data-page="3"]').boundingBox())!;
+  // The cover is alone on its row, on the right like a book.
+  expect(two.y).toBeGreaterThan(one.y + one.height);
+  expect(Math.abs(one.x - three.x)).toBeLessThan(1);
+  // Pages 2 and 3 sit side by side and touch.
+  expect(Math.abs(two.y - three.y)).toBeLessThan(1);
+  expect(Math.abs(two.x + two.width - three.x)).toBeLessThan(1);
   expect(await page.locator(".rd-pages").evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
   await page.reload();
-  await expect(page.getByRole("button", { name: "Two pages" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Zoom and layout" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Two pages" })).toHaveAttribute("aria-checked", "true");
 });
 
 test("Document info shows what the PDF says about itself", async ({ page }) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Document info" }).click();
+  await page.getByRole("button", { name: "Documents" }).click();
+  await page.getByRole("menuitem", { name: "Document info" }).click();
   const info = page.getByRole("dialog", { name: "Document info" });
   await expect(info).toContainText("sample.pdf");
   await expect(info).toContainText("US Letter");
@@ -586,18 +611,20 @@ test("the document menu switches PDFs, keeps notes apart, and removes a PDF with
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
   await page.locator("input[type=file]").setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
-  await expect(page.locator(".rd-title-name")).toHaveText("second.pdf");
+  // The name is in the browser tab, not in the toolbar.
+  await expect(page).toHaveTitle(/^second — PRIME Reader$/);
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
 
-  await page.getByRole("button", { name: /^Document:/ }).click();
+  await page.getByRole("button", { name: "Documents" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "second.pdf" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("menuitemradio", { name: "sample.pdf" }).click();
-  await expect(page.locator(".rd-title-name")).toHaveText("sample.pdf");
+  await expect(page).toHaveTitle(/^sample — PRIME Reader$/);
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
-  await page.getByRole("button", { name: /^Document:/ }).click();
+  await page.getByRole("button", { name: "Documents" }).click();
   await page.getByRole("menuitem", { name: "Remove this PDF…" }).click();
   await page.getByRole("menuitem", { name: /Click again to remove/ }).click();
-  await expect(page.locator(".rd-title-name")).toHaveText("second.pdf");
+  await expect(page).toHaveTitle(/^second — PRIME Reader$/);
   await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
   expect((await stored<{ name: string }>(page, "readerFiles")).map((f) => f.name)).toEqual(["second.pdf"]);
 });
@@ -616,6 +643,72 @@ test("it reopens on the page where you stopped", async ({ page }) => {
   await page.reload();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
   await expect(page.getByLabel("Page", { exact: true })).toHaveValue("2");
+});
+
+test("strong colors and black: a strong highlight, a black underline", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: /^Color:/ }).click();
+  await page.getByRole("radio", { name: "strong green" }).click();
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight green" }).click();
+  await expect.poll(async () => (await stored<{ color: string; tone: string }>(page, "highlights"))[0]).toMatchObject({ color: "green", tone: "strong" });
+  await expect(page.locator(".rd-highlight").first()).toHaveCSS("background-color", "rgb(95, 211, 143)");
+
+  await page.getByRole("button", { name: /^Color:/ }).click();
+  await page.getByRole("radio", { name: "black" }).click();
+  await page.mouse.click(5, 300);
+  await selectPhrase(page, "isolated system");
+  await page.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Underline" }).click();
+  await expect(page.locator(".rd-line--underline").first()).toHaveCSS("background-color", "rgb(29, 29, 31)");
+});
+
+test("the eraser removes marks it passes over; Clear page and Clear all clean everything but notes", async ({ page }) => {
+  await openSample(page);
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await selectPhrase(page, "lazy dog");
+  await page.getByRole("button", { name: "Highlight blue" }).click();
+  await writeNote(page, "friction acts", "keep me");
+  await expect(page.locator(".rd-highlight")).toHaveCount(2);
+
+  // Rub over "quick": that highlight goes, the other stays.
+  await page.getByRole("button", { name: "Eraser" }).click();
+  const q = (await phraseRect(page, "quick"))!;
+  await page.mouse.move(q.left + 5, (q.top + q.bottom) / 2);
+  await page.mouse.down();
+  await page.mouse.move(q.left + 20, (q.top + q.bottom) / 2, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(async () => (await stored<{ quote: string }>(page, "highlights")).map((h) => h.quote)).toEqual(["lazy dog"]);
+
+  // Esc closes the options without leaving the eraser.
+  await page.getByRole("button", { name: "Eraser options" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Eraser options" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Eraser", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  // Clear this page asks twice.
+  await page.getByRole("button", { name: "Eraser options" }).click();
+  await page.getByRole("radio", { name: "large eraser" }).click();
+  await page.getByRole("button", { name: "Clear this page" }).click();
+  await page.getByRole("button", { name: "Clear page 1?" }).click();
+  await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
+  expect(await stored(page, "readerNotes")).toHaveLength(1);
+
+  // Clear all pages removes strokes on every page too.
+  await page.getByRole("button", { name: "Go to page 2" }).click();
+  await page.getByRole("button", { name: "Pen", exact: true }).click();
+  const p2 = (await page.locator('[data-page="2"]').boundingBox())!;
+  await page.mouse.move(p2.x + 100, p2.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(p2.x + 300, p2.y + 220, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await stored(page, "drawings")).length).toBe(1);
+  await page.getByRole("button", { name: "Eraser", exact: true }).click();
+  await page.getByRole("button", { name: "Eraser options" }).click();
+  await page.getByRole("button", { name: "Clear all pages" }).click();
+  await page.getByRole("button", { name: "Clear every page?" }).click();
+  await expect.poll(async () => (await stored(page, "drawings")).length).toBe(0);
+  expect(await stored(page, "readerNotes")).toHaveLength(1);
 });
 
 test("it never talks to another website (the dictionary comes from its own site)", async ({ page }) => {
