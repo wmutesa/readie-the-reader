@@ -40,7 +40,7 @@ Download sizes:
 |---|---|---|
 | App code (`index-*.js`) | 471 kB (150 kB) | Always |
 | Styles | 65 kB (12 kB) | Always |
-| PDF.js | 399 kB (117 kB) + worker 1.05 MB | Always (needed to show a page) |
+| PDF.js | 430 kB (129 kB) + worker 1.26 MB | Always (needed to show a page) |
 | Converter + PDF maker (`convert-*.js`) | 439 kB (183 kB) | Only when a non-PDF is opened or a PDF is downloaded |
 | Word reader (mammoth) | 299 kB (88 kB) | Only when a Word file is opened |
 | Word writer (docx) | 335 kB (96 kB) | Only when notes are downloaded as Word |
@@ -95,7 +95,7 @@ with users.
 | Worker requests (only `/api/fetch`, i.e. opening web links) | 100,000 / day | 10 million / month included |
 | CPU time per Worker request | 10 ms (the link fetcher streams, using ~1 ms) | Up to 30 s (5 min configurable) |
 | Files per deployment | 20,000 (we use 698) | 100,000 |
-| Largest file | 25 MiB (largest is the 1 MB PDF.js worker) | Same |
+| Largest file | 25 MiB (largest is the 1.3 MB PDF.js worker) | Same |
 
 Watch-outs: the free plan's daily Worker limit applies only to link opening; past it, links fail
 until the next day (the reader itself keeps working). Move to the paid plan when beta traffic

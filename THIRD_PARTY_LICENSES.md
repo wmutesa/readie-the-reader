@@ -4,7 +4,7 @@ Every library and font bundled in Readie, with its license. Check this list befo
 
 | Component | Version | License | Used by |
 |---|---|---|---|
-| PDF.js (pdfjs-dist) | 5.4.394 | Apache-2.0 | `@prime/pdf` (the only package that imports it) |
+| PDF.js (pdfjs-dist) | 6.4.299 | Apache-2.0 | `@prime/pdf` (the only package that imports it) |
 | Dexie | 4.4.7 | Apache-2.0 | `@prime/storage` |
 | Lucide (lucide-react) | 1.64.0 | ISC | `@prime/design` (close icon) |
 | Inter (@fontsource/inter) | 5.3.0 | SIL OFL 1.1 | `@prime/design` |

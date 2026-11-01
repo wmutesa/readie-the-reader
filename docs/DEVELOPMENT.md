@@ -114,6 +114,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | PDF.js 5 → 6 (supersedes Dependabot #9): wrapper updated, all tests pass, verified under the real CSP; bundle +12 kB compressed, worker 1.26 MB. |
 | 2026-11-01 | Community files, issue/PR templates, CODEOWNERS, wiki pages + publishing workflow, package links, CI badge; Dependabot keeps TypeScript and Node types on their current majors. |
 | 2026-11-01 | CI green again: Dependabot updates applied on main (TypeScript 7 deferred), Actions v7, text-position tolerance 1.5 px. |
 | 2026-11-01 | Website: yellow/black/white + light green palette, GitHub mark card, black FAQ card, footer without brand, links in new tabs, install from the site (manifest + app.html), bolder favicon, drawings on smaller windows. |

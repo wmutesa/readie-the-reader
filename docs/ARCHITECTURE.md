@@ -124,7 +124,7 @@ its rows in every store.
   per-visitor rate limit (`LINK_LIMITER` binding). Cloudflare's network cannot reach private networks,
   which limits server-side request forgery further.
 - **Untrusted documents** are parsed in the browser: HTML via `DOMParser` (scripts never run; only text,
-  structure and image addresses are read); PDFs by PDF.js with eval disabled.
+  structure and image addresses are read); PDFs by PDF.js 6, which never uses eval.
 - **Supply chain:** exact dependency versions, lockfile, Dependabot weekly, `npm audit` in CI for
   shipped dependencies.
 

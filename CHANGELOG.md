@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- PDF.js 6 (the page renderer): no eval at all, documents released through the loading task; checked
+  under the production security headers (render, select, mark up, download).
 - Repository ready for contributors: contributing guide, code of conduct, support page, issue templates
   (bug, feature, question), pull request template, code owners, a CI badge, package links, and a wiki
   (pages in `docs/wiki/`, published automatically).

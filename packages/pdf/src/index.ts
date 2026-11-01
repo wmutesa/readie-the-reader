@@ -151,8 +151,8 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
   const pdfjs = await loadPdfJs();
   // PDF.js may transfer the buffer to the worker, so give it a private copy.
   const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
-  // No eval: keeps PDF.js working under the strict Content-Security-Policy the site sends.
-  const task = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
+  // PDF.js 6 never uses eval, so it works under the strict Content-Security-Policy the site sends.
+  const task = pdfjs.getDocument({ data: bytes });
   const doc = await task.promise;
 
   return {
@@ -274,7 +274,8 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
       };
     },
     async destroy() {
-      await doc.destroy();
+      // PDF.js 6: destroying the loading task releases the document and its worker.
+      await task.destroy();
     },
   };
 }
