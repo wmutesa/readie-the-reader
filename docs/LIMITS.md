@@ -38,7 +38,7 @@ Download sizes:
 
 | File | Size (compressed) | When it loads |
 |---|---|---|
-| App code (`index-*.js`) | 461 kB (147 kB) | Always |
+| App code (`index-*.js`) | 471 kB (150 kB) | Always |
 | Styles | 65 kB (12 kB) | Always |
 | PDF.js | 399 kB (117 kB) + worker 1.05 MB | Always (needed to show a page) |
 | Converter + PDF maker (`convert-*.js`) | 439 kB (183 kB) | Only when a non-PDF is opened or a PDF is downloaded |
