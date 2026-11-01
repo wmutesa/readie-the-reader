@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Energy Loss in a Damped Pendulum</title>
+<style>
+  @page { size: Letter; margin: 0.8in 0.75in 0.85in; }
+  body { font: 10.4pt/1.42 "Bitstream Charter", Charter, "DejaVu Serif", serif; color: #111; margin: 0; }
+  .kicker { font: 600 7.5pt/1 "DejaVu Sans", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #555; margin: 0 0 10pt; }
+  h1 { font-size: 21pt; line-height: 1.15; font-weight: 700; margin: 0 0 8pt; letter-spacing: -.01em; }
+  .authors { font-size: 10.5pt; margin: 0 0 2pt; }
+  .affil { font-size: 8.6pt; color: #444; margin: 0 0 14pt; font-style: italic; }
+  .abstract { border-top: 1.2pt solid #111; border-bottom: .6pt solid #111; padding: 8pt 0 9pt; margin: 0 0 14pt; font-size: 9.6pt; }
+  .abstract b { font: 700 7.6pt/1 "DejaVu Sans", sans-serif; letter-spacing: .12em; text-transform: uppercase; margin-right: 6pt; }
+  .cols { column-count: 2; column-gap: 0.3in; text-align: justify; hyphens: auto; }
+  h2 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  h2 span { font-weight: 400; margin-right: 6pt; }
+  p { margin: 0 0 6pt; text-indent: 1.2em; }
+  h2 + p, .noindent { text-indent: 0; }
+  .eq { text-align: center; text-indent: 0; margin: 8pt 0; font-style: italic; }
+  .eq span { float: right; font-style: normal; }
+  figure { break-inside: avoid; margin: 8pt 0 10pt; }
+  figcaption { font-size: 8.6pt; line-height: 1.35; text-align: left; margin-top: 4pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 6pt 0 4pt; break-inside: avoid; }
+  th, td { padding: 2.5pt 4pt; text-align: right; } th:first-child, td:first-child { text-align: left; }
+  thead tr { border-top: 1pt solid #111; border-bottom: .5pt solid #111; } tbody tr:last-child { border-bottom: 1pt solid #111; }
+  ol.refs { font-size: 8.4pt; padding-left: 14pt; margin: 0; } ol.refs li { margin-bottom: 3pt; text-align: left; }
+  .foot { position: fixed; bottom: -0.45in; left: 0; right: 0; font: 7.5pt "DejaVu Sans", sans-serif; color: #777; display: flex; justify-content: space-between; }
+</style></head><body>
+<p class="kicker">Journal of Undergraduate Physics · Vol. 12 · Mechanics</p>
+<h1>Energy Loss in a Damped Pendulum: Measuring the Quality Factor with a Phone Camera</h1>
+<p class="authors">Amara Okafor, Daniel Reyes and Lin Wei</p>
+<p class="affil">Department of Physics, Northfield College</p>
+<div class="abstract"><b>Abstract</b>We measure how quickly a simple pendulum loses energy to air drag and friction at the pivot. Using slow-motion video from a phone camera, we track the amplitude over 120 swings for three bob shapes. The amplitude decays exponentially, as linear damping predicts, but the decay rate depends strongly on the shape of the bob. A smooth sphere keeps its energy longest, with a quality factor of Q = 410 ± 20, while a flat disc loses half its energy within 14 swings. The method needs no special equipment and suits an introductory laboratory.</div>
+<div class="cols">
+<h2><span>1</span>Introduction</h2>
+<p>A pendulum left to swing does not swing forever. Each cycle, a little of its energy is carried away by the surrounding air and lost as heat at the pivot. The rate of this loss is described by the quality factor <i>Q</i>, the number of radians of oscillation needed for the energy to fall by a factor of <i>e</i>. A high quality factor means the oscillator rings for a long time; a low one means it settles quickly.</p>
+<p>The quality factor matters far beyond the teaching laboratory. Pendulum clocks, seismometers and gravitational-wave detectors all rely on oscillators that lose as little energy as possible. Yet the usual classroom treatment assumes that damping is linear in velocity, an assumption that is rarely tested directly by students.</p>
+<p>In this paper we test that assumption with inexpensive tools. We ask two questions: does the amplitude decay exponentially, and how much does the shape of the bob change the decay rate?</p>
+<h2><span>2</span>Theory</h2>
+<p>For small angles and damping proportional to velocity, the angle of the pendulum obeys</p>
+<p class="eq">θ(t) = θ₀ e<sup>−γt</sup> cos(ωt + φ) <span>(1)</span></p>
+<p class="noindent">where γ is the damping rate and ω is the angular frequency. The energy is proportional to the square of the amplitude, so it decays as e<sup>−2γt</sup>. The quality factor is then</p>
+<p class="eq">Q = ω / 2γ <span>(2)</span></p>
+<p class="noindent">If the drag is instead proportional to the square of the velocity, as expected at higher speeds, the amplitude falls linearly rather than exponentially. Plotting the logarithm of the amplitude against time therefore separates the two cases: a straight line indicates linear damping.</p>
+<h2><span>3</span>Method</h2>
+<p>Each pendulum was a 1.20 m nylon thread with a 50 g bob. We compared a smooth steel sphere, a cylinder and a flat disc of equal mass. The pivot was a knife edge resting on a glass plate, which reduces friction at the support.</p>
+<p>The pendulum was released from 10° and filmed at 240 frames per second. A short script located the bob in each frame and recorded the turning points, giving the amplitude of every swing. Room temperature was held at 21 °C and the windows were closed to avoid drafts.</p>
+<figure>
+<svg viewBox="0 0 300 150" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans" font-size="7">
+  <line x1="30" y1="10" x2="30" y2="125" stroke="#111" stroke-width=".8"/><line x1="30" y1="125" x2="292" y2="125" stroke="#111" stroke-width=".8"/>
+  <text x="6" y="70" transform="rotate(-90 10 70)">ln amplitude</text><text x="230" y="140">swing number</text>
+  <text x="18" y="22">2.3</text><text x="18" y="124">0</text><text x="28" y="134">0</text><text x="150" y="134">60</text><text x="282" y="134">120</text>
+  <polyline fill="none" stroke="#1f6fd1" stroke-width="1.4" points="30,18 292,40"/>
+  <polyline fill="none" stroke="#1e8e5a" stroke-width="1.4" points="30,18 292,70"/>
+  <polyline fill="none" stroke="#d7322b" stroke-width="1.4" points="30,18 292,118"/>
+  <g fill="#1f6fd1"><circle cx="70" cy="21" r="1.6"/><circle cx="130" cy="27" r="1.6"/><circle cx="190" cy="31" r="1.6"/><circle cx="250" cy="37" r="1.6"/></g>
+  <g fill="#1e8e5a"><circle cx="70" cy="26" r="1.6"/><circle cx="130" cy="39" r="1.6"/><circle cx="190" cy="50" r="1.6"/><circle cx="250" cy="61" r="1.6"/></g>
+  <g fill="#d7322b"><circle cx="70" cy="34" r="1.6"/><circle cx="130" cy="57" r="1.6"/><circle cx="190" cy="80" r="1.6"/><circle cx="250" cy="102" r="1.6"/></g>
+  <text x="240" y="36" fill="#1f6fd1">sphere</text><text x="240" y="58" fill="#1e8e5a">cylinder</text><text x="240" y="98" fill="#d7322b">disc</text>
+</svg>
+<figcaption><b>Figure 1.</b> Logarithm of the amplitude against swing number for the three bobs. Straight lines show that the amplitude decays exponentially in every case.</figcaption>
+</figure>
+<h2><span>4</span>Results</h2>
+<p>For all three bobs the logarithm of the amplitude falls on a straight line (Figure 1), so the damping is linear in velocity over the range we measured. The slopes, however, differ by a factor of six. Table 1 lists the fitted damping rates and the quality factors from Eq. (2).</p>
+<table><thead><tr><th>Bob</th><th>γ (10⁻³ s⁻¹)</th><th>Q</th><th>Half-energy swings</th></tr></thead>
+<tbody><tr><td>Sphere</td><td>2.7 ± 0.1</td><td>410 ± 20</td><td>65</td></tr><tr><td>Cylinder</td><td>6.1 ± 0.2</td><td>180 ± 10</td><td>29</td></tr><tr><td>Disc</td><td>12.6 ± 0.4</td><td>88 ± 4</td><td>14</td></tr></tbody></table>
+<p class="noindent" style="font-size:8.6pt"><b>Table 1.</b> Fitted damping rates and quality factors.</p>
+<p>The disc, which presents a broad face to the air on every swing, loses energy fastest. Its energy falls by half within 14 swings, while the sphere takes 65. Friction at the knife edge, measured separately by swinging the sphere in a partial vacuum, accounts for less than 8% of the total loss.</p>
+<h2><span>5</span>Discussion</h2>
+<p>Our results support the linear damping model for small swings, but they also show that the shape of the bob dominates the energy loss. Students who assume a "point mass" bob may therefore overestimate how long a real pendulum will swing by a factor of several.</p>
+<p>Two limitations remain. First, at larger release angles the drag may become quadratic in velocity, and the logarithmic plot would curve. Second, the camera tracks the centre of the bob and cannot detect small twisting motions, which could add a hidden source of loss.</p>
+<h2><span>6</span>Conclusion</h2>
+<p>A phone camera and a short tracking script are enough to measure the quality factor of a pendulum to within 5%. The amplitude decays exponentially, and a streamlined bob keeps its energy several times longer than a flat one. We suggest the experiment as a first encounter with damping, energy loss and model testing.</p>
+<h2>References</h2>
+<ol class="refs">
+<li>A. P. French, <i>Vibrations and Waves</i> (Norton, New York, 1971), pp. 62–74.</li>
+<li>R. A. Nelson and M. G. Olsson, "The pendulum — rich physics from a simple system," Am. J. Phys. <b>54</b>, 112–121 (1986).</li>
+<li>L. Basano and P. Ottonello, "Real-time measurement of pendulum damping," Eur. J. Phys. <b>21</b>, 315–320 (2000).</li>
+<li>J. R. Taylor, <i>Classical Mechanics</i> (University Science Books, 2005), ch. 5.</li>
+</ol>
+</div>
+<div class="foot"><span>Okafor, Reyes &amp; Wei · Damped pendulum</span><span>Sample paper for PRIME Reader</span></div>
+</body></html>

@@ -237,6 +237,7 @@ export interface ToolbarProps {
   file: FileActions;
   theme: Theme;
   onTheme(theme: Theme): void;
+  onTour(): void;
   hasPages: boolean;
   thumbsOpen: boolean;
   onThumbs(): void;
@@ -400,7 +401,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
         </>
       )}
       <div className="rd-toolbar-more">
-        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onSummary={p.hasPages ? p.onSummary : undefined} onExport={p.hasPages ? p.onExport : undefined} />
+        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onSummary={p.hasPages ? p.onSummary : undefined} onExport={p.hasPages ? p.onExport : undefined} />
       </div>
     </header>
   );

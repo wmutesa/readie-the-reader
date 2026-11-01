@@ -60,14 +60,18 @@ your own device: no account, no server, no tracking.
 - **Summary**: just a paper page on the dimmed screen (title, scope, date, word count) where you summarise a
   page, a page range or the whole document in your own words. It saves as you type. Click beside the paper
   (or press Esc) to close it.
+- **Guided tour for new users.** The first time the reader opens, a short tour points at each part (tools,
+  colors, selection, notes, search, summary, download, documents, ⋯ menu) and can open a **sample paper**
+  to try everything on. Replay it from **⋯ → Take the tour**; the empty screen also offers the sample.
 - **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
   document itself turns black with white text (its colors keep their hue).
 
 ## Website (info and download page)
 
 The website is a separate site from the reader, in `site/` (plain HTML, CSS and screenshots, no build).
-It explains the reader, links to the web app, shows how to install it, lists the planned Mac, Windows
-and iPad apps, and has a FAQ and a GitHub link.
+It explains the reader, has an intro video, links to the web app, shows how to install it, lists the
+planned Mac, Windows and iPad apps, and has a FAQ and a GitHub link. The screenshots (`reader-*.webp`)
+and the video (`intro.mp4`) were made from the real app working on the sample paper.
 
 - **Preview it:** `npm run dev:site` → http://localhost:5179
 - **Reader address:** set once on `<body data-reader="…">` in `site/index.html`; every "Open the reader"

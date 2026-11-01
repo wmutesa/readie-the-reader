@@ -3,7 +3,7 @@
 /* PRIME Reader: a calm, Preview-like layout in pure black and white. Light: white with black text.
    Dark: black with white text, and the document itself turned black with white text. */
 
-.rd-root, .wr-overlay {
+.rd-root, .wr-overlay, .rd-tour {
   --pr-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --pr-serif: "New York", "Source Serif 4", Georgia, serif;
   --pr-canvas: #ffffff; --pr-bar: rgba(255, 255, 255, 0.94); --pr-rail: #ffffff; --pr-surface: #ffffff; --pr-glass: rgba(255, 255, 255, 0.98);
@@ -25,7 +25,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rd-root, :root:not([data-theme="light"]) .wr-overlay {
+  :root:not([data-theme="light"]) .rd-root, :root:not([data-theme="light"]) .wr-overlay, :root:not([data-theme="light"]) .rd-tour {
     --pr-canvas: #000000; --pr-bar: rgba(0, 0, 0, 0.94); --pr-rail: #000000; --pr-surface: #000000; --pr-glass: rgba(10, 10, 10, 0.98);
     --pr-text: #ffffff; --pr-muted: #cfcfcf; --pr-faint: #9a9a9a; --pr-line: rgba(255, 255, 255, 0.18); --pr-hover: rgba(255, 255, 255, 0.08); --pr-pressed: rgba(255, 255, 255, 0.16);
     --pr-accent: #ffffff; --pr-on-accent: #000000; --pr-accent-soft: rgba(255, 255, 255, 0.28); --pr-accent-text: #ffffff; --pr-danger: #ff453a;
@@ -39,7 +39,7 @@
   :root:not([data-theme="light"]) .rd-page, :root:not([data-theme="light"]) .rd-thumb canvas { filter: invert(1) hue-rotate(180deg); }
   :root:not([data-theme="light"]) .rd-floatbar, :root:not([data-theme="light"]) .rd-panel--floating, :root:not([data-theme="light"]) .rd-menu, :root:not([data-theme="light"]) .rd-popover, :root:not([data-theme="light"]) .rd-card { outline: 1px solid rgba(255, 255, 255, 0.16); }
 }
-  :root[data-theme="dark"] .rd-root, :root[data-theme="dark"] .wr-overlay {
+  :root[data-theme="dark"] .rd-root, :root[data-theme="dark"] .wr-overlay, :root[data-theme="dark"] .rd-tour {
   --pr-canvas: #000000; --pr-bar: rgba(0, 0, 0, 0.94); --pr-rail: #000000; --pr-surface: #000000; --pr-glass: rgba(10, 10, 10, 0.98);
   --pr-text: #ffffff; --pr-muted: #cfcfcf; --pr-faint: #9a9a9a; --pr-line: rgba(255, 255, 255, 0.18); --pr-hover: rgba(255, 255, 255, 0.08); --pr-pressed: rgba(255, 255, 255, 0.16);
   --pr-accent: #ffffff; --pr-on-accent: #000000; --pr-accent-soft: rgba(255, 255, 255, 0.28); --pr-accent-text: #ffffff; --pr-danger: #ff453a;
@@ -412,3 +412,25 @@
   .rd-toolbar-end { gap: 2px; }
   .rd-menu--wide { min-width: min(320px, calc(100vw - 24px)); }
 }
+
+/* ---------- empty state and guided tour ---------- */
+.rd-empty-actions { display: flex; justify-content: center; gap: 8px; margin: 18px 0 0; }
+.rd-empty-actions .rd-open { box-shadow: inset 0 0 0 1px var(--pr-line); }
+.rd-tour { position: fixed; inset: 0; z-index: 100; font: 13px/1.45 var(--pr-font); color: var(--pr-text); }
+.rd-tour-dim { position: absolute; background: rgba(0, 0, 0, 0.5); }
+.rd-tour-spot { position: absolute; border-radius: 10px; box-shadow: 0 0 0 2px #FCE9A6, 0 0 0 6px rgba(252, 233, 166, 0.35); pointer-events: none; }
+.rd-tour::before { content: ""; position: absolute; inset: 0; } /* blocks clicks on the reader while the tour is open */
+.rd-tour-card { position: absolute; z-index: 1; width: 330px; max-width: calc(100vw - 24px); padding: 18px 18px 14px; border-radius: 14px; background: var(--pr-surface); color: var(--pr-text); box-shadow: var(--pr-float-shadow); outline: none; transition: top 0.25s ease, left 0.25s ease; }
+.rd-tour-card h2 { margin: 0 0 6px; font: 600 16px/1.3 var(--pr-font); letter-spacing: -0.01em; }
+.rd-tour-card p { margin: 0; color: var(--pr-muted); }
+.rd-tour-card .rd-tour-count { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pr-faint); }
+.rd-tour-actions { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+.rd-tour-actions button { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; background: var(--pr-hover); color: var(--pr-text); cursor: pointer; }
+.rd-tour-actions button:disabled { opacity: 0.35; cursor: default; }
+.rd-tour-actions .rd-primary { background: var(--pr-accent); color: var(--pr-on-accent); font-weight: 500; }
+.rd-tour-actions .rd-tour-skip { background: transparent; color: var(--pr-muted); margin-right: auto; padding-left: 4px; }
+.rd-tour-actions button:focus-visible { outline: 2px solid var(--pr-accent); outline-offset: 2px; }
+.rd-tour-dots { display: flex; gap: 4px; margin-right: 6px; }
+.rd-tour-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--pr-line); }
+.rd-tour-dots span.on { background: var(--pr-text); }
+@media (prefers-reduced-motion: reduce) { .rd-tour-card { transition: none; } }

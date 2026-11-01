@@ -70,7 +70,9 @@ async function writeNote(page: Page, phrase: string, text: string) {
   await expect.poll(() => savedNotes(page)).toContain(text);
 }
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
+  // The guided tour opens by itself for new users; most tests start as returning users.
+  if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("prime-reader:tour-done", "true"));
   await page.goto("http://localhost:5175/");
   await page.evaluate(() => {
     localStorage.clear();
@@ -857,6 +859,10 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
   await expect(page.getByRole("link", { name: "Open in your browser" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
   await expect(page.getByRole("heading", { name: "Install as an app" })).toBeVisible();
+  // The intro video and screenshots are real files served by the site.
+  await expect(page.locator("video source")).toHaveAttribute("src", "intro.mp4");
+  expect((await page.request.get("http://localhost:5179/intro.mp4")).headers()["content-type"]).toContain("video/mp4");
+  expect((await page.request.get("http://localhost:5179/reader-light.webp")).ok()).toBe(true);
   await expect(page.getByText("File → Add to Dock")).toBeVisible();
   await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
@@ -868,4 +874,34 @@ test("the reader itself can be installed as an app", async ({ page }) => {
   const manifest = await (await page.request.get("http://localhost:5175/manifest.webmanifest")).json();
   expect(manifest).toMatchObject({ name: "PRIME Reader", display: "standalone", start_url: "/" });
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
+});
+
+test("a new user gets a guided tour with a sample paper; it can be replayed from the ⋯ menu", async ({ page }) => {
+  const card = page.getByRole("dialog", { name: /^Tour:/ });
+  await expect(card).toHaveAccessibleName("Tour: Welcome to PRIME Reader");
+  await card.getByRole("button", { name: "Show me with a sample paper" }).click();
+  await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
+  await expect(page).toHaveTitle(/Damped pendulum/);
+  await expect(card).toHaveAccessibleName("Tour: Markup tools");
+  await expect(page.locator(".rd-tour-spot")).toBeVisible();
+  // The spotlight sits on the tool buttons.
+  const spot = (await page.locator(".rd-tour-spot").boundingBox())!;
+  const tools = (await page.locator(".rd-segmented--tools").boundingBox())!;
+  expect(Math.abs(spot.x + spot.width / 2 - (tools.x + tools.width / 2))).toBeLessThan(4);
+  for (let i = 0; i < 8; i++) await card.getByRole("button", { name: "Next" }).click();
+  await expect(card).toHaveAccessibleName("Tour: More");
+  await card.getByRole("button", { name: "Done" }).click();
+  await expect(card).toHaveCount(0);
+
+  // It does not come back by itself, but the ⋯ menu replays it.
+  await page.reload();
+  await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Take the tour" }).click();
+  await expect(card).toHaveAccessibleName("Tour: Welcome to PRIME Reader");
+  await card.getByRole("button", { name: "Start the tour" }).click();
+  await expect(card).toHaveAccessibleName("Tour: Markup tools");
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
 });

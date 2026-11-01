@@ -75,10 +75,14 @@ export interface ViewerProps {
   onOpenLink(url: string): void;
   onRemove(id: string): void;
   onRememberPage(page: number): void;
+  /** Starts the guided tour. */
+  onTour(): void;
+  /** Opens the sample paper. */
+  onSample(): void;
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage }: ViewerProps) {
+export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample }: ViewerProps) {
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
   const { highlights, summaries, drawings } = annotations;
@@ -506,6 +510,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         }}
         theme={theme}
         onTheme={setTheme}
+        onTour={onTour}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
@@ -586,6 +591,12 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
                 {!loading && !busy && (
                   <p className="rd-empty-sub">
                     Open a PDF, Word document, web page, text or image — or paste a link, or drop a file here. Everything you mark stays on this device.
+                  </p>
+                )}
+                {!loading && !busy && (
+                  <p className="rd-empty-actions">
+                    <button type="button" className="rd-open" onClick={onSample}>Try a sample paper</button>
+                    <button type="button" className="rd-open" onClick={onTour}>Take the tour</button>
                   </p>
                 )}
               </div>

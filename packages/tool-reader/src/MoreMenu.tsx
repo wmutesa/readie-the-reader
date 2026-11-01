@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, NotebookPen, Sun, Trash2 } from "lucide-react";
+import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, NotebookPen, Sun, Trash2 } from "lucide-react";
 import { ACCEPTED_FILES } from "./convert";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
@@ -30,13 +30,14 @@ export interface MoreMenuProps {
   file: FileActions;
   theme: Theme;
   onTheme(theme: Theme): void;
+  onTour(): void;
   /** Shown in this menu only when the toolbar is too narrow to show them itself. */
   onSummary?(): void;
   onExport?(format: ExportFormat): void;
 }
 
 /** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, the tools that no longer fit. */
-export function MoreMenu({ file, theme, onTheme, onSummary, onExport }: MoreMenuProps) {
+export function MoreMenu({ file, theme, onTheme, onTour, onSummary, onExport }: MoreMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [linking, setLinking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -150,6 +151,11 @@ export function MoreMenu({ file, theme, onTheme, onSummary, onExport }: MoreMenu
               {t.label}
             </button>
           ))}
+          <div className="rd-menu-sep" role="separator" />
+          <button type="button" role="menuitem" onClick={item(onTour)}>
+            <span className="rd-menu-check"><Compass size={14} aria-hidden="true" /></span>
+            Take the tour
+          </button>
         </div>
       )}
     </div>
