@@ -1,0 +1,12 @@
+// Cloudflare Workers settings for PRIME Reader: a static site, no server code.
+// The build (npm run build) writes the app to apps/reader/dist; Cloudflare serves those files.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "prime-reader",
+  "compatibility_date": "2026-10-13",
+  "assets": {
+    "directory": "./apps/reader/dist",
+    // The app has one page: any address that is not a file opens index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
