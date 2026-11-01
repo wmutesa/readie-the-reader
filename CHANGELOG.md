@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- New favicon for the reader and the website: a black "r." on a light-yellow tile, with new file names
+  so browsers drop the old cached icon.
+- Desktop 0.9.2: dropping a document on the window works (Tauri no longer takes the drop), and the
+  app's security policy keeps inline styles working (Tauri no longer adds hashes to style-src, which
+  made the browser ignore them).
+- A WebKit test run on GitHub's Macs (Actions → WebKit) checks Safari's engine, which the macOS app uses.
 - Fix: two files differing only by letter case (App.tsx, app.ts) broke builds on macOS and Windows;
   renamed to appConfig.ts, and the release check now refuses such names.
 - **Readie for macOS and Windows**: a Tauri 2 desktop app (universal .dmg; .exe and .msi), built on

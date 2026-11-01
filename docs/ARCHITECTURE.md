@@ -150,6 +150,7 @@ To switch on the rate limit, add to `wrangler.jsonc`:
 | Docs | `npm run docs:pdf` (Markdown → PDF in `docs/pdf`) |
 | Deploy reader | push to `main` → Cloudflare Workers Builds (`wrangler.jsonc`) |
 | Deploy website | push to `main` → second Workers project (`wrangler.site.jsonc`) once created |
+| WebKit | `.github/workflows/webkit.yml` (by hand, weekly): the browser tests in WebKit on a Mac |
 | CI | `.github/workflows/ci.yml`: lint, typecheck, unit, build, release check, browser tests, audit, docs PDFs as an artifact |
 | Desktop apps | tag `desktop-vX.Y.Z` → `.github/workflows/desktop.yml` builds macOS (universal .dmg) and Windows (.exe, .msi) on GitHub and publishes a release with stable file names |
 
@@ -185,7 +186,11 @@ How the desktop apps work:
 - **Web links:** the reader is built with `VITE_LINK_FETCHER` set to the reader's address, so links go
   through the same Worker. The Worker allows cross-origin requests only from the Tauri origins
   (`tauri://localhost`, `http(s)://tauri.localhost`).
-- **Security:** the app's CSP mirrors the web one, plus `connect-src` for the link fetcher.
+- **Security:** the app's CSP mirrors the web one, plus `connect-src` for the link fetcher. Tauri must
+  not add hashes to `style-src` (`dangerousDisableAssetCspModification: ["style-src"]`): a hash makes
+  browsers ignore `'unsafe-inline'`, and the reader positions pages and marks with inline styles.
+- **Files:** opened with the page's own file picker or by dropping them on the window (Tauri's own drop
+  handler is turned off so the page receives the file).
 - **Downloads** go to the Downloads folder. **Storage:** IndexedDB in the app's own data folder (a
   separate library from the browser).
 - **Signing:** not yet; installers show a first-run warning until Apple notarisation and a Windows

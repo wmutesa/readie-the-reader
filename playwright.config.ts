@@ -8,7 +8,8 @@ export default defineConfig({
   // Reduced motion: animations (sweeps, springs, slides) never get in the way of exact measurements.
   // PW_CHROMIUM: use an already-installed browser (e.g. in a sandbox whose browser build differs).
   use: { trace: "on-first-retry", reducedMotion: "reduce", ...(process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {}) },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // WebKit (Safari's engine, which the macOS app also uses) runs when PW_WEBKIT=1, on GitHub's Macs.
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }, ...(process.env.PW_WEBKIT ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }] : [])],
   webServer: [
     { command: "npm run dev -w apps/reader", url: "http://localhost:5175", reuseExistingServer: !process.env.CI },
     { command: "npm run dev:site", url: "http://localhost:5179", reuseExistingServer: !process.env.CI },

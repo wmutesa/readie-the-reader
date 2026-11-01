@@ -941,7 +941,7 @@ test("the website's top bar has links, a Features menu and actions; the footer h
   await expect(menu).toBeVisible();
   await menu.getByRole("link", { name: "FAQ" }).click();
   await expect(menu).toBeHidden();
-  for (const [base, file] of [["http://localhost:5179", "favicon.ico"], ["http://localhost:5179", "favicon-32.png"], ["http://localhost:5179", "wordmark.svg"], ["http://localhost:5175", "favicon.ico"]]) {
+  for (const [base, file] of [["http://localhost:5179", "favicon-r.ico"], ["http://localhost:5179", "favicon-r.svg"], ["http://localhost:5179", "favicon.ico"], ["http://localhost:5179", "wordmark.svg"], ["http://localhost:5175", "favicon-r.svg"], ["http://localhost:5175", "favicon.ico"]]) {
     expect((await page.request.get(`${base}/${file}`)).ok()).toBe(true);
   }
 });

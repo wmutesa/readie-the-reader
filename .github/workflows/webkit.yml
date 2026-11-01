@@ -1,0 +1,43 @@
+name: WebKit
+
+# Runs the browser tests in WebKit — Safari's engine, which the macOS app uses too — on a Mac.
+# CI on Linux covers Chromium; this catches Safari-only problems. Run by hand or weekly.
+
+on:
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: Only tests whose name matches (empty = all)
+        type: string
+        default: ""
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - name: Browser tests in WebKit
+        run: npx playwright test --project=webkit ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
+        env:
+          CI: "true"
+          PW_WEBKIT: "1"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: webkit-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14

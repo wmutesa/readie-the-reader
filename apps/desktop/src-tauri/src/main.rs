@@ -15,6 +15,9 @@ fn main() {
                 .title("Readie")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(720.0, 520.0)
+                // Let the reader handle dropped files itself (Tauri would otherwise take the drop and the
+                // page would never see the file).
+                .disable_drag_drop_handler()
                 // Downloads (notes as PDF or Word, the marked-up document) go to the Downloads folder.
                 .on_download(move |_webview, event| {
                     if let DownloadEvent::Requested { destination, .. } = event {
