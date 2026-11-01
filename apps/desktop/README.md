@@ -21,7 +21,22 @@ VITE_LINK_FETCHER=https://prime-reader.engineering-willy-mutesa.workers.dev npm 
 cd apps/desktop && npx @tauri-apps/cli@^2 build
 ```
 
-## Signing (before a public launch)
-Unsigned apps show a warning: on macOS right-click → Open the first time; on Windows "More info → Run
-anyway". To remove it, add an Apple Developer ID certificate and notarisation (macOS) and a code-signing
-certificate (Windows) as repository secrets; see the Tauri distribution guides.
+## Signing and notarization (removes the warnings)
+**macOS** — needs the Apple Developer Program ($99/year). Once you have it:
+1. In Xcode or developer.apple.com, create a **Developer ID Application** certificate and export it
+   from Keychain Access as a `.p12` file with a password.
+2. Create an **app-specific password** for your Apple ID at appleid.apple.com.
+3. Add these repository secrets (Settings → Secrets and variables → Actions):
+   - `APPLE_CERTIFICATE`: the `.p12` file, base64-encoded (`base64 -i cert.p12 | pbcopy`)
+   - `APPLE_CERTIFICATE_PASSWORD`: its password
+   - `APPLE_SIGNING_IDENTITY`: e.g. `Developer ID Application: Your Name (TEAMID)`
+   - `APPLE_ID`, `APPLE_PASSWORD` (the app-specific password), `APPLE_TEAM_ID`
+4. Run the Desktop apps workflow again: Tauri signs and notarizes the app, and macOS opens it without
+   any warning.
+
+**Windows** — a code-signing certificate (an EV certificate removes SmartScreen warnings fastest);
+wire it in the same way when you have one.
+
+## Until it is signed
+macOS: open once, then System Settings → Privacy & Security → **Open Anyway**. Windows: SmartScreen →
+**More info → Run anyway**.

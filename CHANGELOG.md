@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- macOS: clearer first-open steps (System Settings → Privacy & Security → Open Anyway; right-click →
+  Open no longer works on recent macOS). The desktop workflow signs and notarizes the Mac app as soon as
+  the Apple Developer secrets are added.
+- Safari favicon: a large yellow icon (192 px) and a yellow Safari touch icon, so Safari stops showing
+  the old black one.
 - **Fix: documents failed to open in Safari** ("undefined is not a function"). PDF.js 6 reads page text
   by looping over a stream, which older Safari cannot do; Readie now adds that ability where it is
   missing and uses PDF.js's legacy build (more features for older browsers). Desktop 0.9.3 has the fix.

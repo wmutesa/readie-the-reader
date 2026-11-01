@@ -59,6 +59,27 @@ jobs:
       - run: npm ci
       - name: Build the reader for the desktop
         run: npm run build -w apps/reader
+      # Sign and notarize the Mac app when the Apple secrets are set (see apps/desktop/README.md);
+      # without them the app is built unsigned and macOS asks users to choose "Open Anyway" once.
+      - name: Use Apple signing (if set up)
+        if: matrix.name == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              echo "$v<<EOF" >> "$GITHUB_ENV"; printf '%s\n' "${!v}" >> "$GITHUB_ENV"; echo "EOF" >> "$GITHUB_ENV"
+            done
+            echo "Signing and notarizing the Mac app."
+          else
+            echo "::notice::Apple signing secrets are not set: the Mac app is built unsigned (users choose Open Anyway once)."
+          fi
       - name: Build the app
         working-directory: apps/desktop
         run: npx --yes @tauri-apps/cli@^2 build ${{ matrix.args }}
@@ -96,4 +117,4 @@ jobs:
         run: |
           ls -la out
           gh release create "$TAG" out/* --repo "$REPO" --target "$GITHUB_SHA" --title "Readie ${TAG#desktop-v}" \
-            --notes "Readie for macOS (universal: Apple silicon and Intel) and Windows. See the changelog for what changed. The apps are not signed yet: on macOS right-click → Open the first time; on Windows choose More info → Run anyway."
+            --notes "Readie for macOS (universal: Apple silicon and Intel) and Windows. See the changelog for what changed. If the Mac app is not notarized yet: open it once, then System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway."

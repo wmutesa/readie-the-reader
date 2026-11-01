@@ -5,7 +5,10 @@
 
 ## macOS (11 Big Sur or later, Apple silicon and Intel)
 1. Open `Readie-macOS.dmg` and drag **Readie** to **Applications**.
-2. The first time, right-click Readie → **Open** → **Open** (the app is not notarised by Apple yet).
+2. Open Readie. Because it is not yet verified ("notarized") by Apple, macOS says **"Readie" Not
+   Opened**. Click **Done**, then open **System Settings → Privacy & Security**, scroll down to
+   *"Readie" was blocked…* and click **Open Anyway**, confirm with your password, and click **Open**.
+   You only do this once. (On older macOS, right-click Readie → **Open** also works.)
 
 ## Windows (10 or 11)
 1. Run `Readie-Windows-setup.exe`. It installs for your user only — no administrator rights needed.

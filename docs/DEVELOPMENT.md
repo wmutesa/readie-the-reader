@@ -66,6 +66,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | B5 | Test by hand in Safari (Mac, iPad) and Firefox | Automated tests run in Chromium only | Dev | Open |
 | B6 | "Export everything" backup (all documents, notes, marks as one file) and import | Data lives only in one browser; testers must be able to keep it | Dev | Open |
 | B7 | Warn Safari users to install the app or keep visiting | Safari may clear a website's stored data after 7 days without a visit | Dev | Open |
+| B8 | Sign and notarize the Mac app; sign the Windows app | Unsigned apps are blocked on first open (macOS: Open Anyway in Privacy & Security; Windows: SmartScreen) | Owner (Apple Developer Program, certificates) + dev (workflow ready) | Open |
 
 ## 3. Should fix soon (not blocking)
 
@@ -118,6 +119,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | macOS Gatekeeper blocks the unsigned app ("Readie" Not Opened): instructions fixed (Open Anyway); notarization wired to Apple secrets (B8). Safari favicon: 192 px + yellow touch icon. |
 | 2026-11-01 | Fixed: opening documents failed in older Safari (stream `for await` in PDF.js 6). Legacy PDF.js build + stream patch; reproduced and verified by imitating an older engine under the real CSP. Desktop 0.9.3. |
 | 2026-11-01 | First WebKit run on a Mac: 50/52 pass, file opening works; PDF.js fonts, cmaps and decoders now served by the app; the reader page never scrolls sideways (Safari); desktop 0.9.2 published. |
 | 2026-11-01 | Yellow-tile favicon (reader and site). Desktop: file drop and inline styles fixed for 0.9.2; WebKit test workflow added (Safari engine, used by the macOS app). |
