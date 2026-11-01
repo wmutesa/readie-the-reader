@@ -6,16 +6,8 @@
   <title>PRIME Reader — read closely, keep your own notes</title>
   <meta name="description" content="A private reader for PDFs, Word files and web pages. Mark up exactly, write notes as you read, and export to PDF, Word or Google Docs. Free, no account, everything stays on your device." />
   <meta name="theme-color" content="#000000" />
-  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <script>
-    // Use the same theme the reader uses (Light / Dark / Same as system), if one was chosen there.
-    try {
-      const t = JSON.parse(localStorage.getItem("prime-reader:theme") || "null");
-      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-    } catch {}
-  </script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <style>
     :root {
       --bg: #ffffff; --text: #000000; --muted: #4a4a4a; --faint: #767676; --line: rgba(0, 0, 0, 0.12);
@@ -25,16 +17,11 @@
       color-scheme: light;
     }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
+      :root {
         --bg: #000000; --text: #ffffff; --muted: #c4c4c4; --faint: #8f8f8f; --line: rgba(255, 255, 255, 0.16);
         --soft: #0f0f0f; --button: #ffffff; --on-button: #000000; --shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 30px 80px rgba(0, 0, 0, 0.8);
         color-scheme: dark;
       }
-    }
-    :root[data-theme="dark"] {
-      --bg: #000000; --text: #ffffff; --muted: #c4c4c4; --faint: #8f8f8f; --line: rgba(255, 255, 255, 0.16);
-      --soft: #0f0f0f; --button: #ffffff; --on-button: #000000; --shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 30px 80px rgba(0, 0, 0, 0.8);
-      color-scheme: dark;
     }
 
     * { box-sizing: border-box; }
@@ -144,16 +131,17 @@
     }
   </style>
 </head>
-<body>
+<!-- The reader web app's address: every "Open the reader" link uses it (see the script at the end). -->
+<body data-reader="https://prime-reader.engineering-willy-mutesa.workers.dev/">
   <header class="nav">
     <div class="wrap">
-      <a class="brand" href="#top" aria-label="PRIME Reader, top of page"><img src="/icon.svg" alt="" width="28" height="28" /> PRIME Reader</a>
+      <a class="brand" href="#top" aria-label="PRIME Reader, top of page"><img src="icon.svg" alt="" width="28" height="28" /> PRIME Reader</a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#features">Features</a>
         <a href="#download">Download</a>
         <a href="#source">Source</a>
         <a href="#faq">FAQ</a>
-        <a class="btn btn--solid btn--small" href="/">Open the reader</a>
+        <a class="btn btn--solid btn--small" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a>
       </nav>
     </div>
   </header>
@@ -164,14 +152,14 @@
       <h1>Read closely. Keep <em>your own</em> notes.</h1>
       <p class="lede">PRIME Reader opens your PDFs, Word files and web pages in their real layout. Mark up exactly what you mean, write your thoughts beside them as you read, and take everything with you as PDF, Word or Google Docs.</p>
       <div class="actions">
-        <a class="btn btn--solid" href="/">Open in your browser</a>
+        <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open in your browser</a>
         <a class="btn btn--line" href="#download">Install the app</a>
       </div>
       <p class="note">Works in Safari, Chrome, Edge and Firefox. Nothing to sign up for.</p>
       <div class="shot">
         <picture>
-          <source srcset="/about/reader-dark.png" media="(prefers-color-scheme: dark)" />
-          <img id="shot" src="/about/reader-light.png" width="2560" height="1560" alt="PRIME Reader with a document open: a highlighted passage on the page and a notes column on the right with a quoted line and a written thought." />
+          <source srcset="reader-dark.png" media="(prefers-color-scheme: dark)" />
+          <img id="shot" src="reader-light.png" width="2560" height="1560" alt="PRIME Reader with a document open: a highlighted passage on the page and a notes column on the right with a quoted line and a written thought." />
         </picture>
       </div>
     </div>
@@ -209,20 +197,20 @@
           <article class="card card--main">
             <span class="tag">Available now</span>
             <h3>Web app</h3>
-            <p>Nothing to download. Open it and drop in a document.</p>
-            <a class="btn btn--solid" href="/">Open the reader</a>
+            <p>PRIME Reader is a web app: nothing to download. Open it and drop in a document.</p>
+            <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a>
           </article>
 
           <article class="card card--main" aria-labelledby="install-title">
             <span class="tag">Available now · free</span>
             <h3 id="install-title">Install as an app</h3>
-            <p id="install-status">Adds PRIME Reader to your computer or iPad with its own icon and window.</p>
-            <button id="install" class="btn btn--solid" type="button" hidden>Install PRIME Reader</button>
+            <p>Adds the web app to your computer or iPad with its own icon and window. Open the reader, then:</p>
             <ul class="steps" id="steps">
-              <li data-platform="mac-safari"><strong>Mac · Safari:</strong> open the reader, then File → Add to Dock.</li>
-              <li data-platform="chromium"><strong>Chrome or Edge:</strong> open the reader, then click the install icon at the right of the address bar.</li>
-              <li data-platform="ios"><strong>iPad or iPhone:</strong> open the reader in Safari, tap Share, then Add to Home Screen.</li>
+              <li data-platform="mac-safari"><strong>Mac · Safari:</strong> File → Add to Dock.</li>
+              <li data-platform="chromium"><strong>Chrome or Edge:</strong> click the install icon at the right of the address bar.</li>
+              <li data-platform="ios"><strong>iPad or iPhone (Safari):</strong> tap Share, then Add to Home Screen.</li>
             </ul>
+            <a class="btn btn--line" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Open the reader to install</a>
           </article>
 
           <article class="card">
@@ -275,21 +263,17 @@
   <footer>
     <div class="wrap">
       <span>© <span id="year">2026</span> PRIME Reader</span>
-      <span><a href="/">Open the reader</a> · <a href="#source">Source</a> · <a href="#faq">FAQ</a></span>
+      <span><a href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a> · <a href="#source">Source</a> · <a href="#faq">FAQ</a></span>
     </div>
   </footer>
 
   <script>
     document.getElementById("year").textContent = String(new Date().getFullYear());
 
-    // The screenshot follows the page's theme (also when the reader's own theme was chosen).
-    const theme = document.documentElement.dataset.theme;
-    if (theme) {
-      document.querySelector("picture source").remove();
-      document.getElementById("shot").src = `/about/reader-${theme}.png`;
-    }
+    // Every "Open the reader" link points at the address on <body data-reader>.
+    for (const link of document.querySelectorAll("a[data-reader]")) link.href = document.body.dataset.reader;
 
-    // Install: a real button where the browser allows it, otherwise the steps for this device come first.
+    // Install: the steps for this device come first.
     const ua = navigator.userAgent;
     const platform = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios"
       : /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua) ? "mac-safari"
@@ -297,27 +281,6 @@
     const steps = document.getElementById("steps");
     const mine = platform && steps.querySelector(`[data-platform="${platform}"]`);
     if (mine) { mine.classList.add("here"); steps.prepend(mine); }
-
-    const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-    if (installed) document.getElementById("install-status").textContent = "PRIME Reader is already installed on this device.";
-    let deferred = null;
-    const button = document.getElementById("install");
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferred = e;
-      button.hidden = false;
-    });
-    button.addEventListener("click", async () => {
-      if (!deferred) return;
-      deferred.prompt();
-      await deferred.userChoice;
-      deferred = null;
-      button.hidden = true;
-    });
-    window.addEventListener("appinstalled", () => {
-      button.hidden = true;
-      document.getElementById("install-status").textContent = "Installed. Find PRIME Reader with your other apps.";
-    });
 
     // Source link: switched on by data-public="true" on the #source section.
     const source = document.getElementById("source");

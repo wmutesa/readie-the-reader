@@ -63,16 +63,26 @@ your own device: no account, no server, no tracking.
 - **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
   document itself turns black with white text (its colors keep their hue).
 
-## About page and installing
+## Website (info and download page)
 
-- **`/about/`** (also **⋯ → About and download** in the reader) is the public info page: what the reader does,
-  privacy, **Install the app**, planned Mac/Windows/iPad apps, a FAQ and the GitHub link. It is a plain file,
-  `apps/reader/public/about/index.html`, with screenshots next to it.
-- **Install the app:** the reader can be installed like an app (its own icon and window): Safari on Mac →
-  File → Add to Dock; Chrome or Edge → the install icon in the address bar (or the page's Install button);
-  iPad/iPhone → Share → Add to Home Screen. This uses `apps/reader/public/manifest.webmanifest` and the icons.
-- **GitHub link:** off while the repository is private. When it goes public, change `data-public="false"` to
-  `data-public="true"` on the `#source` section of the About page; the button then links to the repository.
+The website is a separate site from the reader, in `site/` (plain HTML, CSS and screenshots, no build).
+It explains the reader, links to the web app, shows how to install it, lists the planned Mac, Windows
+and iPad apps, and has a FAQ and a GitHub link.
+
+- **Preview it:** `npm run dev:site` → http://localhost:5179
+- **Reader address:** set once on `<body data-reader="…">` in `site/index.html`; every "Open the reader"
+  link uses it.
+- **GitHub link:** off while the repository is private. When it goes public, change `data-public="false"`
+  to `data-public="true"` on the `#source` section; the button then links to the repository.
+- **Put it online:** it is its own Cloudflare Worker, `prime-reader-site` (settings in `wrangler.site.jsonc`).
+  See "Put the website online" below.
+
+**Installing the reader:** the reader web app installs like an app with its own icon and window.
+- Safari on a Mac: File → Add to Dock.
+- Chrome or Edge: the install icon in the address bar.
+- iPad or iPhone: Share → Add to Home Screen.
+
+This uses `apps/reader/public/manifest.webmanifest` and the icons next to it.
 
 ## Run it
 
@@ -105,6 +115,17 @@ With Cloudflare Pages instead (also free, also works with a private repo):
 4. **Save and Deploy.** Your site is `something.pages.dev`; every push to `main` publishes again.
 
 Your PDFs and notes stay in your browser for that site's address, so they are separate from the ones you saved at `localhost:5175`.
+
+
+## Put the website online (once)
+
+1. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, and pick
+   `wmutesa/prime-reader` again.
+2. Project name: `prime-reader-site`.
+3. Build command: leave it empty.
+4. Deploy command: `npx wrangler deploy -c wrangler.site.jsonc`. Root directory: `/`.
+5. Save and deploy. The site appears at `https://prime-reader-site.<your-subdomain>.workers.dev`.
+   After that, every push to `main` updates both the reader and the website.
 
 ## Where data is saved
 

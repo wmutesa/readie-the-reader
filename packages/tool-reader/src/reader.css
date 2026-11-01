@@ -412,5 +412,3 @@
   .rd-toolbar-end { gap: 2px; }
   .rd-menu--wide { min-width: min(320px, calc(100vw - 24px)); }
 }
-.rd-menu-link { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px; color: inherit; text-decoration: none; }
-.rd-menu-link:hover { background: var(--pr-accent); color: var(--pr-on-accent); }

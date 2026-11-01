@@ -1,0 +1,11 @@
+// The PRIME Reader website (info and download page), separate from the reader web app.
+// Static files only, from site/. Deploy: npx wrangler deploy -c wrangler.site.jsonc
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prime-reader-site",
+  "compatibility_date": "2026-10-13",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}

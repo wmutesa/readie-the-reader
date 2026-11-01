@@ -852,16 +852,20 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
   expect(scroll).toBeLessThanOrEqual(0);
 });
 
-test("the About page explains the app, offers install and download, and keeps the GitHub link off until public", async ({ page }) => {
-  await page.getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("menuitem", { name: "About and download" })).toHaveAttribute("href", "/about/");
-  await page.goto("http://localhost:5175/about/");
+test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
+  await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
-  await expect(page.getByRole("heading", { name: "Get PRIME Reader" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open in your browser" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
+  await expect(page.getByRole("heading", { name: "Install as an app" })).toBeVisible();
+  await expect(page.getByText("File → Add to Dock")).toBeVisible();
   await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
+  // Independent of the reader: it has no app manifest and no link back into the reader's files.
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+});
+
+test("the reader itself can be installed as an app", async ({ page }) => {
   const manifest = await (await page.request.get("http://localhost:5175/manifest.webmanifest")).json();
   expect(manifest).toMatchObject({ name: "PRIME Reader", display: "standalone", start_url: "/" });
-  await page.getByRole("link", { name: "Open in your browser" }).click();
-  await expect(page.getByText("Open something to read")).toBeVisible();
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 });

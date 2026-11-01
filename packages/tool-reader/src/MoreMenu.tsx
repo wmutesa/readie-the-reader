@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, CircleHelp, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, NotebookPen, Sun, Trash2 } from "lucide-react";
+import { Check, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, NotebookPen, Sun, Trash2 } from "lucide-react";
 import { ACCEPTED_FILES } from "./convert";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
@@ -150,11 +150,6 @@ export function MoreMenu({ file, theme, onTheme, onSummary, onExport }: MoreMenu
               {t.label}
             </button>
           ))}
-          <div className="rd-menu-sep" role="separator" />
-          <a role="menuitem" className="rd-menu-link" href="/about/" target="_blank" rel="noopener">
-            <span className="rd-menu-check"><CircleHelp size={14} aria-hidden="true" /></span>
-            About and download
-          </a>
         </div>
       )}
     </div>

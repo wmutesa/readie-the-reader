@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w apps/reader",
+    "dev:site": "vite site --port 5179 --strictPort",
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "typecheck": "npm run typecheck --workspaces --if-present",
