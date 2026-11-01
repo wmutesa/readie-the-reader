@@ -975,3 +975,28 @@ test("converted documents keep their formatting: headings, bold, links, lists, t
   await selectPhrase(page, "carries");
   expect(await page.evaluate(() => getSelection()?.toString())).toBe("carries");
 });
+
+test("each document in the folder list can be downloaded or deleted, and the list can be searched", async ({ page }) => {
+  await openSample(page);
+  await page.locator("input[type=file]").first().setInputFiles(FIXTURE("outline.md"));
+  await expect(page.locator(".rd-textlayer").first()).toContainText("Wave Mechanics");
+  await page.getByRole("button", { name: "Documents" }).click();
+  const list = page.getByRole("menu", { name: "Documents" });
+  await expect(list.getByRole("menuitemradio")).toHaveCount(2);
+
+  // Search: the round icon expands into a box that filters the list.
+  await list.getByRole("button", { name: "Search documents" }).click();
+  await list.getByRole("searchbox", { name: "Search documents" }).fill("outl");
+  await expect(list.getByRole("menuitemradio")).toHaveCount(1);
+  await list.getByRole("button", { name: "Close search" }).click();
+  await expect(list.getByRole("menuitemradio")).toHaveCount(2);
+
+  // Download saves that document's PDF.
+  const [file] = await Promise.all([page.waitForEvent("download"), list.getByRole("button", { name: "Download sample.pdf" }).click()]);
+  expect(file.suggestedFilename()).toBe("sample.pdf");
+
+  // Delete asks once more, then removes it.
+  await list.getByRole("button", { name: "Delete sample.pdf" }).click();
+  await list.getByRole("button", { name: /Click again to delete sample.pdf/ }).click();
+  await expect.poll(async () => (await stored<{ name: string }>(page, "readerFiles")).map((f) => f.name)).toEqual(["outline.md"]);
+});

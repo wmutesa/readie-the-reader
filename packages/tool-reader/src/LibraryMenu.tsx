@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, FileCode2, FilePlus2, FileText, FileType2, FolderOpen, Globe, NotebookText } from "lucide-react";
+import { Download, FileCode2, FilePlus2, FileText, FileType2, FolderOpen, Globe, NotebookText, Search, Trash2, X } from "lucide-react";
 import { LinkForm } from "./LinkForm";
 import { ACCEPTED_FILES } from "./convert";
 import type { FileInfo } from "./useDocument";
@@ -12,6 +12,10 @@ export interface LibraryMenuProps {
   onImport(file: File): void;
   /** Opens a web link (a page, a PDF or a Word file). Used only before anything is open. */
   onOpenLink(url: string): void;
+  /** Saves a document's PDF to the computer. */
+  onDownload(id: string): void;
+  /** Removes a document and everything written about it. */
+  onRemove(id: string): void;
 }
 
 const KIND: Record<string, string> = { pdf: "PDF", docx: "Word", web: "Web page", html: "HTML", markdown: "Markdown", text: "Text", image: "Picture" };
@@ -33,9 +37,11 @@ function docMeta(f: FileInfo): string {
 }
 
 /** The folder button: the list of saved documents, to switch between them. (Open, info and remove are in the ⋯ menu.) */
-export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink }: LibraryMenuProps) {
+export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -88,6 +94,9 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
     );
   }
 
+  const needle = (query ?? "").trim().toLowerCase();
+  const shown = needle ? files.filter((f) => f.name.toLowerCase().includes(needle)) : files;
+
   const item = (fn: () => void) => () => {
     setOpen(false);
     fn();
@@ -103,31 +112,85 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
         aria-label="Documents"
         title={`Documents (${activeName})`}
         onClick={() => {
+          setQuery(null);
+          setConfirming(null);
           setOpen((v) => !v);
         }}
       >
         <FolderOpen size={17} aria-hidden="true" />
       </button>
       {open && (
-        <div className="rd-menu" role="menu" aria-label="Documents">
-          <p className="rd-pop-label">Documents</p>
-          {files.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              role="menuitemradio"
-              aria-checked={f.id === activeId}
-              title={f.name}
-              onClick={item(() => f.id !== activeId && onOpen(f.id))}
-            >
-              <span className="rd-doc-icon" aria-hidden="true">{docIcon(f.sourceType)}</span>
-              <span className="rd-doc-text">
-                <span className="rd-menu-name">{f.name}</span>
-                <span className="rd-doc-meta">{docMeta(f)}</span>
+        <div className="rd-menu rd-docs" role="menu" aria-label="Documents">
+          <div className="rd-docs-head">
+            {query === null ? (
+              <>
+                <p className="rd-pop-label">Documents</p>
+                <button type="button" className="rd-icon rd-docs-search" aria-label="Search documents" title="Search documents" onClick={() => setQuery("")}>
+                  <Search size={15} aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <label className="rd-docs-find">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  autoFocus
+                  aria-label="Search documents"
+                  placeholder="Search documents"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setQuery(null);
+                    }
+                  }}
+                />
+                <button type="button" className="rd-icon rd-icon--small" aria-label="Close search" onClick={() => setQuery(null)}>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </label>
+            )}
+          </div>
+          {shown.map((f) => (
+            <div key={f.id} className="rd-doc-row">
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={f.id === activeId}
+                title={f.name}
+                className="rd-doc-open"
+                onClick={item(() => f.id !== activeId && onOpen(f.id))}
+              >
+                <span className="rd-doc-icon" aria-hidden="true">{docIcon(f.sourceType)}</span>
+                <span className="rd-doc-text">
+                  <span className="rd-menu-name">{f.name}</span>
+                  <span className="rd-doc-meta">{docMeta(f)}</span>
+                </span>
+              </button>
+              <span className="rd-doc-actions">
+                <button type="button" className="rd-icon rd-icon--small" aria-label={`Download ${f.name}`} title="Download PDF" onClick={() => onDownload(f.id)}>
+                  <Download size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={confirming === f.id ? "rd-icon rd-icon--small rd-doc-delete rd-doc-delete--sure" : "rd-icon rd-icon--small rd-doc-delete"}
+                  aria-label={confirming === f.id ? `Click again to delete ${f.name} and its notes` : `Delete ${f.name}`}
+                  title={confirming === f.id ? "Click again to delete it and its notes" : "Delete"}
+                  onClick={() => {
+                    if (confirming !== f.id) return setConfirming(f.id);
+                    setConfirming(null);
+                    onRemove(f.id);
+                  }}
+                  onBlur={() => setConfirming((c) => (c === f.id ? null : c))}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
               </span>
-              <span className="rd-menu-check rd-doc-check">{f.id === activeId && <Check size={14} aria-hidden="true" />}</span>
-            </button>
+            </div>
           ))}
+          {shown.length === 0 && <p className="rd-docs-empty">No documents match “{query}”.</p>}
         </div>
       )}
     </div>

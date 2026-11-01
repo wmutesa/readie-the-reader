@@ -509,7 +509,7 @@
 .rd-color-button[aria-expanded="true"] { background: var(--pr-pressed) !important; }
 /* Tool icons sit exactly in the middle of their buttons. */
 .rd-icon { align-items: center !important; justify-content: center !important; line-height: 0; }
-.rd-icon > span { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; line-height: 0; }
+.rd-icon > span:not(.rd-badge) { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; line-height: 0; }
 .rd-icon svg { display: block; }
 .rd-segmented--tools .rd-icon { width: 32px; height: 26px; }
 /* Folder menu: the list of documents. */
@@ -522,3 +522,37 @@
 .rd-library .rd-menu button[aria-checked="true"] .rd-menu-name { font-weight: 600; }
 .rd-doc-meta { font-size: 11px; color: var(--pr-faint); }
 .rd-doc-check { margin-left: auto; color: var(--pr-text); }
+
+/* ---------- document list: search, open, download, delete ---------- */
+.rd-docs { min-width: 320px; }
+.rd-docs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 6px 0; min-height: 36px; }
+.rd-docs-head .rd-pop-label { margin: 0 !important; }
+.rd-docs-search { width: 32px !important; height: 32px !important; background: var(--pr-hover) !important; }
+.rd-docs-search:hover { background: var(--pr-pressed) !important; }
+.rd-docs-find { flex: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--pr-hover); color: var(--pr-faint); animation: rd-menu-in 0.16s ease both; }
+.rd-docs-find input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--pr-text); }
+.rd-docs-find:focus-within { box-shadow: 0 0 0 3px var(--pr-accent-soft), inset 0 0 0 1px var(--pr-accent); }
+.rd-doc-row { display: flex; align-items: center; gap: 2px; border-radius: 999px; transition: background-color 0.14s ease; }
+.rd-doc-row:hover, .rd-doc-row:focus-within { background: var(--pr-pressed); }
+.rd-library .rd-menu .rd-doc-row .rd-doc-open { flex: 1; min-width: 0; background: transparent !important; }
+.rd-doc-actions { display: flex; gap: 2px; padding-right: 6px; flex: none; }
+.rd-library .rd-menu .rd-doc-actions button { width: 30px !important; height: 30px; padding: 0 !important; justify-content: center; background: var(--pr-hover) !important; }
+.rd-library .rd-menu .rd-doc-actions button:hover { background: var(--pr-surface) !important; color: var(--pr-text) !important; }
+.rd-library .rd-menu .rd-doc-delete--sure, .rd-library .rd-menu .rd-doc-delete--sure:hover { background: var(--pr-danger) !important; color: #fff !important; }
+.rd-docs-empty { margin: 6px 12px 8px; color: var(--pr-faint); font-size: 12px; }
+
+/* ---------- page indicator: one rounded section, the page number in its own rounded box ---------- */
+.rd-jump { gap: 6px !important; height: 30px; padding: 0 12px 0 3px; border-radius: 999px; background: var(--pr-hover); }
+.rd-jump input { height: 24px !important; width: 40px !important; border-radius: 999px !important; background: var(--pr-surface) !important; box-shadow: 0 0 0 0.5px var(--pr-line), 0 1px 2px rgba(0, 0, 0, 0.06) !important; color: var(--pr-text); font-variant-numeric: tabular-nums; }
+.rd-jump-total { font-size: 12px; color: var(--pr-muted); font-variant-numeric: tabular-nums; }
+.rd-docs { min-width: 360px; }
+.rd-doc-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-docs-find { box-shadow: inset 0 0 0 1px var(--pr-line); }
+.rd-docs-find:focus-within { box-shadow: inset 0 0 0 1.5px var(--pr-text); }
+.rd-docs-find input { height: 100%; padding: 0; font-size: 13px; -webkit-appearance: none; appearance: none; box-shadow: none !important; }
+.rd-docs-find input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.rd-library .rd-menu .rd-docs-find button { width: 26px !important; height: 26px; flex: none; padding: 0 !important; justify-content: center; background: transparent !important; }
+.rd-library .rd-menu .rd-docs-find button:hover { background: var(--pr-pressed) !important; }
+.rd-library .rd-menu .rd-doc-actions .rd-doc-delete--sure, .rd-library .rd-menu .rd-doc-actions .rd-doc-delete--sure:hover { background: var(--pr-danger) !important; color: #fff !important; }
+.rd-root .rd-docs-find input, .rd-root .rd-docs-find input:focus { background: transparent !important; box-shadow: none !important; outline: none !important; border-radius: 0 !important; width: auto; }
+.rd-docs-search svg { width: 16px; height: 16px; }

@@ -24,6 +24,18 @@ export function ReaderView({ db }: ReaderViewProps) {
     await library.importFile(new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" }));
   }
 
+  /** Saves a document's PDF (as it was opened in the reader) to the computer. */
+  async function downloadFile(id: string) {
+    const record = await db.collection("readerFiles").get(id);
+    if (!record) return;
+    const url = URL.createObjectURL(new Blob([record.data], { type: "application/pdf" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${record.name.replace(/\.[a-z0-9]{1,5}$/i, "") || "document"}.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <>
     {/* A new key for each file gives it fresh find, selection and sidebar state. */}
@@ -48,6 +60,8 @@ export function ReaderView({ db }: ReaderViewProps) {
           onOpen={(id) => void library.open(id)}
           onImport={(file) => void library.importFile(file)}
           onOpenLink={(url) => void library.importUrl(url)}
+          onDownload={(id) => void downloadFile(id)}
+          onRemove={(id) => void library.removeFile(id)}
         />
       }
     />

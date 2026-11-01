@@ -45,7 +45,9 @@ your own device: no account, no server, no tracking.
 - **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
   anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
 - **Two pages** side by side as separate sheets with a gap (1  2, 3  4 …): the two-page button next to zoom.
-- **Folder icon**: only your list of documents, to switch between them. The document's name shows in the
+- **Folder icon**: your list of documents, each with an icon for its kind, page count and date. Click one to
+  open it; the round buttons on each row **download** its PDF or **delete** it (click twice). The round
+  search button next to "Documents" expands into a box that filters the list. The document's name shows in the
   browser tab.
 - **⋯ menu** (top right): **Open file…** (or drag one onto the window), **Open link…**, **Document info**
   (title, author, pages, page size, file size, dates, PDF version), **Remove this document**, and
