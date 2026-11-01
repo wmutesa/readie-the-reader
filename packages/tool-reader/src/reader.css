@@ -490,3 +490,15 @@
 .rd-link-form .rd-primary:disabled { cursor: default; }
 /* Toolbar buttons that open a menu: no arrow, just the button. */
 .rd-color-button { padding: 4px 6px !important; }
+
+/* ---------- fully rounded controls everywhere ---------- */
+.rd-root button, .rd-tour-actions button { border-radius: 999px; }
+.rd-icon, .rd-segmented, .rd-segmented .rd-icon, .rd-search, .rd-jump input, .rd-open, .rd-primary,
+.rd-floatbar, .rd-floatbar button, .rd-badge, .rd-find-count, .rd-zoom-value, .rd-color-button, .rd-tool-picker > button { border-radius: 999px !important; }
+.rd-search { padding-left: 30px; padding-right: 6px; }
+.rd-search-icon { left: 11px; }
+.rd-jump input { width: 48px; }
+.rd-segmented { padding: 3px; }
+.rd-floatbar { padding: 5px 8px; }
+@media (max-width: 1000px) { .rd-search:focus-within { border-radius: 999px !important; } }
+.rd-link-form { gap: 8px; }
