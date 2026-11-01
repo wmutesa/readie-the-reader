@@ -18,7 +18,7 @@
     "@prime/pdf": "*",
     "@prime/storage": "*",
     "docx": "9.5.1",
-    "lucide-react": "1.61.0",
+    "lucide-react": "1.64.0",
     "mammoth": "1.13.0",
     "pdf-lib": "1.17.1",
     "react": "19.3.1"
