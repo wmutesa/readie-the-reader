@@ -897,25 +897,40 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
 });
 
-test("the website's top bar is the logo, a small light/dark switch and a menu; favicons for every browser", async ({ page }) => {
+test("the website's top bar has links, a Features menu and actions; the footer has link columns and a theme switch", async ({ page }) => {
   await page.goto("http://localhost:5179/");
-  const menu = page.getByRole("navigation", { name: "Sections" });
-  await expect(menu).toBeHidden();
-  await page.getByRole("button", { name: "Menu" }).click();
-  await expect(menu).toBeVisible();
-  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
-  await menu.getByRole("link", { name: "FAQ" }).click();
-  await expect(menu).toBeHidden();
-  await page.getByRole("button", { name: "Menu" }).click();
+  const features = page.getByRole("button", { name: "Features" });
+  const mega = page.locator("#mega-features");
+  await expect(mega).toBeHidden();
+  await features.click();
+  await expect(mega).toBeVisible();
+  await expect(features).toHaveAttribute("aria-expanded", "true");
+  await expect(mega.getByRole("link", { name: /Notes like a page of thoughts/ })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  // The sun sits exactly in the middle of the switch.
+  await expect(mega).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "FAQ" })).toBeVisible();
+  // The sun sits exactly in the middle of the small switch.
   const sw = (await page.getByRole("button", { name: "Switch to dark mode" }).boundingBox())!;
   const sun = (await page.locator(".theme-switch .sun").boundingBox())!;
   expect(Math.abs(sun.x + sun.width / 2 - (sw.x + sw.width / 2))).toBeLessThan(0.6);
   expect(Math.abs(sun.y + sun.height / 2 - (sw.y + sw.height / 2))).toBeLessThan(0.6);
   expect(sw.width).toBeLessThanOrEqual(32);
-  for (const [base, file] of [["http://localhost:5179", "favicon.ico"], ["http://localhost:5179", "favicon-32.png"], ["http://localhost:5175", "favicon.ico"]]) {
+  // Footer: columns of links, and Light / Dark buttons that switch the whole page.
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("navigation", { name: "Product" }).getByRole("link", { name: "Install as an app" })).toBeVisible();
+  await footer.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  await footer.getByRole("button", { name: "Light mode" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+  // On a phone the links fold into a menu.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const menu = page.getByRole("navigation", { name: "Sections" });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(menu).toBeVisible();
+  await menu.getByRole("link", { name: "FAQ" }).click();
+  await expect(menu).toBeHidden();
+  for (const [base, file] of [["http://localhost:5179", "favicon.ico"], ["http://localhost:5179", "favicon-32.png"], ["http://localhost:5179", "wordmark.svg"], ["http://localhost:5175", "favicon.ico"]]) {
     expect((await page.request.get(`${base}/${file}`)).ok()).toBe(true);
   }
 });

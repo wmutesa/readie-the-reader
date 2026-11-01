@@ -100,6 +100,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Website: Vercel-inspired top bar (links, Features menu, actions) and footer (columns, status, theme switch); colour-matched feature emoji; redesigned download cards; lighter "coming later"; no line above the privacy band. |
 | 2026-11-01 | Renamed to **READIE** with a new logo (letterpress R in a bookplate frame) and icons; storage, repository and web addresses unchanged. Two-page view fixed in Safari (pages meet in the middle). No line under the top bars. Website: wider, emoji on features, animated line drawings. |
 | 2026-11-01 | Website: logo + small theme switch + drop-down menu, even feature padding, section labels, highlighter details, privacy band hover, no colour glow; favicons for site and reader. Notes: resizable docked panel, one white sheet. |
 | 2026-11-01 | Highlights perfected: one rounded band per line, centred; no click-to-edit or click-to-remove (eraser only); freehand highlighting on empty paper; own upward cursors for highlight, underline and strike. Notes became a light document editor on white paper (bullets, numbering, boxes, headings, dividers). |

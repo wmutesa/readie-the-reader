@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Website, after vercel.com: a top bar with links (soft pill hovers), a Features menu with all six
+  features and a preview of the reader, and Install / Open the reader buttons (a menu on phones); a footer
+  with the brand, a "your files stay on your device" status, link columns and a Light / Dark switch.
+- Feature emoji now match their section colors, each in a tinted tile. The download cards each have a
+  soft color: a checklist on the web app, install steps as friendly rows ("This device" marked), and a
+  gently glowing "coming later" card and source card. No line between the features and the privacy band.
+- The wordmark is its own file (`site/wordmark.svg`), so the page is a third of its former size.
 - **New name and logo: READIE.** The mark is a 17th-century letterpress "R" (IM Fell English, open font
   licence) in a bookplate double frame on a modern flat rounded square, with a highlighter swash; the
   wordmark is READIE in the same face. New favicons and app icons for the site and the reader. Saved
