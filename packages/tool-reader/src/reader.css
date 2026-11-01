@@ -472,3 +472,13 @@
   .rd-menu, .rd-popover, .rd-info--floating { animation: none; }
   .rd-menu button, .rd-menu .rd-menu-link, .rd-swatch { transition: none; }
 }
+
+/* Color card: four swatches a row, narrower and roomier. */
+.rd-colors-pop { width: auto !important; padding: 18px 20px !important; }
+.rd-colors-pop .rd-color-row { display: grid; grid-template-columns: repeat(4, 28px); gap: 12px 14px; }
+.rd-colors-pop .rd-swatch { width: 28px !important; height: 28px; }
+.rd-colors-pop .rd-pop-label { margin: 14px 0 10px; }
+.rd-colors-pop .rd-pop-label:first-child { margin-top: 0; }
+.rd-colors-pop .rd-color-row .rd-pop-hint { grid-column: 2 / -1; align-self: center; width: 118px; }
+/* The Open button is as wide as its word plus even padding, not the whole menu. */
+.rd-menu .rd-link-form button, .rd-link-form button { width: auto !important; flex: none; padding: 0 14px !important; justify-content: center; }

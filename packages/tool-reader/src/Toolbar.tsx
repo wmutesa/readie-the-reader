@@ -26,29 +26,32 @@ const TOOL_BUTTONS: { tool: Tool; label: string; icon: ReactNode; key: string }[
 
 export const TOOL_KEYS: Record<string, Tool> = Object.fromEntries(TOOL_BUTTONS.map((b) => [b.key.toLowerCase(), b.tool]));
 
-function ColorPicker({ color, tone, onColor }: { color: HighlightColor; tone: ColorTone; onColor(color: HighlightColor, tone: ColorTone): void }) {
+function ColorPicker({ color, tone, onColor, dark }: { color: HighlightColor; tone: ColorTone; onColor(color: HighlightColor, tone: ColorTone): void; dark: boolean }) {
   const { open, setOpen, ref } = usePopover();
+  // The ink for lines and the pen is black on white pages, and white in dark mode (where pages are inverted).
+  const inkName = dark ? "white" : "black";
+  const ink = dark ? "#FFFFFF" : INK_COLORS.black;
   const swatch = (c: HighlightColor, t: ColorTone) => (
     <button
       key={`${t}-${c}`}
       type="button"
       role="radio"
       aria-checked={c === color && t === tone}
-      aria-label={c === "black" ? "black" : `${t} ${c}`}
-      title={c === "black" ? "Black (for underline, strike-through and pen)" : `${t === "strong" ? "Strong" : "Light"} ${c}`}
+      aria-label={c === "black" ? inkName : `${t} ${c}`}
+      title={c === "black" ? `${dark ? "White" : "Black"} (for underline, strike-through and pen)` : `${t === "strong" ? "Strong" : "Light"} ${c}`}
       className="rd-swatch"
-      style={{ background: c === "black" ? INK_COLORS.black : t === "strong" ? STRONG_COLORS[c] : HIGHLIGHT_COLORS[c] }}
+      style={{ background: c === "black" ? ink : t === "strong" ? STRONG_COLORS[c] : HIGHLIGHT_COLORS[c], boxShadow: c === "black" && dark ? "inset 0 0 0 1px rgba(255,255,255,.5)" : undefined }}
       onClick={() => {
         onColor(c, t);
         setOpen(false);
       }}
     />
   );
-  const shown = color === "black" ? INK_COLORS.black : tone === "strong" ? STRONG_COLORS[color] : HIGHLIGHT_COLORS[color];
+  const shown = color === "black" ? ink : tone === "strong" ? STRONG_COLORS[color] : HIGHLIGHT_COLORS[color];
   return (
     <div className="rd-popover-anchor" ref={ref}>
-      <button type="button" className="rd-color-button" aria-label={`Color: ${color === "black" ? "black" : `${tone} ${color}`}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="rd-color-dot" style={{ background: shown, boxShadow: `inset 0 0 0 1.5px ${INK_COLORS[color]}` }} />
+      <button type="button" className="rd-color-button" aria-label={`Color: ${color === "black" ? inkName : `${tone} ${color}`}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="rd-color-dot" style={{ background: shown, boxShadow: `inset 0 0 0 1.5px ${color === "black" ? (dark ? "#888" : INK_COLORS.black) : INK_COLORS[color]}` }} />
         <ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && (
@@ -60,7 +63,7 @@ function ColorPicker({ color, tone, onColor }: { color: HighlightColor; tone: Co
           <p className="rd-pop-label">Ink</p>
           <div className="rd-color-row">
             {swatch("black", "strong")}
-            <span className="rd-pop-hint">Black is for underline, strike-through and the pen.</span>
+            <span className="rd-pop-hint">{dark ? "White" : "Black"} is for underline, strike-through and the pen.</span>
           </div>
         </div>
       )}
@@ -237,6 +240,8 @@ export interface ToolbarProps {
   file: FileActions;
   theme: Theme;
   onTheme(theme: Theme): void;
+  /** True when the reader is showing dark mode (chosen, or the system's). */
+  dark: boolean;
   onTour(): void;
   hasPages: boolean;
   thumbsOpen: boolean;
@@ -319,7 +324,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
             {p.tool === "eraser" ? (
               <EraserOptions size={p.eraserSize} onSize={p.onEraserSize} onClearPage={p.onClearPage} onClearAll={p.onClearAll} page={p.currentPage} />
             ) : (
-              <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} />
+              <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} dark={p.dark} />
             )}
           </div>
 

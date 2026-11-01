@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
@@ -38,6 +38,15 @@ const isView = oneOf<"single" | "two">("single", "two");
 const isLayout = oneOf<NotesLayout>("docked", "floating");
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 const isTheme = oneOf<Theme>("light", "dark", "system");
+
+// Whether the system is in dark mode, kept up to date when it changes.
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const subscribeDark = (change: () => void) => {
+  const query = window.matchMedia?.(DARK_QUERY);
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+};
+const systemIsDark = () => window.matchMedia?.(DARK_QUERY).matches === true;
 
 function groupByPage<T extends { page: number }>(items: readonly T[]): Map<number, T[]> {
   const groups = new Map<number, T[]>();
@@ -99,6 +108,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
   const [theme, setTheme] = usePref<Theme>("theme", "system", isTheme);
+  const systemDark = useSyncExternalStore(subscribeDark, systemIsDark, () => false);
+  const dark = theme === "dark" || (theme === "system" && systemDark);
 
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -434,7 +445,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
     if (!active) return;
     setExportError(null);
     const base = baseName(active.name);
-    const input = { fileName: active.name, notebook: notebook.text, highlights, summaries };
+    // Downloads follow the look on screen: dark mode gives dark pages with white ink.
+    const input = { fileName: active.name, notebook: notebook.text, highlights, summaries, dark };
     setExporting(true);
     try {
       if (format === "notes-pdf") return saveFile(await notesPdf(input), `${base} - notes.pdf`, "application/pdf");
@@ -444,7 +456,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       const record = await db.collection("readerFiles").get(active.id);
       if (!record) return setExportError("The document is no longer saved on this device.");
       if (format === "original") return saveFile(record.data, `${base}.pdf`, "application/pdf");
-      const bytes = await annotatedPdf({ data: record.data, name: active.name, pages, highlights, drawings, notebook: notebook.text, summaries });
+      const bytes = await annotatedPdf({ data: record.data, name: active.name, pages, highlights, drawings, notebook: notebook.text, summaries, dark });
       saveFile(new Uint8Array(bytes), `${base} (annotated).pdf`, "application/pdf");
     } catch (e) {
       setExportError(e instanceof Error ? e.message : String(e));
@@ -512,6 +524,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         }}
         theme={theme}
         onTheme={setTheme}
+        dark={dark}
         onTour={onTour}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}

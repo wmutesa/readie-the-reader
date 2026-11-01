@@ -60,3 +60,28 @@ describe("exports", () => {
     expect([docx[0], docx[1]]).toEqual([0x50, 0x4b]); // a zip, as every .docx is
   });
 });
+
+describe("dark downloads", () => {
+  it("turns colors into their dark-mode twins: black ink becomes white, light yellow becomes deep yellow", async () => {
+    const { darkModeColor, INK_COLORS } = await import("./colors");
+    expect(darkModeColor(INK_COLORS.black)).toBe("#FFFFFF");
+    expect(darkModeColor("#FFFFFF")).toBe("#000000");
+    const deep = darkModeColor("#FCE9A6");
+    expect(parseInt(deep.slice(1, 3), 16)).toBeLessThan(110); // dark, but still yellow (red ≈ green > blue)
+    expect(parseInt(deep.slice(5, 7), 16)).toBeLessThan(parseInt(deep.slice(3, 5), 16));
+  });
+
+  it("makes dark notes PDFs and Word files when asked", async () => {
+    const input = { fileName: "Paper.pdf", notebook: "A thought.", highlights: [], summaries: [], dark: true };
+    const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+    const dark = async (bytes: ArrayBuffer) => {
+      const doc = await PDFDocument.load(bytes);
+      const states = doc.getPage(0).node.Resources()?.lookupMaybe(PDFName.of("ExtGState"), PDFDict);
+      return !!states && states.values().some((v) => String(doc.context.lookup(v, PDFDict).get(PDFName.of("BM"))) === "/Difference");
+    };
+    expect(await dark(await notesPdf(input))).toBe(true);
+    expect(await dark(await notesPdf({ ...input, dark: false }))).toBe(false);
+    const word = await notesDocx(input);
+    expect(word.size).toBeGreaterThan(1000);
+  });
+});

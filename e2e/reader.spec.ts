@@ -814,6 +814,39 @@ test("it never talks to another website (the dictionary comes from its own site)
 
 // ---------------------------------------------------------------- appearance and small screens
 
+/** True when the first page of a PDF has the dark-mode layer (a "difference" blend over the page). */
+async function isDarkPdf(bytes: Buffer): Promise<boolean> {
+  const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib");
+  const doc = await PDFDocument.load(bytes);
+  const states = doc.getPage(0).node.Resources()?.lookupMaybe(PDFName.of("ExtGState"), PDFDict);
+  return !!states && states.values().some((v) => String(doc.context.lookup(v, PDFDict).get(PDFName.of("BM"))) === "/Difference");
+}
+
+test("downloads follow the mode: in dark mode the PDF is dark and black ink is shown as white", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("prime-reader:theme", '"dark"'));
+  await page.reload();
+  await openSample(page);
+  await page.getByRole("button", { name: /^Color:/ }).click();
+  await expect(page.getByRole("radio", { name: "white" })).toBeVisible();
+  await expect(page.getByText("White is for underline, strike-through and the pen.")).toBeVisible();
+  await page.getByRole("radio", { name: "white" }).click();
+  await selectPhrase(page, "lazy dog");
+  await page.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Underline" }).click();
+  await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("black");
+  const download = async (label: string) => {
+    await page.getByRole("button", { name: "Download", exact: true }).click();
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: new RegExp(label) }).click()]);
+    return isDarkPdf(fs.readFileSync((await file.path())!));
+  };
+  expect(await download("with my marks")).toBe(true);
+  expect(await download("Notes as PDF")).toBe(true);
+  // Switch back to light: downloads are light again.
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await page.keyboard.press("Escape");
+  expect(await download("with my marks")).toBe(false);
+});
+
 test("pure black and white: dark mode turns the document black with white text", async ({ page }) => {
   await openSample(page);
   await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(255, 255, 255)");
@@ -823,6 +856,7 @@ test("pure black and white: dark mode turns the document black with white text",
   await expect(page.locator(".rd-page").first()).toHaveCSS("filter", /invert\(1\)/);
   await page.reload();
   await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitemradio", { name: "Light" }).click();
   await expect(page.locator(".rd-page").first()).toHaveCSS("filter", "none");

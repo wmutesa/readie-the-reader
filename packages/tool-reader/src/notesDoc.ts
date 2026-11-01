@@ -10,6 +10,8 @@ export interface NotesInput {
   notebook: string;
   highlights: readonly HighlightRecord[];
   summaries: readonly SummaryRecord[];
+  /** Dark mode: black pages with white text. */
+  dark?: boolean;
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -102,27 +104,35 @@ const subtitle = (fileName: string) => `${fileName} · PRIME Reader · ${new Dat
 /** The notes as a PDF. */
 export async function notesPdf(input: NotesInput): Promise<ArrayBuffer> {
   const blocks = notesBlocks(input);
-  return blocksToPdf(blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." }], { title: `Notes: ${docTitle(input.fileName)}`, subtitle: subtitle(input.fileName) });
+  return blocksToPdf(blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." }], { title: `Notes: ${docTitle(input.fileName)}`, subtitle: subtitle(input.fileName) }, { dark: input.dark });
 }
 
 /** The notes as a Word document (.docx). Google Docs, Pages and LibreOffice open it too. */
 export async function notesDocx(input: NotesInput): Promise<Blob> {
   const { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import("docx");
   const font = "Times New Roman";
+  const dark = !!input.dark;
+  const ink = dark ? "FFFFFF" : "000000";
+  const muted = (light: string) => (dark ? "BBBBBB" : light);
   const text = (t: string, opts: { italics?: boolean; bold?: boolean; color?: string; size?: number } = {}) =>
-    t.split("\n").map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0, font, size: opts.size ?? 24, ...opts }));
+    t.split("\n").map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0, font, size: opts.size ?? 24, color: ink, ...opts }));
   const children = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: text(`Notes: ${docTitle(input.fileName)}`, { size: 40 }) }),
-    new Paragraph({ spacing: { after: 240 }, children: text(subtitle(input.fileName), { color: "666666", size: 20 }) }),
+    new Paragraph({ spacing: { after: 240 }, children: text(subtitle(input.fileName), { color: muted("666666"), size: 20 }) }),
   ];
   const blocks = notesBlocks(input);
   for (const b of blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." } as Block]) {
     if (b.kind === "heading") children.push(new Paragraph({ heading: b.level <= 2 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_3, spacing: { before: 240, after: 120 }, children: text(b.text, { bold: true, size: b.level <= 2 ? 30 : 24 }) }));
-    else if (b.kind === "quote") children.push(new Paragraph({ indent: { left: 567 }, spacing: { after: 120 }, children: text(b.text, { italics: true, color: "444444" }) }));
+    else if (b.kind === "quote") children.push(new Paragraph({ indent: { left: 567 }, spacing: { after: 120 }, children: text(b.text, { italics: true, color: muted("444444") }) }));
     else if (b.kind === "item") children.push(new Paragraph({ bullet: { level: 0 }, children: text(b.text) }));
     else if (b.kind === "rule") children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: text("* * *") }));
     else if (b.kind === "paragraph" || b.kind === "code") children.push(new Paragraph({ spacing: { after: 160, line: 312 }, children: text(b.text) }));
   }
-  const doc = new Document({ creator: "PRIME Reader", title: `Notes: ${docTitle(input.fileName)}`, sections: [{ children }] });
+  const doc = new Document({
+    creator: "PRIME Reader",
+    title: `Notes: ${docTitle(input.fileName)}`,
+    ...(dark ? { background: { color: "000000" } } : {}),
+    sections: [{ children }],
+  });
   return Packer.toBlob(doc);
 }

@@ -2,7 +2,10 @@
 // strike-through, notes, pen, marker, eraser, search, define) works on them the same way.
 //   text and Markdown, HTML pages and website links, Word (.docx) → typeset with standard PDF fonts,
 //   keeping headings, bold, italic, links, nested lists, quotes, code, tables and pictures
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import {
+  BlendMode, fill, PDFArray, PDFDocument, PDFName, popGraphicsState, pushGraphicsState, rectangle, rgb, setFillingRgbColor, StandardFonts,
+  type PDFFont, type PDFPage, type RGB,
+} from "pdf-lib";
 
 export type SourceType = "pdf" | "image" | "text" | "markdown" | "html" | "docx" | "web";
 
@@ -707,6 +710,28 @@ export async function layoutBlocks(doc: PDFDocument, fonts: Fonts, blocks: Block
   }
 }
 
+/**
+ * Dark downloads: a white "difference" layer over each page turns white paper black and black text
+ * white, just as the reader shows it in dark mode. Pages before `from` are left as they are.
+ */
+export function invertPages(doc: PDFDocument, from = 0) {
+  doc.getPages().slice(from).forEach((p) => {
+    const box = p.getMediaBox();
+    // PDF paper is "nothing", not white: paint a white sheet under the page first, so every viewer
+    // has something to invert.
+    const sheet = doc.context.register(
+      doc.context.contentStream([pushGraphicsState(), setFillingRgbColor(1, 1, 1), rectangle(box.x, box.y, box.width, box.height), fill(), popGraphicsState()]),
+    );
+    const contents = p.node.Contents();
+    if (contents instanceof PDFArray) contents.insert(0, sheet);
+    else {
+      const existing = p.node.get(PDFName.of("Contents"));
+      p.node.set(PDFName.of("Contents"), existing ? doc.context.obj([sheet, existing]) : doc.context.obj([sheet]));
+    }
+    p.drawRectangle({ x: box.x, y: box.y, width: box.width, height: box.height, color: rgb(1, 1, 1), blendMode: BlendMode.Difference });
+  });
+}
+
 /** Page numbers at the foot of every page: "2 / 7". */
 function numberPages(doc: PDFDocument, font: PDFFont) {
   const pages = doc.getPages();
@@ -717,13 +742,14 @@ function numberPages(doc: PDFDocument, font: PDFFont) {
   });
 }
 
-export async function blocksToPdf(blocks: Block[], header?: { title?: string; subtitle?: string }): Promise<ArrayBuffer> {
+export async function blocksToPdf(blocks: Block[], header?: { title?: string; subtitle?: string }, options: { dark?: boolean } = {}): Promise<ArrayBuffer> {
   const doc = await PDFDocument.create();
   if (header?.title) doc.setTitle(header.title);
   doc.setProducer("PRIME Reader");
   const fonts = await embedFonts(doc);
   await layoutBlocks(doc, fonts, blocks.length > 0 ? blocks : [{ kind: "paragraph", text: "(This document has no readable text.)" }], header);
   numberPages(doc, fonts.sans);
+  if (options.dark) invertPages(doc);
   const bytes = await doc.save();
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }

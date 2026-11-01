@@ -70,6 +70,11 @@ your own device: no account, no server, no tracking.
   Then a short tour points at each part (tools,
   colors, selection, notes, search, summary, download, documents, ⋯ menu) and can open a **sample paper**
   to try everything on. Replay both from **⋯ → Intro and tour**; the empty screen also offers the sample and the intro.
+- **Ink follows the mode.** Underline, strike-through and the pen use black on white pages and white in
+  dark mode (the color card shows it as white there).
+- **Downloads follow the mode.** In dark mode, "Document as PDF, with my marks", "Notes as PDF" and the Word
+  files come out dark (black pages, white text, white ink, highlights in their dark-mode tones); in light
+  mode they are white. Switch modes and the next download follows.
 - **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
   document itself turns black with white text (its colors keep their hue).
 

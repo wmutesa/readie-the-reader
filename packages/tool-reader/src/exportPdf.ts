@@ -4,8 +4,8 @@
 import { BlendMode, LineCapStyle, PDFDocument, rgb, type RGB } from "pdf-lib";
 import { resolveAnchor } from "@prime/pdf";
 import type { DrawingRecord, HighlightRecord, SummaryRecord } from "@prime/storage";
-import { fillColor, INK_COLORS } from "./colors";
-import { embedFonts, layoutBlocks, type Block } from "./convert";
+import { darkModeColor, fillColor, INK_COLORS } from "./colors";
+import { embedFonts, invertPages, layoutBlocks, type Block } from "./convert";
 import { notesBlocks } from "./notesDoc";
 import { pathFromPoints } from "./ink";
 import { TEXT_FONT_STACKS, textFontOf } from "./textFonts";
@@ -65,9 +65,11 @@ export interface AnnotatedInput {
   notebook: string;
   summaries: SummaryRecord[];
   measure?: Measure;
+  /** Download as the reader shows it in dark mode: black pages, white text, white ink. */
+  dark?: boolean;
 }
 
-export async function annotatedPdf({ data, name, pages, highlights, drawings, notebook, summaries, measure = canvasMeasure }: AnnotatedInput): Promise<Uint8Array> {
+export async function annotatedPdf({ data, name, pages, highlights, drawings, notebook, summaries, measure = canvasMeasure, dark = false }: AnnotatedInput): Promise<Uint8Array> {
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(data, { updateMetadata: false });
@@ -75,6 +77,12 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
     throw new Error("This PDF is protected or damaged, so annotations cannot be added to it. Download the original or your notes instead.");
   }
   const pdfPages = doc.getPages();
+  const originalCount = pdfPages.length;
+  // In dark mode the pages are inverted first; marks then go on top in their dark-mode colors.
+  // Highlights use "screen" on black paper, the dark-mode twin of "multiply" on white.
+  if (dark) invertPages(doc);
+  const tone = (h: string) => (dark ? darkModeColor(h) : h);
+  const under = dark ? BlendMode.Screen : BlendMode.Multiply;
 
   // ---- marks: highlights under the ink (multiply), lines over it
   for (const h of highlights) {
@@ -88,11 +96,11 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
       if (style === "highlight") {
         target.drawRectangle({
           x: box.x, y: box.baseline - 0.212 * box.fontSize, width, height: 1.117 * box.fontSize,
-          color: hex(fillColor(h.color, h.tone)), blendMode: BlendMode.Multiply,
+          color: hex(tone(fillColor(h.color, h.tone))), blendMode: under,
         });
       } else {
         const y = style === "strike" ? box.baseline + 0.27 * box.fontSize : box.baseline - 0.1 * box.fontSize;
-        target.drawLine({ start: { x: box.x, y }, end: { x: box.right, y }, thickness: Math.max(0.6, 0.065 * box.fontSize), color: hex(INK_COLORS[h.color]) });
+        target.drawLine({ start: { x: box.x, y }, end: { x: box.right, y }, thickness: Math.max(0.6, 0.065 * box.fontSize), color: hex(tone(INK_COLORS[h.color])) });
       }
     }
   }
@@ -106,10 +114,10 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
     target.drawSvgPath(pathFromPoints(d.points), {
       x: left,
       y: top,
-      borderColor: hex(d.tool === "pen" ? INK_COLORS[d.color] : fillColor(d.color, d.tone)),
+      borderColor: hex(tone(d.tool === "pen" ? INK_COLORS[d.color] : fillColor(d.color, d.tone))),
       borderWidth: d.width,
       borderLineCap: LineCapStyle.Round,
-      blendMode: d.tool === "marker" ? BlendMode.Multiply : BlendMode.Normal,
+      blendMode: d.tool === "marker" ? under : BlendMode.Normal,
     });
   }
 
@@ -118,6 +126,7 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
   if (blocks.length) {
     const fonts = await embedFonts(doc);
     await layoutBlocks(doc, fonts, blocks, { title: "Notes and annotations", subtitle: `${name} · exported from PRIME Reader on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` });
+    if (dark) invertPages(doc, originalCount);
   }
   doc.setProducer("PRIME Reader");
   return doc.save();
