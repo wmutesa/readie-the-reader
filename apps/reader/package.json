@@ -5,9 +5,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node ../../scripts/build-dictionary.mjs public/dict",
+    "predev": "node ../../scripts/build-dictionary.mjs public/dict && node ../../scripts/copy-pdf-assets.mjs public/pdfjs",
     "dev": "vite",
-    "prebuild": "node ../../scripts/build-dictionary.mjs public/dict",
+    "prebuild": "node ../../scripts/build-dictionary.mjs public/dict && node ../../scripts/copy-pdf-assets.mjs public/pdfjs",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p ."

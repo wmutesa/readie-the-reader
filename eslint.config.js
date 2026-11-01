@@ -103,11 +103,13 @@ export default tseslint.config(
     ignores: [
       "**/node_modules/**",
       "**/dist/**",
-      "design/**",
       "playwright-report/**",
       "test-results/**",
-      "packages/voice/models/**",
       ".wrangler/**",
+      // Copied from pdfjs-dist at build time (scripts/copy-pdf-assets.mjs).
+      "apps/reader/public/pdfjs/**",
+      // Rust build output of the desktop app.
+      "apps/desktop/src-tauri/target/**",
     ],
   },
   js.configs.recommended,

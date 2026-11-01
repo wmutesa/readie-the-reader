@@ -52,7 +52,7 @@ function checkBundle(name, dir, { allowed, mustHave }) {
 }
 
 checkBundle("reader", path.join(root, "apps/reader/dist"), {
-  allowed: /^(index\.html|_headers|manifest\.webmanifest|(apple-touch-icon|favicon-r-32|icon-192|icon-512|icon-maskable-512)\.png|favicon(-r)?\.ico|favicon-r\.svg|icon\.svg|assets\/[\w.-]+\.(js|mjs|css|woff2?|wasm|png|svg)|dict\/[\w.-]+\.json|sample\/[\w.-]+\.pdf|intro\/[\w.-]+\.(mp4|webp))$/,
+  allowed: /^(index\.html|_headers|manifest\.webmanifest|(apple-touch-icon|favicon-r-32|icon-192|icon-512|icon-maskable-512)\.png|favicon(-r)?\.ico|favicon-r\.svg|icon\.svg|assets\/[\w.-]+\.(js|mjs|css|woff2?|wasm|png|svg)|dict\/[\w.-]+\.json|pdfjs\/(standard_fonts|cmaps|iccs|wasm)\/[\w.-]+|sample\/[\w.-]+\.pdf|intro\/[\w.-]+\.(mp4|webp))$/,
   mustHave: ["index.html", "_headers", "manifest.webmanifest"],
 });
 checkBundle("website", path.join(root, "site"), {

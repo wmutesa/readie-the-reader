@@ -10,6 +10,8 @@ test-results/
 .wrangler
 # Built from WordNet by scripts/build-dictionary.mjs (npm run dev / build)
 apps/reader/public/dict/
+# Copied from pdfjs-dist by scripts/copy-pdf-assets.mjs (npm run dev / build)
+apps/reader/public/pdfjs/
 
 # Stray build/download files
 *.whl

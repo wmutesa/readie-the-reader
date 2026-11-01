@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- PDF.js gets its fonts, character maps and image decoders from the app itself: converted documents use
+  the right fonts in Safari and the desktop app, and scanned PDFs with JPEG 2000 / JBIG2 images show
+  them (WebKit warned they were missing).
 - New favicon for the reader and the website: a black "r." on a light-yellow tile, with new file names
   so browsers drop the old cached icon.
 - Desktop 0.9.2: dropping a document on the window works (Tauri no longer takes the drop), and the

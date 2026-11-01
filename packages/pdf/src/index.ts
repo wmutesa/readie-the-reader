@@ -152,7 +152,19 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
   // PDF.js may transfer the buffer to the worker, so give it a private copy.
   const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
   // PDF.js 6 never uses eval, so it works under the strict Content-Security-Policy the site sends.
-  const task = pdfjs.getDocument({ data: bytes });
+  // Data PDF.js loads on demand, served by the app itself (scripts/copy-pdf-assets.mjs).
+  // (Outside a browser, e.g. in unit tests, there is no page address and PDF.js uses its built-ins.)
+  const base = typeof location === "undefined" ? null : new URL("/pdfjs/", location.href).href;
+  const task = pdfjs.getDocument({
+    data: bytes,
+    ...(base && {
+      standardFontDataUrl: `${base}standard_fonts/`,
+      cMapUrl: `${base}cmaps/`,
+      cMapPacked: true,
+      iccUrl: `${base}iccs/`,
+      wasmUrl: `${base}wasm/`,
+    }),
+  });
   const doc = await task.promise;
 
   return {

@@ -80,6 +80,11 @@ then swapped in (no blur, no blank flash on zoom). The drawing is cut into horiz
 most 4 million device pixels; each strip draws itself only when near the window and frees its memory
 when far. So any zoom is drawn at full density without hitting the browser's canvas limit.
 
+**PDF.js data.** Fonts for PDFs that do not embed them (like the documents Readie converts), character
+maps for Chinese, Japanese and Korean text, a colour profile and the JPEG 2000 / JBIG2 image decoders
+are copied from `pdfjs-dist` into `public/pdfjs/` at build time and loaded only when a document needs
+them. PDF.js never runs scripts embedded in PDFs (its script engine is not shipped).
+
 **Text boxes.** Each piece of invisible text runs from the top of capitals to the bottom of descenders
 (the baseline sits at 0.82 of the font size, `TEXT_ASCENT`), so highlights and the selection are centred
 on the printed letters; underline and strike-through are placed from the same baseline.

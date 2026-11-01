@@ -470,7 +470,9 @@ test("the pen and marker draw strokes that stay after a reload; the eraser rubs 
   await page.mouse.down();
   await page.mouse.move(box.x + 175, box.y + 325, { steps: 10 });
   await page.mouse.up();
-  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).map((d) => d.tool).sort()).toEqual(["marker", "pen", "pen"]);
+  // The pen stroke is cut into pieces where the eraser passed (WebKit may cut the zigzag in more places).
+  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).filter((d) => d.tool === "pen").length).toBeGreaterThanOrEqual(2);
+  expect((await stored<{ tool: string }>(page, "drawings")).filter((d) => d.tool === "marker")).toHaveLength(1);
   const pens = (await stored<{ tool: string; points: [number, number][] }>(page, "drawings")).filter((d) => d.tool === "pen");
   const scale = box.width / 612;
   const cut = 175 / scale;
@@ -882,8 +884,15 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
   await expect(page.getByRole("button", { name: "Download", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "More" }).click();
   await expect(page.getByRole("menuitem", { name: "Notes as PDF" })).toBeVisible();
+  // Nothing sticks out past the right edge (the message names whatever does).
+  const wide = await page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 0.5 && getComputedStyle(el).position !== "fixed")
+      .slice(0, 6)
+      .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} → ${Math.round(el.getBoundingClientRect().right)}`),
+  );
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(scroll).toBeLessThanOrEqual(0);
+  expect(scroll, `sticks out: ${wide.join(", ")}`).toBeLessThanOrEqual(0);
 });
 
 test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
