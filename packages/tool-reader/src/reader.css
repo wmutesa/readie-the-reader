@@ -556,3 +556,31 @@
 .rd-library .rd-menu .rd-doc-actions .rd-doc-delete--sure, .rd-library .rd-menu .rd-doc-actions .rd-doc-delete--sure:hover { background: var(--pr-danger) !important; color: #fff !important; }
 .rd-root .rd-docs-find input, .rd-root .rd-docs-find input:focus { background: transparent !important; box-shadow: none !important; outline: none !important; border-radius: 0 !important; width: auto; }
 .rd-docs-search svg { width: 16px; height: 16px; }
+
+/* ---------- page previews: the number sits on the page, near its foot ---------- */
+.rd-thumb { gap: 0 !important; }
+.rd-thumb-frame { position: relative; display: block; line-height: 0; border-radius: 3px; overflow: hidden; box-shadow: var(--pr-page-shadow); }
+.rd-thumb-frame canvas { box-shadow: none !important; border-radius: 0; }
+.rd-thumb-number { position: absolute; z-index: 1; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+.rd-thumb-frame .rd-thumb-dot { top: 6px; right: 6px; }
+
+/* Look 1 — round badge: black on white pages, white in dark mode. */
+.rd-thumbs--circle .rd-thumb-number {
+  left: 50%; bottom: 8px; transform: translateX(-50%); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600;
+  background: #000; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.rd-thumbs--circle .rd-thumb--active .rd-thumb-number { box-shadow: 0 0 0 2px #FCE9A6, 0 1px 4px rgba(0, 0, 0, 0.25); }
+
+/* Look 2 — shaded edge: a soft shade rising from the bottom, the number on it. */
+.rd-thumbs--gradient .rd-thumb-number {
+  left: 0; right: 0; bottom: 0; height: 32%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7px;
+  font-size: 12px; font-weight: 600; color: #fff; background: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0));
+}
+.rd-thumbs--gradient .rd-thumb--active .rd-thumb-number { text-decoration: underline; text-decoration-color: #FCE9A6; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rd-thumbs--circle .rd-thumb-number { background: #fff; color: #000; }
+  :root:not([data-theme="light"]) .rd-thumbs--gradient .rd-thumb-number { color: #000; background: linear-gradient(to top, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0)); }
+}
+  :root[data-theme="dark"] .rd-thumbs--circle .rd-thumb-number { background: #fff; color: #000; }
+:root[data-theme="dark"] .rd-thumbs--gradient .rd-thumb-number { color: #000; background: linear-gradient(to top, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0)); }

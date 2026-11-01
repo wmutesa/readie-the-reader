@@ -34,18 +34,25 @@ function Thumb({ loaded, number, active, marked, onSelect }: { loaded: LoadedPag
         aria-current={active ? "page" : undefined}
         onClick={() => onSelect(number)}
       >
-        <canvas ref={canvasRef} style={{ aspectRatio: `${loaded.page.width} / ${loaded.page.height}` }} aria-hidden="true" />
-        <span className="rd-thumb-number">{number}</span>
-        {marked && <span className="rd-thumb-dot" aria-hidden="true" />}
+        <span className="rd-thumb-frame">
+          <canvas ref={canvasRef} style={{ aspectRatio: `${loaded.page.width} / ${loaded.page.height}` }} aria-hidden="true" />
+          <span className="rd-thumb-number" aria-hidden="true">{number}</span>
+          {marked && <span className="rd-thumb-dot" aria-hidden="true" />}
+        </span>
       </button>
     </li>
   );
 }
 
-/** Small page previews down the left. A dot marks pages that have notes or comments. */
-export function Thumbnails({ pages, currentPage, markedPages, onSelect }: { pages: LoadedPage[]; currentPage: number; markedPages: ReadonlySet<number>; onSelect(page: number): void }) {
+export type ThumbNumbers = "circle" | "gradient";
+
+/**
+ * Small page previews down the left. The page number sits on the preview near its foot: in a round
+ * badge ("circle") or on a soft shade rising from the bottom edge ("gradient"). A dot marks pages with marks.
+ */
+export function Thumbnails({ pages, currentPage, markedPages, onSelect, numbers = "circle" }: { pages: LoadedPage[]; currentPage: number; markedPages: ReadonlySet<number>; onSelect(page: number): void; numbers?: ThumbNumbers }) {
   return (
-    <nav className="rd-thumbs" aria-label="Page thumbnails">
+    <nav className={`rd-thumbs rd-thumbs--${numbers}`} aria-label="Page thumbnails">
       <ul>
         {pages.map((loaded, i) => (
           <Thumb key={i} loaded={loaded} number={i + 1} active={currentPage === i + 1} marked={markedPages.has(i + 1)} onSelect={onSelect} />
