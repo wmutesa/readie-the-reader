@@ -8,6 +8,9 @@ export interface FileInfo {
   id: string;
   name: string;
   addedAt: number;
+  /** What it was opened from (PDF, Word, web page…), for its icon in the list. */
+  sourceType?: string;
+  pageCount?: number;
 }
 
 /** What the Info panel shows about the open PDF. */
@@ -86,7 +89,7 @@ export function useDocument(db: Database<PrimeSchema>) {
     void (async () => {
       const records = await db.collection("readerFiles").list();
       const infos = records
-        .map(({ id, name, addedAt }) => ({ id, name, addedAt }))
+        .map(({ id, name, addedAt, sourceType, pageCount }) => ({ id, name, addedAt, sourceType, pageCount }))
         .sort((a, b) => b.addedAt - a.addedAt);
       if (cancelled) return;
       setFiles(infos);
@@ -122,7 +125,7 @@ export function useDocument(db: Database<PrimeSchema>) {
         id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
         sourceType: converted.sourceType, sourceUrl: converted.sourceUrl,
       });
-      setFiles((prev) => [{ id, name: converted.name, addedAt }, ...prev]);
+      setFiles((prev) => [{ id, name: converted.name, addedAt, sourceType: converted.sourceType, pageCount }, ...prev]);
       await open(id);
     },
     [db, open],

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, FilePlus2, FolderOpen, Globe } from "lucide-react";
+import { Check, FileCode2, FilePlus2, FileText, FileType2, FolderOpen, Globe, NotebookText } from "lucide-react";
 import { LinkForm } from "./LinkForm";
 import { ACCEPTED_FILES } from "./convert";
 import type { FileInfo } from "./useDocument";
@@ -12,6 +12,24 @@ export interface LibraryMenuProps {
   onImport(file: File): void;
   /** Opens a web link (a page, a PDF or a Word file). Used only before anything is open. */
   onOpenLink(url: string): void;
+}
+
+const KIND: Record<string, string> = { pdf: "PDF", docx: "Word", web: "Web page", html: "HTML", markdown: "Markdown", text: "Text", image: "Picture" };
+
+function docIcon(type?: string) {
+  if (type === "web") return <Globe size={16} />;
+  if (type === "docx") return <FileType2 size={16} />;
+  if (type === "html") return <FileCode2 size={16} />;
+  if (type === "markdown" || type === "text") return <NotebookText size={16} />;
+  return <FileText size={16} />;
+}
+
+/** "PDF · 12 pages · 3 Nov" */
+function docMeta(f: FileInfo): string {
+  const parts = [KIND[f.sourceType ?? "pdf"] ?? "PDF"];
+  if (f.pageCount) parts.push(`${f.pageCount} ${f.pageCount === 1 ? "page" : "pages"}`);
+  parts.push(new Date(f.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+  return parts.join(" · ");
 }
 
 /** The folder button: the list of saved documents, to switch between them. (Open, info and remove are in the ⋯ menu.) */
@@ -102,8 +120,12 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
               title={f.name}
               onClick={item(() => f.id !== activeId && onOpen(f.id))}
             >
-              <span className="rd-menu-check">{f.id === activeId && <Check size={14} aria-hidden="true" />}</span>
-              <span className="rd-menu-name">{f.name}</span>
+              <span className="rd-doc-icon" aria-hidden="true">{docIcon(f.sourceType)}</span>
+              <span className="rd-doc-text">
+                <span className="rd-menu-name">{f.name}</span>
+                <span className="rd-doc-meta">{docMeta(f)}</span>
+              </span>
+              <span className="rd-menu-check rd-doc-check">{f.id === activeId && <Check size={14} aria-hidden="true" />}</span>
             </button>
           ))}
         </div>
