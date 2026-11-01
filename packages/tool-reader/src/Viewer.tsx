@@ -14,7 +14,7 @@ import { offsetFromPoint, selectionToPieces } from "./selection";
 import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { SummaryOverlay } from "./SummaryOverlay";
-import { Thumbnails, type ThumbNumbers } from "./Thumbnails";
+import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
 import type { Theme } from "./MoreMenu";
 import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTone, isTool, STROKE_WIDTH, type EraserSize, type Tool } from "./tools";
@@ -38,7 +38,6 @@ const isView = oneOf<"single" | "two">("single", "two");
 const isLayout = oneOf<NotesLayout>("docked", "floating");
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 const isTheme = oneOf<Theme>("light", "dark", "system");
-const isThumbNumbers = oneOf<ThumbNumbers>("corner", "circle", "gradient");
 
 // Whether the system is in dark mode, kept up to date when it changes.
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -109,7 +108,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
   const [theme, setTheme] = usePref<Theme>("theme", "system", isTheme);
-  const [thumbNumbers, setThumbNumbers] = usePref<ThumbNumbers>("thumb-numbers", "corner", isThumbNumbers);
   const systemDark = useSyncExternalStore(subscribeDark, systemIsDark, () => false);
   const dark = theme === "dark" || (theme === "system" && systemDark);
 
@@ -527,8 +525,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         theme={theme}
         onTheme={setTheme}
         dark={dark}
-        thumbNumbers={thumbNumbers}
-        onThumbNumbers={setThumbNumbers}
         onTour={onTour}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
@@ -596,7 +592,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
       <div className="rd-body">
-        {thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} numbers={thumbNumbers} />}
+        {thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
 
         <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onMouseUp={onPointerUp} onKeyUp={() => tool === "select" && readSelection()} onScroll={onScroll}>
           <div

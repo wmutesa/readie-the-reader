@@ -44,15 +44,10 @@ function Thumb({ loaded, number, active, marked, onSelect }: { loaded: LoadedPag
   );
 }
 
-export type ThumbNumbers = "corner" | "circle" | "gradient";
-
-/**
- * Small page previews down the left. The page number sits on the preview: plain in the bottom-left
- * corner ("corner"), in a round badge ("circle"), or on a soft shade from the bottom ("gradient"). A dot marks pages with marks.
- */
-export function Thumbnails({ pages, currentPage, markedPages, onSelect, numbers = "corner" }: { pages: LoadedPage[]; currentPage: number; markedPages: ReadonlySet<number>; onSelect(page: number): void; numbers?: ThumbNumbers }) {
+/** Small page previews down the left, the page number quietly in each one's bottom-left corner. A dot marks pages with marks. */
+export function Thumbnails({ pages, currentPage, markedPages, onSelect }: { pages: LoadedPage[]; currentPage: number; markedPages: ReadonlySet<number>; onSelect(page: number): void }) {
   return (
-    <nav className={`rd-thumbs rd-thumbs--${numbers}`} aria-label="Page thumbnails">
+    <nav className="rd-thumbs rd-thumbs--corner" aria-label="Page thumbnails">
       <ul>
         {pages.map((loaded, i) => (
           <Thumb key={i} loaded={loaded} number={i + 1} active={currentPage === i + 1} marked={markedPages.has(i + 1)} onSelect={onSelect} />

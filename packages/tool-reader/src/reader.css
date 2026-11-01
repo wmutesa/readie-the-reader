@@ -564,31 +564,10 @@
 .rd-thumb-number { position: absolute; z-index: 1; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
 .rd-thumb-frame .rd-thumb-dot { top: 6px; right: 6px; }
 
-/* Look 1 — round badge: black on white pages, white in dark mode. */
-.rd-thumbs--circle .rd-thumb-number {
-  left: 50%; bottom: 8px; transform: translateX(-50%); min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600;
-  background: #000; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-.rd-thumbs--circle .rd-thumb--active .rd-thumb-number { box-shadow: 0 0 0 2px #FCE9A6, 0 1px 4px rgba(0, 0, 0, 0.25); }
-
-/* Look 2 — shaded edge: a soft shade rising from the bottom, the number on it. */
-.rd-thumbs--gradient .rd-thumb-number {
-  left: 0; right: 0; bottom: 0; height: 32%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7px;
-  font-size: 12px; font-weight: 600; color: #fff; background: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0));
-}
-.rd-thumbs--gradient .rd-thumb--active .rd-thumb-number { text-decoration: underline; text-decoration-color: #FCE9A6; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* The page number: just the number, bottom-left corner, light grey, nothing behind it. */
+.rd-thumbs--corner .rd-thumb-number { left: 7px; bottom: 6px; font-size: 10.5px; font-weight: 500; color: #a1a1a6; }
+.rd-thumbs--corner .rd-thumb--active .rd-thumb-number { color: #6e6e73; font-weight: 600; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rd-thumbs--circle .rd-thumb-number { background: #fff; color: #000; }
-  :root:not([data-theme="light"]) .rd-thumbs--gradient .rd-thumb-number { color: #000; background: linear-gradient(to top, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0)); }
+  :root:not([data-theme="light"]) .rd-thumbs--corner .rd-thumb-number { color: #8e8e93; } :root:not([data-theme="light"]) .rd-thumbs--corner .rd-thumb--active .rd-thumb-number { color: #c7c7cc; }
 }
-  :root[data-theme="dark"] .rd-thumbs--circle .rd-thumb-number { background: #fff; color: #000; }
-:root[data-theme="dark"] .rd-thumbs--gradient .rd-thumb-number { color: #000; background: linear-gradient(to top, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0)); }
-
-/* Look 3 — just the number, bottom-left corner, nothing behind it. */
-.rd-thumbs--corner .rd-thumb-number { left: 7px; bottom: 6px; font-size: 10.5px; font-weight: 600; color: #1c1c1e; }
-.rd-thumbs--corner .rd-thumb--active .rd-thumb-number { color: #000; font-weight: 700; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rd-thumbs--corner .rd-thumb-number { color: #fff; }
-}
-  :root[data-theme="dark"] .rd-thumbs--corner .rd-thumb-number { color: #fff; }
+  :root[data-theme="dark"] .rd-thumbs--corner .rd-thumb-number { color: #8e8e93; } :root[data-theme="dark"] .rd-thumbs--corner .rd-thumb--active .rd-thumb-number { color: #c7c7cc; }

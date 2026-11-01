@@ -31,16 +31,13 @@ export interface MoreMenuProps {
   theme: Theme;
   onTheme(theme: Theme): void;
   onTour(): void;
-  /** How page numbers show on the page previews (two looks to choose from). */
-  thumbNumbers: "corner" | "circle" | "gradient";
-  onThumbNumbers(style: "corner" | "circle" | "gradient"): void;
   /** Shown in this menu only when the toolbar is too narrow to show them itself. */
   onSummary?(): void;
   onExport?(format: ExportFormat): void;
 }
 
 /** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, the tools that no longer fit. */
-export function MoreMenu({ file, theme, onTheme, onTour, thumbNumbers, onThumbNumbers, onSummary, onExport }: MoreMenuProps) {
+export function MoreMenu({ file, theme, onTheme, onTour, onSummary, onExport }: MoreMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [linking, setLinking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -152,13 +149,6 @@ export function MoreMenu({ file, theme, onTheme, onTour, thumbNumbers, onThumbNu
             <button key={t.value} type="button" role="menuitemradio" aria-checked={theme === t.value} onClick={() => onTheme(t.value)}>
               <span className="rd-menu-check">{theme === t.value ? <Check size={14} aria-hidden="true" /> : t.icon}</span>
               {t.label}
-            </button>
-          ))}
-          <p className="rd-pop-label">Page numbers on previews</p>
-          {(["corner", "circle", "gradient"] as const).map((style) => (
-            <button key={style} type="button" role="menuitemradio" aria-checked={thumbNumbers === style} onClick={() => onThumbNumbers(style)}>
-              <span className="rd-menu-check">{thumbNumbers === style && <Check size={14} aria-hidden="true" />}</span>
-              {style === "corner" ? "Number in the corner" : style === "circle" ? "Round badge" : "Shaded edge"}
             </button>
           ))}
           <div className="rd-menu-sep" role="separator" />
