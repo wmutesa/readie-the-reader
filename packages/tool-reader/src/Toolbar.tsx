@@ -52,7 +52,6 @@ function ColorPicker({ color, tone, onColor, dark }: { color: HighlightColor; to
     <div className="rd-popover-anchor" ref={ref}>
       <button type="button" className="rd-color-button" aria-label={`Color: ${color === "black" ? inkName : `${tone} ${color}`}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="rd-color-dot" style={{ background: shown, boxShadow: `inset 0 0 0 1.5px ${color === "black" ? (dark ? "#888" : INK_COLORS.black) : INK_COLORS[color]}` }} />
-        <ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && (
         <div className="rd-popover rd-colors-pop" role="radiogroup" aria-label="Markup color">
@@ -88,7 +87,6 @@ function EraserOptions({ size, onSize, onClearPage, onClearAll, page }: { size: 
         }}
       >
         <Eraser size={15} aria-hidden="true" />
-        <ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && (
         <div className="rd-popover rd-eraser-pop" role="dialog" aria-label="Eraser options">
@@ -209,7 +207,6 @@ function ToolPicker({ tool, onTool }: { tool: Tool; onTool(tool: Tool): void }) 
     <div className="rd-popover-anchor rd-tool-picker" ref={ref}>
       <button type="button" className="rd-color-button" aria-label={`Tool: ${current.label}`} title="Markup tools" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span aria-hidden="true">{current.icon}</span>
-        <ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && (
         <div className="rd-menu" role="menu" aria-label="Markup tools">
