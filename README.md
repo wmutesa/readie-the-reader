@@ -38,7 +38,9 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
   letters you see (see "How accurate is the selection?").
 - **Markup tools** (top bar, or keys V H U S P M E; Esc goes back to Select):
   - **Select** text, then choose from the bar: eight colors, underline, strike-through, note, define, copy.
-  - **Highlight**, **Underline**, **Strike through**: drag over text and it is marked at once.
+  - **Highlight**, **Underline**, **Strike through**: drag over text and it is marked at once. Each has its
+    own upward-pointing cursor. The highlighter also draws freely, like a marker, where you drag over empty
+    paper (pictures, formulas, margins); highlights on several lines join into one soft band per line.
   - **Pen** (thin ink on top of the page) and **Marker** (broad stroke under the ink).
   - **Eraser**: rubs out where it passes, like a real one. It cuts pen and marker strokes at that spot and
     removes highlights and lines it touches; three sizes. **Clear this page** and **Clear all pages** clean
@@ -46,12 +48,14 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
   - **Colors**: eight colors in a light and a strong version, plus black for underline, strike-through and the
     pen. Highlights and marker strokes sit under the ink, so text stays black; underline and strike-through
     lines are placed from the PDF's own baseline.
-  - Click any mark to change its color or style, quote it in your notes, or remove it.
+  - Clicking a mark never changes or removes it: only the **eraser** removes marks.
 - **How to take good notes.** The first time, the notes panel shows a short guide (use your own words, less
   but better, questions are notes, summarise as you go, connect it, review soon) and a ready-made format
   (source, main claim, evidence, key terms, questions, summary, connections) you can drop in with one click.
   The **?** button in Notes opens it again.
-- **Notes are one free page**, like a normal document: just write your thoughts as you read, no cards. Select
+- **Notes are one free page**, like a light document editor on white paper: bold, italic, headings, bullets,
+  numbering, boxes and dividers (from the small toolbar, or type `- `, `1. `, `> `, `# ` at the start of a
+  line; Tab indents a bullet). Select
   text and press **Note** to quote it where you are writing — `“the passage” (p. 3)` — and keep typing below
   it. It saves as you type (no Save button). Notes from earlier versions were moved into this page.
 - **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag

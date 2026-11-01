@@ -78,7 +78,13 @@ only when its own data changes; the current page is found by a binary search ove
 
 **Marking up.** The selection is mapped to character offsets in the page text. A mark stores its page,
 offsets **and** the quoted text with a little text before and after (an *anchor*), so it is found again
-even if offsets drift. Pen and marker strokes are stored in PDF points.
+even if offsets drift. Pen and marker strokes are stored in PDF points; the highlighter dragged over empty
+paper stores a marker stroke. Highlight boxes on one line are merged into one band, so there are no seams.
+Clicking a mark does nothing; only the eraser removes marks.
+
+**Notes editor.** A `contenteditable` page using the browser's rich-text commands, kept flat (one block
+per line: paragraphs, headings, lists, boxes, dividers). Pasted text comes in plain. Downloads read the
+HTML with `DOMParser` into the same blocks the PDF and Word writers use.
 
 **Exporting.** pdf-lib draws marks into a copy of the PDF (highlights with *multiply*, or *screen* on
 inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-lib) or Word (docx).
@@ -92,7 +98,7 @@ inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-l
 | `readerNotes` (v3) | id | Older card notes (moved into `notebooks` on first open) |
 | `summaries` (v3) | `fileId:scope:from-to` | Summaries from earlier versions (kept and still exported; no longer editable) |
 | `drawings` (v4) | id | Pen/marker strokes (points in PDF units) |
-| `notebooks` (v5) | fileId | The notes page (free text) |
+| `notebooks` (v5) | fileId | The notes page: simple HTML from the notes editor (p, h3, ul/ol, blockquote, hr, b/i); plain text from older versions is read too and turned into paragraphs when edited |
 
 Rules: new versions are **appended** to `PRIME_MIGRATIONS`, never edited; deleting a document deletes
 its rows in every store.

@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Highlights: one soft rounded band per line (no seams or border lines between words), centred on the
+  letters; clicking a mark no longer opens a bar or removes it — only the eraser removes marks; the
+  highlighter also draws freely like a marker on empty paper; strike-through sits at the middle of the
+  lower-case letters.
+- Cursors: Highlight, Underline and Strike through each have their own upward arrow cursor with a badge.
+- Notes: a light document editor on a white paper page — bold, italic, headings, bullets, numbering,
+  boxes, dividers, Markdown-style shortcuts; downloads keep the formatting. Older plain-text notes open as
+  paragraphs.
+- Tests: `PW_CHROMIUM` lets the browser tests use an already-installed browser.
 - Website live; light by default with a light/dark switch; 3D scroll and pointer motion, reveals,
   drifting highlighter ribbons, springy buttons, tilting cards, a reading-progress bar; a 404 page.
 - Reader: light by default; pointer cursors and springy interactions; sliding tool pill; highlights sweep

@@ -15,7 +15,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
 | Website | https://prime-reader-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
 | Repository | `wmutesa/prime-reader` (private) |
-| Checks | lint, typecheck, 101 unit tests, 49 browser tests — all passing; CI runs them on every push |
+| Checks | lint, typecheck, 105 unit tests, 50 browser tests — all passing; CI runs them on every push |
 
 ## 1. Where things stand
 
@@ -24,9 +24,12 @@ subtitle: What is done, what is open, and what stands between today and public t
   pages (close together, separate sheets), page previews with corner numbers, page box, fit-width,
   pinch and keyboard zoom, find in document, reopen where you stopped.
 - **Marking up:** exact text selection (metric-matched text layer); highlight in 8 colors × light/strong;
-  underline and strike-through (black ink in light mode, shown white in dark mode); pen and marker;
+  underline and strike-through (black ink in light mode, shown white in dark mode); the highlighter
+  also draws freely like a marker; one rounded band per line; marks are removed only by the eraser
+  (a click never changes them); a cursor of its own for each markup tool; pen and marker;
   an eraser that cuts strokes where it passes; clear page / clear all.
-- **Notes:** one free-form page per document; *Note* quotes a passage with its page number; autosave;
+- **Notes:** one page per document in a light document editor on white paper (bold, italic, headings,
+  bullets, numbering, boxes, dividers; downloads keep them); *Note* quotes a passage with its page number; autosave;
   docked or floating panel; a first-time **"How to take good notes"** guide with a ready-made format.
 - **Dictionary:** WordNet, served by the site itself (no outside service).
 - **Opening documents:** PDF, Word (.docx), HTML, Markdown, text, and any web link (fetched through the
@@ -72,7 +75,8 @@ subtitle: What is done, what is open, and what stands between today and public t
 - **Accessibility pass:** screen-reader labels for marks, focus order in the selection bar, contrast check of greys.
 - **Non-Latin text in converted documents:** Cyrillic, CJK, Arabic, Hebrew show "?" (standard PDF fonts);
   embed Unicode fonts (larger files, and selection accuracy must be re-verified).
-- **Notes:** clickable quotes that jump to their page; light formatting (bold, headings).
+- **Notes:** clickable quotes that jump to their page; test the editor by hand in Safari and Firefox
+  (it uses the browser's rich-text commands).
 - **Error reporting:** opt-in, privacy-preserving crash reports (none today, by design).
 - **Pen on iPad:** palm rejection (accept `pointerType === "pen"` while the pen tool is on).
 
@@ -96,6 +100,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Highlights perfected: one rounded band per line, centred; no click-to-edit or click-to-remove (eraser only); freehand highlighting on empty paper; own upward cursors for highlight, underline and strike. Notes became a light document editor on white paper (bullets, numbering, boxes, headings, dividers). |
 | 2026-11-01 | Website live. Light mode by default (reader and site). Site: 3D scroll and pointer motion, reveal animations, highlighter ribbons, progress bar, light/dark switch. Reader: pointer cursors, springy presses, sliding tool pill, highlight sweep, card for documents that can't be opened, redesigned Document info, centred highlights and selection, new underline/strike icons, working find arrows on small screens, intro video with a music bed and sound switch. |
 | 2026-11-01 | Website ready to go online: fresh screenshots of the current reader, a 404 page, exact Cloudflare steps; its "Open the reader" buttons link to the reader. |
 | 2026-11-01 | Sharp pages at any zoom (whole-pixel sizes, off-screen drawing, strips), progressive opening for 3,000-page PDFs, text layers only near the window, fast page tracking; one palette with white and black; summary removed; matching search boxes; centered tool icons. |

@@ -32,7 +32,7 @@ const EMPTY: Painted = { fills: [], lines: [], rings: [], marks: [], matches: []
 // Where the lines go, measured from each text run's baseline in units of its font size. Taken from
 // the PDF's own geometry (not from browser text boxes, whose height differs between browsers):
 // strike-through crosses the middle of lower-case letters, underline sits just below the baseline.
-const STRIKE_ABOVE_BASELINE = 0.27;
+const STRIKE_ABOVE_BASELINE = 0.25;
 const UNDERLINE_BELOW_BASELINE = 0.1;
 
 export interface PageViewProps {
@@ -51,7 +51,7 @@ export interface PageViewProps {
   tone: ColorTone;
   /** How far the eraser reaches, in PDF points. */
   eraserRadius: number;
-  onStroke(page: number, points: Point[]): void;
+  onStroke(page: number, points: Point[], tool: "pen" | "marker"): void;
   /** A stroke the eraser passed over, and what is left of it (zero or more pieces). */
   onEraseStroke(id: string, pieces: Point[][]): void;
   /** Marks (highlights, underlines, strike-throughs) the eraser touched. */
@@ -173,19 +173,38 @@ export function PageView(props: PageViewProps) {
       const where = resolveAnchor(text.text, h);
       if (!where) continue;
       const style = h.style ?? "highlight";
-      rectsWithSpans(layer, where.start, where.end).forEach(({ rect, spanStart }, i) => {
-        const box = rel(rect);
+      const fresh = Date.now() - h.createdAt < 1500;
+      const pieces = rectsWithSpans(layer, where.start, where.end).map(({ rect, spanStart }) => ({ box: rel(rect), run: runs.get(spanStart) }));
+      if (style === "highlight") {
+        // A highlighter band: one smooth band per line, centred on the letters (from the line's own
+        // baseline: 0.80 of the font size above, 0.22 below), joining the pieces of a line without gaps.
+        const bands: { left: number; top: number; width: number; height: number }[] = [];
+        for (const { box, run } of pieces) {
+          boxesForEraser.push({ id: h.id, ...box });
+          const fs = run?.fontSize ?? box.height;
+          const baseline = run ? run.top + fs * TEXT_ASCENT : box.top + box.height * TEXT_ASCENT;
+          const band = { left: box.left - 0.5, top: baseline - fs * 0.8, width: box.width + 1, height: fs * 1.02 };
+          const last = bands[bands.length - 1];
+          if (last && Math.abs(last.top - band.top) < fs * 0.35 && band.left - (last.left + last.width) < fs * 0.6 && band.left >= last.left - 1) {
+            const right = Math.max(last.left + last.width, band.left + band.width);
+            last.top = Math.min(last.top, band.top);
+            last.height = Math.max(last.height, band.height);
+            last.width = right - last.left;
+          } else bands.push(band);
+        }
+        bands.forEach((band, i) => next.fills.push({ key: `${h.id}-${i}`, color: h.color, tone: h.tone, fresh, ...band }));
+        continue;
+      }
+      pieces.forEach(({ box, run }, i) => {
         const key = `${h.id}-${i}`;
-        const run = runs.get(spanStart);
         boxesForEraser.push({ id: h.id, ...box });
-        if (style === "highlight" || !run) next.fills.push({ key, color: h.color, tone: h.tone, fresh: Date.now() - h.createdAt < 1500, ...box });
+        if (!run) next.fills.push({ key, color: h.color, tone: h.tone, fresh, ...box });
         else {
           const baseline = run.top + run.fontSize * TEXT_ASCENT;
           const thickness = Math.max(1, run.fontSize * 0.065);
           const y = style === "strike" ? baseline - run.fontSize * STRIKE_ABOVE_BASELINE : baseline + run.fontSize * UNDERLINE_BELOW_BASELINE;
-          next.lines.push({ key, color: h.color, style, fresh: Date.now() - h.createdAt < 1500, left: box.left, width: box.width, height: thickness, top: y - thickness / 2 });
+          next.lines.push({ key, color: h.color, style, fresh, left: box.left, width: box.width, height: thickness, top: y - thickness / 2 });
         }
-        if (h.id === activeHighlightId) next.rings.push({ key, ...box });
       });
     }
     for (const n of notes) {
@@ -209,6 +228,8 @@ export function PageView(props: PageViewProps) {
   // ---------- pen, marker and eraser ----------
   const drawing = isDrawingTool(tool);
   const padActive = drawing || tool === "eraser";
+  // With the highlighter, a drag that starts off the text draws a freehand highlighter stroke.
+  const strokeTool: "pen" | "marker" | null = drawing ? (tool as "pen" | "marker") : tool === "highlight" ? "marker" : null;
 
   function toPoint(e: PointerEvent): Point {
     const r = pageRef.current!.getBoundingClientRect();
@@ -258,7 +279,7 @@ export function PageView(props: PageViewProps) {
     if (live) {
       const points = thinPoints(live);
       setLive(null);
-      if (points.length > 0) onStroke(number, points);
+      if (points.length > 0 && strokeTool) onStroke(number, points, strokeTool);
     }
   }
 
@@ -266,13 +287,36 @@ export function PageView(props: PageViewProps) {
   const pens = drawings.filter((d) => d.tool === "pen");
   const viewBox = `0 0 ${page.width} ${page.height}`;
   const liveStroke =
-    live && drawing ? <Stroke d={pathFromPoints(live)} tool={tool} color={color} tone={tone} width={STROKE_WIDTH[tool]} /> : null;
+    live && strokeTool ? <Stroke d={pathFromPoints(live)} tool={strokeTool} color={color} tone={tone} width={STROKE_WIDTH[strokeTool]} /> : null;
 
   // Far pages show no marks (they are worked out again when the page comes near).
   const shown = near ? painted : EMPTY;
   return (
     <div className="rd-sheet" style={{ width, height }}>
-      <div className="rd-page" data-page={number} ref={pageRef} style={{ width, height }}>
+      <div
+        className="rd-page"
+        data-page={number}
+        ref={pageRef}
+        style={{ width, height }}
+        onPointerDown={(e) => {
+          if (tool !== "highlight" || e.button !== 0 || (e.target as Element).closest("[data-start]")) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.preventDefault();
+          window.getSelection()?.removeAllRanges();
+          setLive([toPoint(e)]);
+        }}
+        onPointerMove={(e) => {
+          if (tool === "highlight" && live) setLive((points) => (points ? [...points, toPoint(e)] : points));
+        }}
+        onPointerUp={() => {
+          if (tool !== "highlight" || !live) return;
+          const points = thinPoints(live);
+          setLive(null);
+          // A click without a drag draws nothing.
+          const span = points.length > 1 ? Math.hypot(points[points.length - 1]![0] - points[0]![0], points[points.length - 1]![1] - points[0]![1]) : 0;
+          if (span * scale > 6) onStroke(number, points, "marker");
+        }}
+      >
         <div className="rd-under" aria-hidden="true">
           {shown.fills.map((p) => (
             <div key={p.key} className={p.fresh ? "rd-highlight rd-fresh" : "rd-highlight"} style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: fillColor(p.color, p.tone) }} />
@@ -281,7 +325,7 @@ export function PageView(props: PageViewProps) {
             {markers.map((d) => (
               <Stroke key={d.id} d={pathFromPoints(d.points)} tool="marker" color={d.color} tone={d.tone} width={d.width} />
             ))}
-            {tool === "marker" && liveStroke}
+            {strokeTool === "marker" && liveStroke}
           </svg>
           {shown.marks.map((p) => (
             <div key={p.key} className="rd-mark" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />

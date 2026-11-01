@@ -188,32 +188,41 @@ test("a highlight sits under the ink: the letters stay black", async ({ page }) 
   expect(stats.yellowShare).toBeGreaterThan(0.3); // and the paper around it is yellow
 });
 
-test("clicking a mark recolors or restyles it, adds a note to it, or removes it", async ({ page }) => {
+test("clicking a highlight never changes or removes it; only the eraser removes it", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "lazy dog");
   await page.getByRole("button", { name: "Highlight green" }).click();
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
   const r = (await phraseRect(page, "lazy"))!;
-  const click = () => page.mouse.click(r.left + 4, (r.top + r.bottom) / 2);
-  await click();
-  const bar = page.getByRole("toolbar", { name: "Mark" });
-  await expect(bar).toBeVisible();
-  await bar.getByRole("button", { name: "Make it blue" }).click();
-  await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("blue");
+  await page.mouse.click(r.left + 4, (r.top + r.bottom) / 2);
+  await expect(page.getByRole("toolbar", { name: "Mark" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  await expect(page.locator(".rd-highlight").first()).toBeVisible();
+  await expect.poll(async () => (await stored(page, "highlights")).length).toBe(1);
 
-  await bar.getByRole("button", { name: "Make it an underline" }).click();
-  await expect.poll(async () => (await stored<{ style: string }>(page, "highlights"))[0]?.style).toBe("underline");
-  await expect(page.locator(".rd-line--underline").first()).toBeVisible();
-
-  await bar.getByRole("button", { name: "Note" }).click();
-  await expect(notesPage(page)).toHaveValue("“lazy dog” (p. 1)\n");
-  await expect.poll(() => savedNotes(page)).toContain("“lazy dog” (p. 1)");
-
-  await click();
-  await page.getByRole("toolbar", { name: "Mark" }).getByRole("button", { name: "Remove" }).click();
+  // The eraser (rubber) passes over it: gone.
+  await page.keyboard.press("e");
+  await page.mouse.move(r.left - 6, (r.top + r.bottom) / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.right + 30, (r.top + r.bottom) / 2, { steps: 8 });
+  await page.mouse.up();
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
-  expect(await stored(page, "highlights")).toHaveLength(0);
+  await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
+});
+
+test("the highlighter marks a selection, and also draws freely like a marker where there is no text", async ({ page }) => {
+  await openSample(page);
+  await page.locator(".rd-segmented--tools").getByRole("button", { name: "Highlight" }).click();
+  // Its own upward-arrow cursor, not the text cursor.
+  expect(await page.locator(".rd-textlayer span").first().evaluate((e) => getComputedStyle(e).cursor)).toContain("data:image/svg+xml");
+  const box = (await page.locator('[data-page="1"]').boundingBox())!;
+  const y = box.y + 30;
+  await page.mouse.move(box.x + 20, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + 20 + i * 20, y + (i % 2));
+  await page.mouse.up();
+  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).map((d) => d.tool)).toEqual(["marker"]);
 });
 
 test("double-clicking a word selects it; clicking empty paper clears the selection", async ({ page }) => {
@@ -308,16 +317,17 @@ test("notes are one free page: write your thoughts anywhere, and Note quotes a p
   const notes = notesPage(page);
   await notes.click();
   await page.keyboard.type("First impressions: a short primer.");
-  await expect.poll(() => savedNotes(page)).toBe("First impressions: a short primer.");
+  await expect.poll(() => savedNotes(page)).toBe("<p>First impressions: a short primer.</p>");
   await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
 
   // Note from the page quotes the passage after what you wrote, and you keep typing below it.
   await writeNote(page, "friction acts", "Which friction model?");
-  await expect(notes).toHaveValue("First impressions: a short primer.\n\n“friction acts” (p. 1)\nWhich friction model?");
+  await expect(notes).toHaveText("First impressions: a short primer.“friction acts” (p. 1)Which friction model?");
+  await expect(notes.locator("p.nq")).toHaveText("“friction acts” (p. 1)");
 
   // It is all still there after a reload, as one document.
   await page.reload();
-  await expect(notesPage(page)).toHaveValue("First impressions: a short primer.\n\n“friction acts” (p. 1)\nWhich friction model?");
+  await expect(notesPage(page)).toHaveText("First impressions: a short primer.“friction acts” (p. 1)Which friction model?");
   await expect(notesPanel(page)).toContainText("12 words");
   await expect(page.locator(".rd-note")).toHaveCount(0); // no cards
 });
@@ -919,8 +929,9 @@ test("first-time users see how to take good notes, and can drop a ready-made for
   await guide.getByRole("button", { name: "Use this format" }).click();
   await expect(guide).toHaveCount(0);
   await expect(notesPage(page)).toBeFocused();
-  await expect(notesPage(page)).toHaveValue(/^Source and topic:\n\nMain claim/);
-  await expect.poll(() => savedNotes(page)).toContain("Questions I still have:");
+  await expect(notesPage(page).locator("h3").first()).toHaveText("Source and topic");
+  await expect(notesPage(page).locator("h3").nth(1)).toHaveText("Main claim (one sentence, in my own words)");
+  await expect.poll(() => savedNotes(page)).toContain("Questions I still have");
 
   // It does not come back by itself, but the ? button opens it again.
   await page.reload();

@@ -3,14 +3,15 @@ import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
-import { docTitle as baseName, insertQuote, notesDocx, notesPdf } from "./notesDoc";
+import { docTitle as baseName, notesDocx, notesPdf } from "./notesDoc";
+import type { QuoteRequest } from "./NotesEditor";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
 import { oneOf, usePref } from "./prefs";
 import { findMatches, stepMatch, type Match } from "./search";
 import { pageAtMiddle, scrollToCurrentMatch, scrollToPage } from "./scroll";
-import { offsetFromPoint, selectionToPieces } from "./selection";
-import { MarkBar, SelectionBar } from "./SelectionBar";
+import { selectionToPieces } from "./selection";
+import { SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
@@ -116,7 +117,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [availableWidth, setAvailableWidth] = useState(0);
   const [pinch, setPinch] = useState<Pinch | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ caret: number; at: number } | null>(null);
+  const [quoteRequest, setQuoteRequest] = useState<QuoteRequest | null>(null);
   const [activeMark, setActiveMark] = useState<ActiveMark | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -135,8 +136,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const pinchRef = useRef<Pinch | null>(null);
   const pinchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrollAfterZoom = useRef<{ x: number; y: number; viewX: number; viewY: number } | null>(null);
-  // Where the caret was in the notes, so a quoted passage goes where the reader was writing.
-  const caretRef = useRef<number | null>(null);
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
   // Two pages sit side by side as separate sheets, with a gap between them.
@@ -346,7 +345,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
     await annotations.addHighlights(created);
   }
 
-  function onPointerUp(e: React.MouseEvent) {
+  function onPointerUp() {
     if (padActive) return;
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed) {
@@ -359,19 +358,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       }
       return readSelection();
     }
+    // A click on a mark does nothing: marks are changed or removed only with the tools (the eraser removes).
     closeBar();
-    const root = rootRef.current;
-    const hit = root ? offsetFromPoint(root, e.clientX, e.clientY) : null;
-    const pageText = hit ? pages[hit.page - 1]?.text.text : undefined;
-    const clicked =
-      hit && pageText !== undefined
-        ? highlights.find((h) => {
-            if (h.page !== hit.page) return false;
-            const where = resolveAnchor(pageText, h);
-            return where !== null && hit.offset >= where.start && hit.offset < where.end;
-          })
-        : undefined;
-    setActiveMark(clicked ? { id: clicked.id, left: e.clientX, top: e.clientY - 14, bottom: e.clientY + 14 } : null);
   }
 
   function closeBar() {
@@ -385,23 +373,10 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
 
   /** Note: quotes the passages into the notes document where the reader was writing, then focuses it there. */
   function quoteToNotes(pieces: SelectionPiece[]) {
-    let text = notebook.text;
-    let caret = caretRef.current ?? text.length;
-    for (const piece of pieces) ({ text, caret } = insertQuote(text, caret, piece.quote, piece.page));
-    notebook.setText(text);
-    caretRef.current = caret;
+    // The notes editor puts the quote where the caret was, then a fresh line to write on.
     if (!notesOpen) setNotesOpen(true);
-    setFocusRequest({ caret, at: Date.now() });
+    setQuoteRequest({ quotes: pieces.map((p) => ({ quote: p.quote, page: p.page })), at: Date.now() });
     dismissSelection();
-  }
-
-  function noteOnMark() {
-    const h = highlights.find((x) => x.id === activeMark?.id);
-    const pageText = h ? pages[h.page - 1]?.text.text : undefined;
-    const where = h && pageText !== undefined ? resolveAnchor(pageText, h) : null;
-    setActiveMark(null);
-    if (!h || !where || pageText === undefined) return;
-    quoteToNotes([{ page: h.page, start: where.start, end: where.end, quote: pageText.slice(where.start, where.end) }]);
   }
 
   function copySelection() {
@@ -410,10 +385,10 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
     dismissSelection();
   }
 
-  function addStroke(page: number, points: Point[]) {
-    if (!active || !isDrawingTool(tool)) return;
+  function addStroke(page: number, points: Point[], strokeTool: "pen" | "marker") {
+    if (!active) return;
     void annotations.addDrawing({
-      id: crypto.randomUUID(), fileId: active.id, page, tool, color, tone, width: STROKE_WIDTH[tool], points, createdAt: Date.now(),
+      id: crypto.randomUUID(), fileId: active.id, page, tool: strokeTool, color, tone, width: STROKE_WIDTH[strokeTool], points, createdAt: Date.now(),
     });
   }
 
@@ -474,7 +449,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   useLayoutEffect(() => {
     handlers.current = { addStroke, eraseStroke, eraseMarks: (ids: string[]) => void annotations.removeMany({ highlights: ids, drawings: [] }) };
   });
-  const onStroke = useCallback((page: number, points: Point[]) => handlers.current.addStroke(page, points), []);
+  const onStroke = useCallback((page: number, points: Point[], strokeTool: "pen" | "marker") => handlers.current.addStroke(page, points, strokeTool), []);
   const onEraseStroke = useCallback((id: string, pieces: Point[][]) => handlers.current.eraseStroke(id, pieces), []);
   const onEraseMarks = useCallback((ids: string[]) => handlers.current.eraseMarks(ids), []);
 
@@ -482,7 +457,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const highlightsByPage = useMemo(() => groupByPage(highlights), [highlights]);
   const drawingsByPage = useMemo(() => groupByPage(drawings), [drawings]);
   const markedPages = useMemo(() => new Set([...highlights, ...drawings].map((x) => x.page)), [highlights, drawings]);
-  const activeHighlight = highlights.find((h) => h.id === activeMark?.id);
   const lostCount = useMemo(() => {
     const lost = (item: { page: number; start: number; end: number; quote: string; prefix: string; suffix: string }) => {
       const page = pages[item.page - 1];
@@ -519,8 +493,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         ready={notebook.ready}
         saving={notebook.saving}
         onText={notebook.setText}
-        caretRef={caretRef}
-        focusRequest={focusRequest}
+        quoteRequest={quoteRequest}
         onDownload={() => void exportAs("notes-pdf")}
         onClose={() => setNotesOpen(false)}
       />
@@ -689,24 +662,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         />
       )}
 
-      {activeMark && activeHighlight && !pending && (
-        <MarkBar
-          color={activeHighlight.color}
-          style={activeHighlight.style ?? "highlight"}
-          tone={activeHighlight.tone ?? "light"}
-          onTone={(t) => void annotations.updateHighlight(activeMark.id, { tone: t })}
-          left={activeMark.left}
-          top={activeMark.top}
-          bottom={activeMark.bottom}
-          onColor={(c) => void annotations.recolorHighlight(activeMark.id, c)}
-          onStyle={(s) => void annotations.restyleHighlight(activeMark.id, s)}
-          onNote={noteOnMark}
-          onRemove={() => {
-            void annotations.removeHighlight(activeMark.id);
-            setActiveMark(null);
-          }}
-        />
-      )}
 
     </div>
   );

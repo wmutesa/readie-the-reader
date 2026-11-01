@@ -77,10 +77,101 @@ export function notebookBlocks(text: string): Block[] {
   return blocks;
 }
 
+// ---------------------------------------------------------------- formatted notes (HTML)
+
+const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Notes written in the editor are HTML; notes from earlier versions are plain text. */
+export const isNotesHtml = (text: string) => /^\s*</.test(text);
+
+/** Turns plain-text notes into the editor's HTML (quotes, bullets and paragraphs kept). HTML passes through. */
+export function notesToHtml(text: string): string {
+  if (!text.trim()) return "";
+  if (isNotesHtml(text)) return text;
+  return notebookBlocks(text)
+    .map((b) => {
+      if (b.kind === "quote") return `<p class="nq">${escapeHtml(b.text)}</p>`;
+      if (b.kind === "item") return `<ul><li>${escapeHtml(b.text)}</li></ul>`;
+      if (b.kind === "paragraph") return `<p>${escapeHtml(b.text).replace(/\n/g, "<br>")}</p>`;
+      return "";
+    })
+    .join("")
+    .replace(/<\/ul><ul>/g, "");
+}
+
+/** The plain words of the notes (for counting and checks). */
+export function notesPlainText(text: string): string {
+  if (!isNotesHtml(text)) return text;
+  if (typeof DOMParser === "undefined") return text.replace(/<[^>]+>/g, " ");
+  const doc = new DOMParser().parseFromString(text, "text/html");
+  doc.querySelectorAll("p, li, h1, h2, h3, blockquote, div, br").forEach((el) => el.append(" "));
+  return doc.body.textContent ?? "";
+}
+
+/** A ready-made note format, as editor HTML. */
+export const NOTES_TEMPLATE_HTML = [
+  "Source and topic",
+  "Main claim (one sentence, in my own words)",
+  "Evidence and method",
+  "Key terms",
+  "Questions I still have",
+  "Summary (2–3 sentences, written without looking)",
+  "Connections (lectures, other readings, my project)",
+]
+  .map((h, i) => `<h3>${escapeHtml(h)}</h3>${[2, 3, 4, 6].includes(i) ? "<ul><li><br></li></ul>" : "<p><br></p>"}`)
+  .join("");
+
+/** Formatted notes as blocks for the PDF and Word downloads: headings, paragraphs, lists, boxes, quotes. */
+export function htmlNotesBlocks(html: string): Block[] {
+  if (typeof DOMParser === "undefined") return notebookBlocks(html.replace(/<[^>]+>/g, "\n"));
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const blocks: Block[] = [];
+  const runsOf = (el: Element) => {
+    const runs: { text: string; bold?: boolean; italic?: boolean }[] = [];
+    const walk = (node: Node, bold: boolean, italic: boolean) => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === 3) runs.push({ text: child.textContent ?? "", ...(bold ? { bold } : {}), ...(italic ? { italic } : {}) });
+        else if (child instanceof Element) {
+          const tag = child.tagName;
+          if (tag === "BR") runs.push({ text: "\n" });
+          else walk(child, bold || tag === "B" || tag === "STRONG", italic || tag === "I" || tag === "EM");
+        }
+      }
+    };
+    walk(el, false, false);
+    const text = runs.map((r) => r.text).join("").replace(/[ \t]+/g, " ").trim();
+    return { text, runs: runs.some((r) => r.bold || r.italic) ? runs : undefined };
+  };
+  const list = (el: Element, ordered: boolean, level: number) => {
+    let n = 1;
+    for (const li of Array.from(el.children).filter((c) => c.tagName === "LI")) {
+      const own = li.cloneNode(true) as Element;
+      own.querySelectorAll("ul, ol").forEach((x) => x.remove());
+      const { text, runs } = runsOf(own);
+      if (text) blocks.push({ kind: "item", marker: ordered ? `${n}.` : "•", text, ...(level ? { level } : {}), ...(runs ? { runs } : {}) });
+      n++;
+      for (const sub of Array.from(li.children).filter((c) => c.tagName === "UL" || c.tagName === "OL")) list(sub, sub.tagName === "OL", Math.min(3, level + 1));
+    }
+  };
+  for (const el of Array.from(doc.body.children)) {
+    const tag = el.tagName;
+    if (tag === "UL" || tag === "OL") list(el, tag === "OL", 0);
+    else if (tag === "HR") blocks.push({ kind: "rule" });
+    else {
+      const { text, runs } = runsOf(el);
+      if (!text) continue;
+      if (/^H[1-6]$/.test(tag)) blocks.push({ kind: "heading", level: 3, text });
+      else if (tag === "BLOCKQUOTE" || el.classList.contains("nq")) blocks.push({ kind: "quote", text });
+      else blocks.push({ kind: "paragraph", text, ...(runs ? { runs } : {}) });
+    }
+  }
+  return blocks;
+}
+
 /** Everything written about one file, in reading order: notes, summaries, then marked passages. */
 export function notesBlocks({ notebook, highlights, summaries }: NotesInput): Block[] {
   const blocks: Block[] = [];
-  const written = notebookBlocks(notebook);
+  const written = isNotesHtml(notebook) ? htmlNotesBlocks(notebook) : notebookBlocks(notebook);
   if (written.length) blocks.push({ kind: "heading", level: 2, text: "Notes" }, ...written);
   const sums = summaries.filter((s) => s.text.trim()).sort((a, b) => a.fromPage - b.fromPage);
   if (sums.length) {

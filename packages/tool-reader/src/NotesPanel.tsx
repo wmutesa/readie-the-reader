@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { CircleHelp, Download, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
-import { NOTES_TEMPLATE, NotesGuide } from "./NotesGuide";
+import { NotesGuide } from "./NotesGuide";
+import { NotesEditor, type QuoteRequest } from "./NotesEditor";
+import { NOTES_TEMPLATE_HTML, notesPlainText, notesToHtml } from "./notesDoc";
 import { readPref, writePref } from "./prefs";
 
 export type NotesLayout = "docked" | "floating";
@@ -44,10 +46,8 @@ export interface NotesPanelProps {
   ready: boolean;
   saving: boolean;
   onText(text: string): void;
-  /** Where the caret was when the notes last had focus, so a quote can go there. */
-  caretRef: React.MutableRefObject<number | null>;
-  /** Changes when a quote was just inserted: the page takes the focus, caret after the quote. */
-  focusRequest: { caret: number; at: number } | null;
+  /** Passages to quote into the notes where the reader was writing (from "Note" in the reader). */
+  quoteRequest: QuoteRequest | null;
   onDownload(): void;
   onClose(): void;
 }
@@ -56,35 +56,23 @@ const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 
 /** The notes: docked at the side, or floating over the page (drag it by its header, resize it from the corner). */
 export function NotesPanel(props: NotesPanelProps) {
-  const { layout, onLayout, text, ready, saving, onText, caretRef, focusRequest, onDownload, onClose } = props;
+  const { layout, onLayout, text, ready, saving, onText, quoteRequest, onDownload, onClose } = props;
   const [frame, setFrame] = useState<Frame>(() => clampFrame(readPref(FRAME_KEY, defaultFrame(), isFrame)));
-  const pageRef = useRef<HTMLTextAreaElement>(null);
   // The guide shows by itself the first time (nothing written yet, never dismissed), and from the ? button.
   const [guide, setGuide] = useState(() => !readPref("notes-guide-seen", false, (v): v is boolean => typeof v === "boolean"));
   const closeGuide = () => {
     setGuide(false);
     writePref("notes-guide-seen", true);
-    requestAnimationFrame(() => pageRef.current?.focus());
+    requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>(".rd-notes-page")?.focus());
   };
   const useFormat = () => {
-    const next = text.trim() === "" ? NOTES_TEMPLATE : `${text.replace(/\s+$/, "")}\n\n${NOTES_TEMPLATE}`;
-    onText(next);
-    caretRef.current = next.indexOf(":", text.trim() === "" ? 0 : text.length) + 2;
+    const current = notesToHtml(text);
+    onText(current.trim() === "" ? NOTES_TEMPLATE_HTML : `${current}<hr>${NOTES_TEMPLATE_HTML}`);
     closeGuide();
   };
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const floating = layout === "floating";
-
-  // A quote was just added from the page: focus the notes with the caret after it.
-  useEffect(() => {
-    const el = pageRef.current;
-    if (!focusRequest || !el) return;
-    el.focus();
-    el.setSelectionRange(focusRequest.caret, focusRequest.caret);
-    const line = el.value.slice(0, focusRequest.caret).split("\n").length;
-    el.scrollTop = Math.max(0, line * 26 - el.clientHeight / 2);
-  }, [focusRequest]);
 
   // Remember the size when the reader resizes the floating panel from its corner.
   useEffect(() => {
@@ -182,22 +170,10 @@ export function NotesPanel(props: NotesPanelProps) {
 
       <div className="rd-panel-body rd-notes-doc">
         {guide && <NotesGuide empty={text.trim() === ""} onUseFormat={useFormat} onClose={closeGuide} />}
-        <textarea
-          hidden={guide}
-          ref={pageRef}
-          className="rd-notes-page"
-          aria-label="Your notes"
-          spellCheck
-          disabled={!ready}
-          placeholder={"Write your thoughts as you read…\n\nSelect text in the document and choose Note to quote it here."}
-          value={text}
-          onChange={(e) => {
-            onText(e.target.value);
-            caretRef.current = e.target.selectionStart;
-          }}
-          onSelect={(e) => (caretRef.current = e.currentTarget.selectionStart)}
-        />
-        <p className="rd-notes-foot">{words(text)} {words(text) === 1 ? "word" : "words"} · saves as you type</p>
+        <div hidden={guide} className="rd-notes-body">
+          <NotesEditor value={text} ready={ready} onChange={onText} quoteRequest={quoteRequest} />
+        </div>
+        <p className="rd-notes-foot">{words(notesPlainText(text))} {words(notesPlainText(text)) === 1 ? "word" : "words"} · saves as you type</p>
       </div>
     </section>
   );

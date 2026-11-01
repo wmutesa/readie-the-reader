@@ -1,0 +1,272 @@
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Bold, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
+import { notesToHtml } from "./notesDoc";
+
+export interface QuoteRequest {
+  quotes: { quote: string; page: number }[];
+  /** Changes for every new request, so the same passage can be quoted twice. */
+  at: number;
+}
+
+export interface NotesEditorProps {
+  /** The stored notes: HTML from this editor, or plain text from earlier versions. */
+  value: string;
+  ready: boolean;
+  onChange(html: string): void;
+  quoteRequest: QuoteRequest | null;
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Runs a formatting command on the selection (the browser's built-in rich-text commands). */
+function command(name: string, value?: string) {
+  document.execCommand(name, false, value);
+}
+
+/**
+ * The notes page: a light document editor (bold, italic, headings, bullets, numbering, boxes, dividers)
+ * on a white paper page. It saves as you type. "Note" in the reader quotes a passage where you were writing.
+ */
+export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEditorProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
+  const emitted = useRef<string | null>(null);
+  // Where the caret was, so a quoted passage lands where the reader was writing.
+  const saved = useRef<Range | null>(null);
+  const applied = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !ready || value === emitted.current) return;
+    el.innerHTML = notesToHtml(value);
+    emitted.current = value;
+  }, [value, ready]);
+
+  useEffect(() => {
+    const remember = () => {
+      const sel = window.getSelection();
+      const el = ref.current;
+      if (sel && sel.rangeCount && el && el.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+    };
+    document.addEventListener("selectionchange", remember);
+    return () => document.removeEventListener("selectionchange", remember);
+  }, []);
+
+  /**
+   * Keeps the page a flat list of blocks: bare text typed into the empty page goes into a paragraph, and a
+   * list, box or heading the browser nested inside a paragraph is lifted out beside it. The caret stays put.
+   */
+  function normalize() {
+    const el = ref.current;
+    if (!el) return;
+    const sel = window.getSelection();
+    const anchor = sel && el.contains(sel.anchorNode) ? sel.anchorNode : null;
+    const offset = sel?.anchorOffset ?? 0;
+    let changed = false;
+    const BLOCK = ["UL", "OL", "BLOCKQUOTE", "H3", "HR", "P", "DIV"];
+    // 1. Loose inline nodes at the top level → paragraphs.
+    let para: HTMLParagraphElement | null = null;
+    for (const n of Array.from(el.childNodes)) {
+      const inline = n.nodeType === Node.TEXT_NODE ? (n.textContent ?? "") !== "" : n instanceof HTMLElement && !BLOCK.includes(n.tagName);
+      if (!inline) {
+        para = null;
+        continue;
+      }
+      if (!para) {
+        para = document.createElement("p");
+        el.insertBefore(para, n);
+      }
+      para.append(n);
+      changed = true;
+    }
+    // 2. Blocks nested inside a paragraph → split the paragraph around them.
+    for (const block of Array.from(el.children)) {
+      if (!["P", "DIV"].includes(block.tagName)) continue;
+      if (!Array.from(block.children).some((c) => BLOCK.includes(c.tagName))) continue;
+      changed = true;
+      let run: HTMLParagraphElement | null = null;
+      for (const child of Array.from(block.childNodes)) {
+        if (child instanceof HTMLElement && BLOCK.includes(child.tagName)) {
+          block.before(child);
+          run = null;
+        } else if (child.nodeName === "BR" && !run) {
+          child.remove();
+        } else {
+          if (!run) {
+            run = document.createElement("p");
+            block.before(run);
+          }
+          run.append(child);
+        }
+      }
+      block.remove();
+    }
+    if (changed && anchor && el.contains(anchor) && sel) {
+      const r = document.createRange();
+      r.setStart(anchor, Math.min(offset, anchor.nodeType === Node.TEXT_NODE ? (anchor.textContent ?? "").length : anchor.childNodes.length));
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+  }
+
+  function emit() {
+    const el = ref.current;
+    if (!el) return;
+    normalize();
+    const html = el.textContent?.trim() || el.querySelector("hr, li") ? el.innerHTML : "";
+    emitted.current = html;
+    onChange(html);
+  }
+
+  // Quote passages from the page where the caret was (or at the end), then put the caret on a fresh line.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !ready || !quoteRequest || applied.current === quoteRequest.at) return;
+    applied.current = quoteRequest.at;
+    el.focus();
+    let block: Element | null = null;
+    const range = saved.current;
+    if (range && el.contains(range.startContainer)) {
+      let node: Node | null = range.startContainer;
+      while (node && node.parentNode !== el) node = node.parentNode;
+      block = node instanceof Element ? node : null;
+    }
+    let after: Element | null = block;
+    for (const q of quoteRequest.quotes) {
+      const p = document.createElement("p");
+      p.className = "nq";
+      p.textContent = `“${q.quote.replace(/\s+/g, " ").trim()}” (p. ${q.page})`;
+      if (after && after.textContent?.trim() === "" && after.tagName === "P") {
+        after.replaceWith(p);
+      } else if (after) after.after(p);
+      else el.append(p);
+      after = p;
+    }
+    const line = document.createElement("p");
+    line.append(document.createElement("br"));
+    if (after) after.after(line);
+    else el.append(line);
+    const caret = document.createRange();
+    caret.setStart(line, 0);
+    caret.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(caret);
+    line.scrollIntoView({ block: "nearest" });
+    emit();
+    // emit is stable enough here: it reads only refs and onChange
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteRequest, ready]);
+
+  /** Markdown-style shortcuts at the start of a line: "- " bullets, "1. " numbering, "> " box, "# " heading. */
+  function shortcuts() {
+    const sel = window.getSelection();
+    if (!sel || !sel.isCollapsed || !sel.anchorNode) return;
+    const node = sel.anchorNode;
+    const text = node.textContent ?? "";
+    if (node.nodeType !== Node.TEXT_NODE || sel.anchorOffset > 3) return;
+    let block: Node | null = node;
+    while (block && block.parentNode !== ref.current) block = block.parentNode;
+    if (!(block instanceof HTMLElement) || !["P", "DIV"].includes(block.tagName) || block.firstChild !== node) return;
+    const rules: [RegExp, () => void][] = [
+      [/^[-*•]\u00a0?\s$|^[-*•] $/, () => command("insertUnorderedList")],
+      [/^1[.)]\s$|^1[.)]\u00a0$/, () => command("insertOrderedList")],
+      [/^>\s$|^>\u00a0$/, () => command("formatBlock", "blockquote")],
+      [/^#\s$|^#\u00a0$/, () => command("formatBlock", "h3")],
+    ];
+    const head = text.slice(0, sel.anchorOffset);
+    for (const [pattern, run] of rules) {
+      if (!pattern.test(head)) continue;
+      // Delete the typed marker through the editor (so the caret stays in this line), then format the line.
+      const r = document.createRange();
+      r.setStart(node, 0);
+      r.setEnd(node, sel.anchorOffset);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      command("delete");
+      run();
+      return;
+    }
+  }
+
+  const tool = (label: string, icon: ReactNode, run: () => void, keys?: string) => (
+    <button
+      type="button"
+      className="rd-icon rd-notes-tool"
+      aria-label={label}
+      title={keys ? `${label} (${keys})` : label}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => {
+        ref.current?.focus();
+        run();
+        emit();
+      }}
+    >
+      {icon}
+    </button>
+  );
+
+  return (
+    <div className="rd-notes-editor">
+      <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
+        {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
+        {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
+        {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
+        <span className="rd-notes-sep" aria-hidden="true" />
+        {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
+        {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
+        {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
+        {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
+      </div>
+      <div className="rd-notes-paper">
+        <div
+          ref={ref}
+          className="rd-notes-page"
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Your notes"
+          contentEditable={ready}
+          suppressContentEditableWarning
+          spellCheck
+          data-placeholder={"Write your thoughts as you read…\nSelect text in the document and choose Note to quote it here."}
+          onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
+          onInput={() => {
+            shortcuts();
+            emit();
+          }}
+          onPaste={(e) => {
+            // Pasted text comes in plain, so notes stay clean.
+            e.preventDefault();
+            const text = e.clipboardData.getData("text/plain");
+            command("insertHTML", escapeHtml(text).replace(/\r?\n/g, "<br>"));
+            emit();
+          }}
+          onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              // Enter on an empty bullet ends the list (like a document editor), instead of adding empty bullets.
+              const node = window.getSelection()?.anchorNode;
+              const li = (node instanceof Element ? node : node?.parentElement)?.closest("li");
+              const box = (node instanceof Element ? node : node?.parentElement)?.closest("blockquote");
+              if (li && ref.current?.contains(li) && (li.textContent ?? "").trim() === "" && !li.querySelector("li")) {
+                e.preventDefault();
+                command(li.parentElement?.tagName === "OL" ? "insertOrderedList" : "insertUnorderedList");
+                emit();
+              } else if (box && ref.current?.contains(box) && !li && (box.textContent ?? "").trim() === "") {
+                // Enter on an empty line in a box leaves the box.
+                e.preventDefault();
+                command("formatBlock", "p");
+                emit();
+              }
+            } else if (e.key === "Tab") {
+              // Tab indents a list item; Shift+Tab brings it back.
+              e.preventDefault();
+              command(e.shiftKey ? "outdent" : "indent");
+              emit();
+            }
+          }}
+        />
+      </div>
+    </div>
+  );
+}
