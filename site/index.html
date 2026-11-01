@@ -6,10 +6,13 @@
   <title>Readie — read closely, keep your own notes</title>
   <meta name="description" content="A private reader for PDFs, Word files and web pages. Mark up exactly, write notes as you read, and export to PDF, Word or Google Docs. Free, no account, everything stays on your device." />
   <meta name="theme-color" content="#FBFAF7" />
-  <link rel="icon" href="favicon.ico" sizes="48x48" />
-  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
+  <link rel="icon" href="favicon-32.png?v=2" type="image/png" sizes="32x32" />
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <!-- Install Readie right from this page: the installed app opens the reader (see app.html). -->
+  <link rel="manifest" href="site.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="Readie" />
   <script>
     // Light by default; dark only when chosen with the switch (remembered on this device).
     try { if (localStorage.getItem("prime-site-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
@@ -17,16 +20,15 @@
   <style>
     /* ======================================================================
        One palette, solid colours only (no gradients). Each colour has one job:
-       yellow = reading and the brand · blue = marking up and installing · pink = notes
-       green = opening documents and privacy · orange = taking things with you · purple = looks and what's next
+       Yellow, black and white lead; light green assists (opening documents, privacy, what's next).
        Every colour comes as a tint (tiles, cards) and a deep ink (icons on that tint).
        ====================================================================== */
     :root {
       --bg: #FBFAF7; --card: #FFFFFF; --soft: #F3F1EC; --text: #141414; --muted: #55534E; --faint: #8B8880; --line: rgba(20, 20, 20, 0.10);
       --button: #141414; --on-button: #FBFAF7;
       --brand: #F5D76E;
-      --hl-yellow: #FCEFC0; --hl-blue: #D6E7F8; --hl-pink: #F8DCE4; --hl-green: #D7EEE2; --hl-orange: #FCE0C6; --hl-purple: #E6DCF7;
-      --ink-yellow: #7A5B00; --ink-blue: #1F5C99; --ink-pink: #9C2F52; --ink-green: #1E6B4A; --ink-orange: #9A4C14; --ink-purple: #5B3FA0;
+      --hl-yellow: #FCEFC0;  --hl-green: #D7EEE2;
+      --ink-yellow: #7A5B00;  --ink-green: #1E6B4A;
       --mark: #F5D76E;
       --shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 12px 32px rgba(20, 20, 20, 0.07);
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
@@ -36,8 +38,8 @@
     :root[data-theme="dark"] {
       --bg: #0E0E0D; --card: #171716; --soft: #1D1D1B; --text: #F2F0EA; --muted: #BDBAB2; --faint: #8B8880; --line: rgba(242, 240, 234, 0.13);
       --button: #F2F0EA; --on-button: #0E0E0D;
-      --hl-yellow: #3A3214; --hl-blue: #172B40; --hl-pink: #3A1C26; --hl-green: #15302A; --hl-orange: #3A2414; --hl-purple: #261D3D;
-      --ink-yellow: #F5D76E; --ink-blue: #8EC0F2; --ink-pink: #F2A7BD; --ink-green: #8FD6B3; --ink-orange: #F7B57E; --ink-purple: #BBA4F0;
+      --hl-yellow: #3A3214;  --hl-green: #15302A;
+      --ink-yellow: #F5D76E;  --ink-green: #8FD6B3;
       --mark: #6B5A1F;
       --shadow: 0 0 0 1px rgba(242, 240, 234, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
       color-scheme: dark;
@@ -58,8 +60,8 @@
     .tile { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--t, var(--hl-yellow)); color: var(--k, var(--ink-yellow)); }
     .tile .i { width: 21px; height: 21px; }
     .tile--sm { width: 34px; height: 34px; border-radius: 11px; } .tile--sm .i { width: 17px; height: 17px; }
-    .c-yellow { --t: var(--hl-yellow); --k: var(--ink-yellow); } .c-blue { --t: var(--hl-blue); --k: var(--ink-blue); } .c-pink { --t: var(--hl-pink); --k: var(--ink-pink); }
-    .c-green { --t: var(--hl-green); --k: var(--ink-green); } .c-orange { --t: var(--hl-orange); --k: var(--ink-orange); } .c-purple { --t: var(--hl-purple); --k: var(--ink-purple); }
+    .c-yellow { --t: var(--hl-yellow); --k: var(--ink-yellow); }     .c-green { --t: var(--hl-green); --k: var(--ink-green); } .c-ink { --t: #141414; --k: #FBFAF7; }
+    :root[data-theme="dark"] .c-ink { --t: #F2F0EA; --k: #141414; }
 
     /* buttons and chips */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; font: 500 15px/1 var(--sans); text-decoration: none; border: 1px solid transparent; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
@@ -210,7 +212,18 @@
     .bg-art .tw path { transform-box: fill-box; transform-origin: center; animation: twinkle 2.8s ease-in-out infinite; }
     @keyframes draw { to { stroke-dashoffset: 0; } }
     @keyframes fade { to { opacity: 1; } }
-    @media (max-width: 1180px) { .bg-art { display: none; } }
+    /* on smaller windows the drawings shrink toward the edges instead of disappearing */
+    @media (max-width: 1180px) {
+      .bg-art { width: 170px; opacity: 0.42; }
+      .bg-art--left { left: -34px; top: 40px; } .bg-art--right { right: -34px; top: 40px; }
+      .bg-art--low-left { width: 110px; left: -10px; top: 470px; } .bg-art--low-right { width: 110px; right: -10px; top: 480px; }
+    }
+    @media (max-width: 900px) {
+      .bg-art { width: 120px; opacity: 0.32; }
+      .bg-art--left { left: -40px; top: 6px; } .bg-art--right { right: -40px; top: 6px; }
+      .bg-art--low-left, .bg-art--low-right { display: none; }
+    }
+    @media (max-width: 560px) { .bg-art { display: none; } }
 
     /* formats strip */
     .formats { padding: 40px 0 0; }
@@ -270,13 +283,17 @@
     .checks li { display: flex; align-items: center; gap: 10px; }
     .checks .i { width: 16px; height: 16px; color: var(--ink-green); }
     .install-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-    .install-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--card); color: var(--muted); border: 1px solid transparent; transition: transform 0.25s ease; }
+    .install-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--soft); color: var(--muted); border: 1px solid transparent; transition: transform 0.25s ease; }
     .install-steps li:hover { transform: translateX(3px); }
     .install-steps li strong { display: block; color: var(--text); font-size: 13.5px; font-weight: 600; }
-    .install-steps li.here { border-color: var(--ink-blue); }
-    .install-steps li.here strong::after { content: "This device"; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--hl-blue); color: var(--ink-blue); }
+    .install-steps li.here { border-color: var(--text); }
+    .install-steps li.here strong::after { content: "This device"; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--hl-yellow); color: var(--ink-yellow); }
+    button.btn { font: 500 15px/1 var(--sans); border: 1px solid transparent; }
+    .install-note { min-height: 1.2em; margin-top: -4px !important; font-size: 13px !important; color: var(--faint) !important; }
+    .install-steps li.flash { animation: flash 1.2s ease 2; }
+    @keyframes flash { 50% { border-color: var(--text); background: var(--hl-yellow); } }
     .platforms { display: flex; flex-wrap: wrap; gap: 8px; }
-    .platforms span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--ink-purple) 45%, transparent); font-size: 13.5px; color: var(--ink-purple); background: var(--card); }
+    .platforms span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--ink-green) 45%, transparent); font-size: 13.5px; color: var(--ink-green); background: var(--card); }
     .platforms .i { width: 15px; height: 15px; }
 
     /* source */
@@ -284,9 +301,11 @@
     .repo { --gh-bg: #141414; --gh-fg: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between; padding: 30px 32px; border-radius: 28px; background: var(--gh-bg); color: var(--gh-fg); }
     :root[data-theme="dark"] .repo { --gh-bg: #FFFFFF; --gh-fg: #141414; }
     .repo-name { display: flex; align-items: center; gap: 14px; font: 500 18px/1.3 ui-monospace, "SF Mono", Menlo, monospace; }
-    .repo-name .tile { background: var(--gh-fg) !important; color: var(--gh-bg); }
+    .gh-mark { width: 34px; height: 34px; flex: none; }
     .repo p { margin: 6px 0 0; color: color-mix(in srgb, var(--gh-fg) 70%, var(--gh-bg)); font-size: 15px; font-family: var(--sans); }
-    #repo-link[aria-disabled="true"] { background: transparent; color: var(--gh-fg); border: 1px dashed color-mix(in srgb, var(--gh-fg) 50%, transparent); }
+    /* the button is the card's opposite: white with black text on the black card, black with white text on the white card */
+    #repo-link { background: var(--gh-fg); color: var(--gh-bg); border: 1px solid var(--gh-fg); }
+    #repo-link:hover { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); }
 
     /* faq */
     details { border-bottom: 1px solid var(--line); }
@@ -295,12 +314,14 @@
     summary::-webkit-details-marker { display: none; }
     summary:hover { padding-left: 6px; }
     summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355534E' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center / 13px no-repeat; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease; }
-    details[open] summary::after { transform: rotate(45deg); background-color: var(--hl-pink); }
+    details[open] summary::after { transform: rotate(45deg); background-color: var(--hl-green); }
     details p { margin: 0 0 22px; color: var(--muted); max-width: 44em; }
     details[open] p { animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
-    .doodle-card { position: sticky; top: 96px; margin: 0; padding: 26px; border-radius: 28px; background: var(--hl-pink); color: var(--text); }
-    .doodle-card figcaption { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: color-mix(in srgb, var(--text) 75%, var(--hl-pink)); }
-    .doodle-card figcaption .i { margin-top: 2px; color: var(--ink-pink); }
+    .doodle-card { --dc-bg: #141414; --dc-fg: #FBFAF7; position: sticky; top: 96px; margin: 0; padding: 26px; border-radius: 28px; background: var(--dc-bg); color: var(--dc-fg); }
+    :root[data-theme="dark"] .doodle-card { --dc-bg: #FBFAF7; --dc-fg: #141414; }
+    .doodle-card figcaption { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: color-mix(in srgb, var(--dc-fg) 75%, var(--dc-bg)); }
+    .doodle-card figcaption .i { margin-top: 2px; color: #8FD6B3; }
+    :root[data-theme="dark"] .doodle-card figcaption .i { color: var(--ink-green); }
 
     /* closing call to action */
     .cta { margin: 0 16px; padding: 96px 0; border-radius: 40px; background: var(--hl-yellow); text-align: center; }
@@ -310,7 +331,8 @@
     /* footer */
     .foot { padding: 72px 0 40px; font-size: 14px; }
     .foot-grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
-    .foot-about p { margin: 14px 0 12px; color: var(--muted); }
+    .foot-about p { margin: 0 0 12px; color: var(--muted); }
+    .foot-about p:first-child { font: 400 22px/1.25 var(--serif); color: var(--text); max-width: 14em; }
     .foot h2 { margin: 0 0 14px; font: 500 14px/1 var(--sans); letter-spacing: 0; }
     .foot nav, .foot-col { display: flex; flex-direction: column; gap: 10px; }
     .foot nav a, .foot-col span { color: var(--faint); text-decoration: none; width: fit-content; transition: color 0.15s ease; }
@@ -416,13 +438,13 @@
           <div id="mega-features" class="mega" hidden>
             <div class="mega-grid">
               <a class="mega-item" href="#features"><span class="tile c-yellow"><svg class="i"><use href="#i-type"/></svg></span><span><strong>Selection that lands on the letters</strong><small>Exact highlights and quotes</small></span></a>
-              <a class="mega-item" href="#features"><span class="tile c-blue"><svg class="i"><use href="#i-highlighter"/></svg></span><span><strong>Marks that sit under the ink</strong><small>Highlight, underline, strike, pen</small></span></a>
-              <a class="mega-item" href="#features"><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span><span><strong>Notes like a page of thoughts</strong><small>A light editor beside the page</small></span></a>
-              <a class="mega-item" href="#features"><span class="tile c-green"><svg class="i"><use href="#i-files"/></svg></span><span><strong>Open almost anything</strong><small>PDF, Word, web pages, text</small></span></a>
-              <a class="mega-item" href="#features"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span><span><strong>Take it with you</strong><small>PDF, Word and Google Docs</small></span></a>
-              <a class="mega-item" href="#features"><span class="tile c-purple"><svg class="i"><use href="#i-contrast"/></svg></span><span><strong>Light, dark — truly black</strong><small>Downloads follow your mode</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-ink"><svg class="i"><use href="#i-highlighter"/></svg></span><span><strong>Marks that sit under the ink</strong><small>Highlight, underline, strike, pen</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-green"><svg class="i"><use href="#i-notebook"/></svg></span><span><strong>Notes like a page of thoughts</strong><small>A light editor beside the page</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-yellow"><svg class="i"><use href="#i-files"/></svg></span><span><strong>Open almost anything</strong><small>PDF, Word, web pages, text</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-green"><svg class="i"><use href="#i-download"/></svg></span><span><strong>Take it with you</strong><small>PDF, Word and Google Docs</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-ink"><svg class="i"><use href="#i-contrast"/></svg></span><span><strong>Light, dark — truly black</strong><small>Downloads follow your mode</small></span></a>
             </div>
-            <a class="mega-cta" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>
+            <a class="mega-cta" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">
               <strong>Your next reading, beautifully marked.</strong>
               <small>Start reading — free<svg class="i"><use href="#i-arrow"/></svg></small>
             </a>
@@ -435,17 +457,17 @@
       <div class="nav-end">
         <button class="round theme-switch" type="button" aria-label="Switch to dark mode" title="Light / dark"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
         <a class="btn btn--line btn--sm wide-only" href="#download">Download</a>
-        <a class="btn btn--solid btn--sm wide-only" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading</a>
+        <a class="btn btn--solid btn--sm wide-only" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading</a>
         <button class="round menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
           <svg class="i" viewBox="0 0 24 24"><path class="l1" d="M4 8h16"/><path class="l2" d="M4 16h16"/></svg>
         </button>
         <nav id="site-menu" class="menu pop" aria-label="Sections" hidden>
           <a href="#features"><span class="tile c-yellow"><svg class="i"><use href="#i-highlighter"/></svg></span>Product</a>
-          <a href="#how"><span class="tile c-blue"><svg class="i"><use href="#i-wand"/></svg></span>How it works</a>
+          <a href="#how"><span class="tile c-ink"><svg class="i"><use href="#i-wand"/></svg></span>How it works</a>
           <a href="#privacy"><span class="tile c-green"><svg class="i"><use href="#i-shield"/></svg></span>Privacy</a>
-          <a href="#download"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span>Download</a>
-          <a href="#faq"><span class="tile c-pink"><svg class="i"><use href="#i-message"/></svg></span>FAQ</a>
-          <a class="btn btn--solid btn--sm" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading</a>
+          <a href="#download"><span class="tile c-yellow"><svg class="i"><use href="#i-download"/></svg></span>Download</a>
+          <a href="#faq"><span class="tile c-green"><svg class="i"><use href="#i-message"/></svg></span>FAQ</a>
+          <a class="btn btn--solid btn--sm" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading</a>
         </nav>
       </div>
     </div>
@@ -459,8 +481,8 @@
       <h1>Read closely. Keep <em class="mk">your own</em> notes.</h1>
       <p class="lede">Readie opens your PDFs, Word files and web pages in their real layout. Mark up exactly what you mean, write your thoughts beside them as you read, and take everything with you as PDF, Word or Google Docs.</p>
       <div class="actions">
-        <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn--line" href="#download"><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
+        <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--line" href="#install-title" data-install><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
       </div>
       <ul class="facts-row">
         <li><svg class="i"><use href="#i-check"/></svg>Works in your browser</li>
@@ -471,8 +493,8 @@
       <!-- A drawn reading scene: a page being marked up and a notes card beside it (an illustration, not a screenshot). -->
       <div class="scene" role="img" aria-label="Illustration: a document page with passages highlighted in yellow, blue and pink, a small selection bar with colors, Note and Define, and a notes card with a quoted passage and a bullet list.">
         <span class="chip float-chip a" aria-hidden="true"><span class="tile c-green"><svg class="i"><use href="#i-file-text"/></svg></span>paper.pdf</span>
-        <span class="chip float-chip b" aria-hidden="true"><span class="tile c-blue"><svg class="i"><use href="#i-link"/></svg></span>Any web link</span>
-        <span class="chip float-chip c" aria-hidden="true"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span>Notes.docx</span>
+        <span class="chip float-chip b" aria-hidden="true"><span class="tile c-ink"><svg class="i"><use href="#i-link"/></svg></span>Any web link</span>
+        <span class="chip float-chip c" aria-hidden="true"><span class="tile c-yellow"><svg class="i"><use href="#i-download"/></svg></span>Notes.docx</span>
         <div class="paper" aria-hidden="true">
           <div class="kicker">Journal of physics · Mechanics</div>
           <div class="title">Energy loss in a damped pendulum</div>
@@ -482,20 +504,20 @@
           <div class="ln" style="width: 92%"></div>
           <div class="ln ul" style="width: 64%; --d: 1.7s"></div>
           <div class="ln" style="width: 90%"></div>
-          <div class="ln hl" style="width: 80%; --h: var(--hl-blue); --d: 2.1s"></div>
+          <div class="ln hl" style="width: 80%; --h: var(--hl-green); --d: 2.1s"></div>
           <div class="ln" style="width: 94%"></div>
           <div class="ln" style="width: 58%"></div>
-          <div class="ln hl" style="width: 86%; --h: var(--hl-pink); --d: 2.5s"></div>
+          <div class="ln hl" style="width: 86%; --h: var(--hl-yellow); --d: 2.5s"></div>
           <div class="ln" style="width: 91%"></div>
           <div class="ln" style="width: 76%"></div>
           <div class="selbar">
-            <span class="sw" style="background: #F5D76E"></span><span class="sw" style="background: #9CC7F0"></span><span class="sw" style="background: #F2A7BD"></span><span class="sw" style="background: #8FD6B3"></span>
+            <span class="sw" style="background: #F5D76E"></span><span class="sw" style="background: #8FD6B3"></span><span class="sw" style="background: #FFFFFF"></span>
             <span class="sep"></span>
             <span class="t"><svg class="i"><use href="#i-notebook"/></svg>Note</span><span class="t"><svg class="i"><use href="#i-book"/></svg>Define</span>
           </div>
         </div>
         <div class="notes-card" aria-hidden="true">
-          <header><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span>Notes<small>Saved</small></header>
+          <header><span class="tile c-green"><svg class="i"><use href="#i-notebook"/></svg></span>Notes<small>Saved</small></header>
           <p>Main claim: the bob's shape matters more than the pivot.</p>
           <p class="q">“the amplitude decays exponentially” (p. 1)</p>
           <ul><li>Check the log plot</li><li>Ask about drag in class<span class="caret"></span></li></ul>
@@ -526,7 +548,7 @@
         <path class="d" d="M18 84 h70 M18 100 h48" stroke="currentColor" stroke-width="1.4" style="--o: 1.8s" />
         <path class="s" d="M18 106 h48" stroke="#8FD6B3" stroke-width="3" style="--o: 2.3s" />
         <path class="d" d="M118 24 h26 v58 l-13 -10 l-13 10 z" stroke="currentColor" stroke-width="1.6" style="--o: 2s" />
-        <path class="s" d="M124 36 h14" stroke="#F2A7BD" stroke-width="6" style="--o: 2.5s" />
+        <path class="s" d="M124 36 h14" stroke="#8FD6B3" stroke-width="6" style="--o: 2.5s" />
         <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M98 18v8M94 22h8" style="animation-delay: -0.8s" /></g>
       </svg>
       <svg class="bg-art bg-art--right" viewBox="0 0 260 220" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -535,9 +557,9 @@
           <path class="d" d="M126 74 c26 -16 56 -16 86 -4 v100 c-30 -12 -60 -12 -86 4 z" style="--o: .15s" />
           <path class="d" d="M58 96 c18 -5 36 -5 52 1 M58 116 c18 -5 36 -5 52 1 M144 97 c16 -6 34 -6 52 -1 M144 117 c16 -6 34 -6 52 -1 M144 137 c16 -6 30 -6 40 -2" stroke-width="1.3" style="--o: .5s" />
         </g>
-        <path class="s" d="M146 117 c16 -6 34 -6 50 -1" stroke="#9CC7F0" stroke-width="10" style="--o: 1s" />
+        <path class="s" d="M146 117 c16 -6 34 -6 50 -1" stroke="#8FD6B3" stroke-width="10" style="--o: 1s" />
         <path class="d" d="M196 22 l30 30 l-62 62 l-34 6 l6 -34 z M184 34 l30 30" stroke="currentColor" stroke-width="1.6" style="--o: 1.1s" />
-        <path class="d" d="M22 190 c14 -10 24 8 38 -2 s24 8 38 -2" stroke="#F2A7BD" stroke-width="3" style="--o: 1.5s" />
+        <path class="d" d="M22 190 c14 -10 24 8 38 -2 s24 8 38 -2" stroke="#8FD6B3" stroke-width="3" style="--o: 1.5s" />
         <text class="pop" x="18" y="58" font-family="Georgia, serif" font-size="26" fill="currentColor" stroke="none" style="--o: 1.6s">¶</text>
         <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M240 160v12M234 166h12" /><path d="M12 128v8M8 132h8" style="animation-delay: -1.2s" /></g>
       </svg>
@@ -555,15 +577,15 @@
       </ul>
     </div>
 
-    <section id="how" class="c-blue">
+    <section id="how" class="c-green">
       <div class="wrap">
         <p class="eyebrow"><svg class="i"><use href="#i-wand"/></svg>How it works</p>
         <h2>Open, mark up, <span class="mk">keep it</span>.</h2>
         <p class="lede">Three steps, no setup. Everything happens in your browser.</p>
         <ol class="steps3">
           <li class="step"><span class="tile c-green"><svg class="i"><use href="#i-files"/></svg></span><h3>Open a document</h3><p>Drop in a PDF or Word file, or paste any link. It opens in its real layout, sharp at any zoom.</p><div class="demo"><span class="kbd">PDF</span><span class="kbd">.docx</span><span class="kbd">https://…</span></div></li>
-          <li class="step"><span class="tile c-blue"><svg class="i"><use href="#i-highlighter"/></svg></span><h3>Mark what matters</h3><p>Select text and highlight, underline or strike it — or draw freely with the pen and marker.</p><div class="demo"><span class="kbd"><span class="dot" style="background: #F5D76E"></span>Highlight</span><span class="kbd"><span class="dot" style="background: #9CC7F0"></span>Underline</span><span class="kbd"><span class="dot" style="background: #F2A7BD"></span>Pen</span></div></li>
-          <li class="step"><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span><h3>Write and take it with you</h3><p>Quote passages into your notes with their page numbers, then download as PDF, Word or for Google Docs.</p><div class="demo"><span class="kbd">PDF</span><span class="kbd">Word</span><span class="kbd">Google Docs</span></div></li>
+          <li class="step"><span class="tile c-ink"><svg class="i"><use href="#i-highlighter"/></svg></span><h3>Mark what matters</h3><p>Select text and highlight, underline or strike it — or draw freely with the pen and marker.</p><div class="demo"><span class="kbd"><span class="dot" style="background: #F5D76E"></span>Highlight</span><span class="kbd"><span class="dot" style="background: #141414"></span>Underline</span><span class="kbd"><span class="dot" style="background: #8FD6B3"></span>Pen</span></div></li>
+          <li class="step"><span class="tile c-yellow"><svg class="i"><use href="#i-notebook"/></svg></span><h3>Write and take it with you</h3><p>Quote passages into your notes with their page numbers, then download as PDF, Word or for Google Docs.</p><div class="demo"><span class="kbd">PDF</span><span class="kbd">Word</span><span class="kbd">Google Docs</span></div></li>
         </ol>
       </div>
     </section>
@@ -575,11 +597,11 @@
         <p class="lede">A calm reader that keeps the original document sharp and puts the tools you use most in the middle.</p>
         <div class="grid6">
           <article class="feature"><span class="tile c-yellow"><svg class="i"><use href="#i-type"/></svg></span><h3>Selection that lands on the letters</h3><p>Drag across words, lines or pages and the selection matches what you see, so every highlight and quote is exact.</p></article>
-          <article class="feature"><span class="tile c-blue"><svg class="i"><use href="#i-highlighter"/></svg></span><h3>Marks that sit under the ink</h3><p>Nine colors in light and strong tones plus white and black, for highlights, underlines, strike-through, pen and marker. Text stays crisp on top.</p></article>
-          <article class="feature"><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span><h3>Notes like a page of thoughts</h3><p>One page per document with headings, bullets and boxes. Press Note on any passage to quote it with its page number, then keep writing.</p></article>
-          <article class="feature"><span class="tile c-green"><svg class="i"><use href="#i-files"/></svg></span><h3>Open almost anything</h3><p>PDFs, Word documents, web pages, text and Markdown — or paste any link. Headings, tables, lists and pictures are kept, ready to mark up.</p></article>
-          <article class="feature"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span><h3>Take it with you</h3><p>Download your notes as PDF, Word or for Google Docs, or the document itself with your marks drawn in.</p></article>
-          <article class="feature"><span class="tile c-purple"><svg class="i"><use href="#i-contrast"/></svg></span><h3>Light, dark — truly black</h3><p>Pure white or pure black. In dark mode the document turns black with white text — and your downloads follow, with white ink.</p></article>
+          <article class="feature"><span class="tile c-ink"><svg class="i"><use href="#i-highlighter"/></svg></span><h3>Marks that sit under the ink</h3><p>Nine colors in light and strong tones plus white and black, for highlights, underlines, strike-through, pen and marker. Text stays crisp on top.</p></article>
+          <article class="feature"><span class="tile c-green"><svg class="i"><use href="#i-notebook"/></svg></span><h3>Notes like a page of thoughts</h3><p>One page per document with headings, bullets and boxes. Press Note on any passage to quote it with its page number, then keep writing.</p></article>
+          <article class="feature"><span class="tile c-yellow"><svg class="i"><use href="#i-files"/></svg></span><h3>Open almost anything</h3><p>PDFs, Word documents, web pages, text and Markdown — or paste any link. Headings, tables, lists and pictures are kept, ready to mark up.</p></article>
+          <article class="feature"><span class="tile c-green"><svg class="i"><use href="#i-download"/></svg></span><h3>Take it with you</h3><p>Download your notes as PDF, Word or for Google Docs, or the document itself with your marks drawn in.</p></article>
+          <article class="feature"><span class="tile c-ink"><svg class="i"><use href="#i-contrast"/></svg></span><h3>Light, dark — truly black</h3><p>Pure white or pure black. In dark mode the document turns black with white text — and your downloads follow, with white ink.</p></article>
         </div>
       </div>
     </section>
@@ -592,9 +614,9 @@
           <p class="copy">Files, highlights and notes are saved in your own browser. There is no account to make, no cloud copy, and no tracking. When you open a web link, Readie's own small server fetches it for you — your reading stays yours.</p>
           <ul class="facts">
             <li class="c-yellow"><span class="tile"><svg class="i"><use href="#i-user-x"/></svg></span>No account</li>
-            <li class="c-blue"><span class="tile"><svg class="i"><use href="#i-eye-off"/></svg></span>No ads or trackers</li>
+            <li class="c-ink"><span class="tile"><svg class="i"><use href="#i-eye-off"/></svg></span>No ads or trackers</li>
             <li class="c-green"><span class="tile"><svg class="i"><use href="#i-hard-drive"/></svg></span>Stored on your device</li>
-            <li class="c-pink"><span class="tile"><svg class="i"><use href="#i-book"/></svg></span>Dictionary built in</li>
+            <li class="c-green"><span class="tile"><svg class="i"><use href="#i-book"/></svg></span>Dictionary built in</li>
           </ul>
         </div>
         <svg class="doodle doodle--device" viewBox="0 0 420 320" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -602,8 +624,8 @@
           <rect class="draw" x="60" y="40" width="250" height="170" rx="16" />
           <path class="draw" d="M30 228h310l-18 26H48z" />
           <path class="hlstroke" d="M98 92h150" stroke="#F5D76E" stroke-width="14" />
-          <path class="hlstroke" d="M98 128h110" stroke="#9CC7F0" stroke-width="14" style="--d: .25s" />
-          <path class="hlstroke" d="M98 164h130" stroke="#F2A7BD" stroke-width="14" style="--d: .5s" />
+          <path class="hlstroke" d="M98 128h110" stroke="#8FD6B3" stroke-width="14" style="--d: .25s" />
+          <path class="hlstroke" d="M98 164h130" stroke="#8FD6B3" stroke-width="14" style="--d: .5s" />
           <path class="draw" d="M98 92h170M98 110h120M98 128h160M98 146h90M98 164h150" stroke-width="2.4" opacity=".75" />
           <g class="pop" style="--d: .9s">
             <rect x="300" y="130" width="84" height="70" rx="14" fill="#8FD6B3" stroke="currentColor" />
@@ -617,7 +639,7 @@
       </div>
     </section>
 
-    <section id="download" class="c-orange">
+    <section id="download" class="c-yellow">
       <div class="wrap">
         <p class="eyebrow"><svg class="i"><use href="#i-download"/></svg>Download</p>
         <h2>Get <span class="mk">Readie</span></h2>
@@ -634,25 +656,26 @@
               <li><svg class="i"><use href="#i-check"/></svg>Notes and marks saved on this device</li>
               <li><svg class="i"><use href="#i-check"/></svg>Safari, Chrome, Edge and Firefox</li>
             </ul>
-            <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
           </article>
 
-          <article class="card card--tint c-blue" aria-labelledby="install-title">
-            <span class="tile" style="background: var(--card)"><svg class="i"><use href="#i-monitor-down"/></svg></span>
+          <article class="card c-yellow" aria-labelledby="install-title">
+            <span class="tile"><svg class="i"><use href="#i-monitor-down"/></svg></span>
             <span class="tag tag--live c-green" style="background: var(--card)">Available now · free</span>
             <h3 id="install-title">Install as an app</h3>
-            <p>Its own icon and window on your computer or iPad. Open the reader, then:</p>
+            <p>Its own icon and window on your computer or iPad, right from this page.</p>
             <ul class="install-steps" id="steps">
-              <li data-platform="mac-safari"><span class="tile tile--sm c-blue"><svg class="i"><use href="#i-laptop"/></svg></span><span><strong>Mac · Safari</strong>File → Add to Dock.</span></li>
-              <li data-platform="chromium"><span class="tile tile--sm c-blue"><svg class="i"><use href="#i-compass"/></svg></span><span><strong>Chrome or Edge</strong>Click the install icon in the address bar.</span></li>
-              <li data-platform="ios"><span class="tile tile--sm c-blue"><svg class="i"><use href="#i-tablet"/></svg></span><span><strong>iPad or iPhone · Safari</strong>Share, then Add to Home Screen.</span></li>
+              <li data-platform="mac-safari"><span class="tile tile--sm c-yellow"><svg class="i"><use href="#i-laptop"/></svg></span><span><strong>Mac · Safari</strong>On this page: File → Add to Dock.</span></li>
+              <li data-platform="chromium"><span class="tile tile--sm c-yellow"><svg class="i"><use href="#i-compass"/></svg></span><span><strong>Chrome or Edge</strong>Press Install Readie below.</span></li>
+              <li data-platform="ios"><span class="tile tile--sm c-yellow"><svg class="i"><use href="#i-tablet"/></svg></span><span><strong>iPad or iPhone · Safari</strong>On this page: Share, then Add to Home Screen.</span></li>
             </ul>
-            <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Open the reader to install</a>
+            <button class="btn btn--solid" type="button" id="install-button" data-install><svg class="i"><use href="#i-download"/></svg>Install Readie</button>
+            <p class="install-note" id="install-note" aria-live="polite"></p>
           </article>
 
-          <article class="card card--tint c-purple">
+          <article class="card card--tint c-green">
             <span class="tile" style="background: var(--card)"><svg class="i"><use href="#i-sparkles"/></svg></span>
-            <span class="tag tag--live c-purple" style="background: var(--card)">Coming later</span>
+            <span class="tag tag--live c-green" style="background: var(--card)">Coming later</span>
             <h3>Desktop and iPad apps</h3>
             <p>Native downloads for each platform, with Apple Pencil support on iPad.</p>
             <div class="platforms">
@@ -670,7 +693,7 @@
       <div class="wrap">
         <div class="repo">
           <div>
-            <div class="repo-name"><span class="tile"><svg class="i"><use href="#i-github"/></svg></span><span>wmutesa / prime-reader</span></div>
+            <div class="repo-name"><svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>wmutesa / prime-reader</span></div>
             <p id="repo-status">Built on open-source libraries — PDF.js, pdf-lib, docx, mammoth and WordNet. The code goes public on GitHub soon.</p>
           </div>
           <a id="repo-link" class="btn" aria-disabled="true" tabindex="-1">View on GitHub · soon</a>
@@ -678,7 +701,7 @@
       </div>
     </section>
 
-    <section id="faq" class="c-pink">
+    <section id="faq" class="c-green">
       <div class="wrap">
         <p class="eyebrow"><svg class="i"><use href="#i-message"/></svg>FAQ</p>
         <h2>Questions</h2>
@@ -701,9 +724,9 @@
             <path class="draw" d="M66 116h90M66 140h70M66 164h84M66 188h60" stroke-width="2.4" opacity=".75" />
             <path class="draw" d="M62 112v34" stroke="#F5D76E" stroke-width="4" />
             <text x="236" y="190" font-family="Georgia, serif" font-size="84" fill="currentColor" stroke="none" class="pop" style="--d: .6s">?</text>
-            <path class="hlstroke" d="M212 226h76" stroke="#F2A7BD" stroke-width="13" style="--d: .4s" />
+            <path class="hlstroke" d="M212 226h76" stroke="#8FD6B3" stroke-width="13" style="--d: .4s" />
             <g class="pencil">
-              <path d="M268 300l56-56 18 18-56 56-24 6z" fill="#FFFFFF" />
+              <path d="M268 300l56-56 18 18-56 56-24 6z" fill="var(--dc-bg)" />
               <path d="M312 256l18 18" /><path d="M268 300l18 18" />
             </g>
           </svg>
@@ -718,8 +741,8 @@
         <h2>Start reading <span class="mk">in seconds</span>.</h2>
         <p>Free, private, and nothing to install. Drop in your next paper and keep your own notes.</p>
         <div class="actions">
-          <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn--line" href="#download"><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
+          <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--line" href="#install-title" data-install><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
         </div>
       </div>
     </div>
@@ -729,16 +752,15 @@
     <div class="wrap">
       <div class="foot-grid">
         <div class="foot-about">
-          <a class="brand" href="#top" aria-label="Readie, top of page"><img src="icon.svg" alt="" width="28" height="28" /><span class="wordmark" aria-hidden="true"></span></a>
           <p>Read closely. Keep your own notes.</p>
           <p class="status"><span class="pulse" aria-hidden="true"></span>Your files stay on your device</p>
         </div>
-        <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#how">How it works</a><a href="#install-title">Install as an app</a><a href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading</a></nav>
+        <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#how">How it works</a><a href="#install-title">Install as an app</a><a href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading</a></nav>
         <nav aria-label="Resources"><h2>Resources</h2><a href="#faq">FAQ</a><a href="#source">Source code</a><a href="#privacy">Privacy</a></nav>
         <div class="foot-col"><h2>Opens</h2><span>PDF</span><span>Word (.docx)</span><span>Web pages and links</span><span>Markdown and text</span></div>
       </div>
       <div class="foot-bottom">
-        <span>© <span id="year">2026</span> Readie</span>
+        <span>© <span id="year">2026</span></span>
         <div class="theme-seg" role="group" aria-label="Theme">
           <button type="button" data-theme-choice="light" aria-label="Light mode"><svg class="i"><use href="#i-sun"/></svg></button>
           <button type="button" data-theme-choice="dark" aria-label="Dark mode"><svg class="i"><use href="#i-moon"/></svg></button>
@@ -749,9 +771,10 @@
 
   <script>
     document.getElementById("year").textContent = String(new Date().getFullYear());
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Every link to the reader points at the address on <body data-reader>.
-    for (const link of document.querySelectorAll("a[data-reader]")) link.href = document.body.dataset.reader;
+    for (const link of document.querySelectorAll("a[data-reader]")) { link.href = document.body.dataset.reader; link.target = "_blank"; link.rel = "noopener"; }
 
     // Install: the steps for this device come first.
     const ua = navigator.userAgent;
@@ -762,6 +785,33 @@
     const mine = platform && steps.querySelector(`[data-platform="${platform}"]`);
     if (mine) { mine.classList.add("here"); steps.prepend(mine); }
 
+    // Install Readie from this page. Chrome and Edge offer an install prompt; Safari (Mac, iPad, iPhone)
+    // has no prompt, so the button points to the one step that does it there.
+    let installPrompt = null;
+    const installButton = document.getElementById("install-button");
+    const installNote = document.getElementById("install-note");
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; installNote.textContent = "Ready to install on this device."; });
+    addEventListener("appinstalled", () => { installPrompt = null; installButton.lastChild.textContent = "Installed"; installNote.textContent = "Readie is installed. Open it from your Dock, Start menu or Home Screen."; });
+    if (standalone) { installButton.lastChild.textContent = "Installed"; }
+    document.querySelectorAll("[data-install]").forEach((el) => el.addEventListener("click", async (e) => {
+      if (installPrompt) {
+        e.preventDefault();
+        installPrompt.prompt();
+        const { outcome } = await installPrompt.userChoice;
+        installPrompt = null;
+        installNote.textContent = outcome === "accepted" ? "Installing Readie…" : "No problem — you can install it any time.";
+        return;
+      }
+      if (el.tagName === "BUTTON" || el.getAttribute("href") === "#install-title") {
+        e.preventDefault();
+        document.getElementById("install-title").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+        const step = document.querySelector("#steps li");
+        step?.classList.remove("flash"); void step?.offsetWidth; step?.classList.add("flash");
+        installNote.textContent = platform === "mac-safari" ? "In Safari: File → Add to Dock." : platform === "ios" ? "Tap Share, then Add to Home Screen." : "Use your browser's Install option (in the address bar or menu).";
+      }
+    }));
+
     // Source link: switched on by data-public="true" on the #source section.
     const source = document.getElementById("source");
     if (source.dataset.public === "true") {
@@ -770,11 +820,11 @@
       link.removeAttribute("aria-disabled");
       link.removeAttribute("tabindex");
       link.textContent = "View on GitHub";
-      link.className = "btn btn--solid";
+      link.target = "_blank";
+      link.rel = "noopener";
       document.getElementById("repo-status").textContent = "Read the code, report a problem or suggest an idea.";
     }
 
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.documentElement.classList.add("js");
 
     // Phone menu: opens below the button; closes on a choice, a click outside or Escape.

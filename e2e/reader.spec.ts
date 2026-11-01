@@ -895,8 +895,13 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.getByText("File → Add to Dock")).toBeVisible();
   await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
-  // Independent of the reader: it has no app manifest and no link back into the reader's files.
-  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+  // Readie installs right from the site: its own manifest opens the reader (app.html), and links to the
+  // reader open in a new tab.
+  const manifest = await (await page.request.get("http://localhost:5179/site.webmanifest")).json();
+  expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/app.html" });
+  expect(await (await page.request.get("http://localhost:5179/app.html")).text()).toContain("prime-reader.engineering-willy-mutesa.workers.dev");
+  await expect(page.getByRole("button", { name: "Install Readie" })).toBeVisible();
+  await expect(page.locator("a[data-reader]:not([target=_blank])")).toHaveCount(0);
 });
 
 test("the website's top bar has links, a Features menu and actions; the footer has link columns and a theme switch", async ({ page }) => {

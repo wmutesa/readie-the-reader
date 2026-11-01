@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Website: yellow, black and white lead, with light green as the only other color (no pink, blue,
+  orange or purple); GitHub's own mark on a black-and-white card with an inverted button; a light green
+  "coming later" card; a black "still curious" card; no logo or name in the footer; every link to the
+  reader opens in a new tab.
+- Install Readie right from the website: an Install button (Chrome, Edge) and on-page steps for Safari
+  on Mac, iPad and iPhone; the installed app opens the reader.
+- A bolder "r." favicon that reads at 16 px (site and reader), with new addresses so browsers refresh it.
+- Background drawings now also show, smaller, on narrower windows.
 - Website: the GitHub card is black and white only (white in dark mode); the hero's background drawings
   are balanced, with the left drawing a little lower and two small ones beside the buttons (a pen with
   a highlight; quotation marks and a bookmark).

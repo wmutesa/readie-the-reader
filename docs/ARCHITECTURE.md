@@ -54,7 +54,7 @@ Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 | `packages/design` | Shared tokens and small components (Overlay, Segmented…). |
 | `packages/core` | Shared types and app context. |
 | `worker/` | Cloudflare Worker: `/api/fetch` link fetcher (also used by the Vite dev server). |
-| `site/` | Public website (static), deployed as its own Worker (`wrangler.site.jsonc`). |
+| `site/` | Public website (static), deployed as its own Worker (`wrangler.site.jsonc`). It has its own web-app manifest (`site.webmanifest`) so Readie can be installed from the site; the installed app starts at `site/app.html`, which forwards to the reader. |
 | `e2e/`, `tests/fixtures` | Playwright browser tests and their documents. |
 | `docs/` | These documents (Markdown) and their PDFs (`docs/pdf`, built by `npm run docs:pdf`). |
 
