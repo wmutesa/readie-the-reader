@@ -21,6 +21,7 @@ export {
   type HighlightRecord,
   type MarkupStyle,
   type NoteKind,
+  type NotebookRecord,
   type NoteRecord,
   type PrimeSchema,
   type ReaderFileRecord,

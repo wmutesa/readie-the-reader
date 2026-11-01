@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EXPORTS, MoreMenu, type ExportFormat, type FileActions, type Theme } from "./MoreMenu";
+import { usePopover } from "./popover";
+
+export { usePopover };
+export type { ExportFormat };
 import {
   Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2, NotebookPen,
   PanelLeft, PenLine, RectangleVertical, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
@@ -20,29 +25,6 @@ const TOOL_BUTTONS: { tool: Tool; label: string; icon: ReactNode; key: string }[
 ];
 
 export const TOOL_KEYS: Record<string, Tool> = Object.fromEntries(TOOL_BUTTONS.map((b) => [b.key.toLowerCase(), b.tool]));
-
-/** A small popover that closes on Escape or a click outside it. */
-export function usePopover() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    // Esc closes the popover and is used up here, so it does not also switch the tool back to Select.
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setOpen(false);
-    };
-    document.addEventListener("mousedown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("mousedown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-  return { open, setOpen, ref };
-}
 
 function ColorPicker({ color, tone, onColor }: { color: HighlightColor; tone: ColorTone; onColor(color: HighlightColor, tone: ColorTone): void }) {
   const { open, setOpen, ref } = usePopover();
@@ -185,16 +167,6 @@ function ZoomMenu({ scale, fit, view, onZoom, onFit, onView }: { scale: number; 
   );
 }
 
-export type ExportFormat = "annotated" | "original" | "markdown" | "text" | "html";
-
-const EXPORTS: { format: ExportFormat; label: string; hint: string }[] = [
-  { format: "annotated", label: "PDF with my annotations", hint: "Highlights, lines, pen and marker drawn in; notes and summaries at the end" },
-  { format: "original", label: "PDF without annotations", hint: "The document as it was imported" },
-  { format: "markdown", label: "Notes as Markdown (.md)", hint: "Notes, marks and summaries" },
-  { format: "text", label: "Notes as plain text (.txt)", hint: "For any text editor" },
-  { format: "html", label: "Notes for Word or Pages (.html)", hint: "Opens in Word, Pages, Google Docs or a browser" },
-];
-
 function DownloadMenu({ onExport, busy }: { onExport(format: ExportFormat): void; busy: boolean }) {
   const { open, setOpen, ref } = usePopover();
   return (
@@ -226,8 +198,45 @@ function DownloadMenu({ onExport, busy }: { onExport(format: ExportFormat): void
   );
 }
 
+/** On narrow screens the tool buttons fold into this one: the current tool, and a list of all of them. */
+function ToolPicker({ tool, onTool }: { tool: Tool; onTool(tool: Tool): void }) {
+  const { open, setOpen, ref } = usePopover();
+  const current = TOOL_BUTTONS.find((b) => b.tool === tool) ?? TOOL_BUTTONS[0]!;
+  return (
+    <div className="rd-popover-anchor rd-tool-picker" ref={ref}>
+      <button type="button" className="rd-color-button" aria-label={`Tool: ${current.label}`} title="Markup tools" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span aria-hidden="true">{current.icon}</span>
+        <ChevronDown size={12} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="rd-menu" role="menu" aria-label="Markup tools">
+          {TOOL_BUTTONS.map((b) => (
+            <button
+              key={b.tool}
+              type="button"
+              role="menuitemradio"
+              aria-checked={b.tool === tool}
+              onClick={() => {
+                onTool(b.tool);
+                setOpen(false);
+              }}
+            >
+              <span className="rd-menu-check" aria-hidden="true">{b.icon}</span>
+              {b.label}
+              <span className="rd-menu-key">{b.key}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface ToolbarProps {
   library: ReactNode;
+  file: FileActions;
+  theme: Theme;
+  onTheme(theme: Theme): void;
   hasPages: boolean;
   thumbsOpen: boolean;
   onThumbs(): void;
@@ -254,7 +263,7 @@ export interface ToolbarProps {
   onZoomOut(): void;
   onFit(): void;
   notesOpen: boolean;
-  noteCount: number;
+  hasNotes: boolean;
   onNotes(): void;
   onSummary(): void;
   onExport(format: ExportFormat): void;
@@ -265,13 +274,15 @@ export interface ToolbarProps {
 }
 
 /**
- * The top bar, by priority: the markup tools in the middle (the most used), reading aids on the
- * right (search, notes, summary, zoom), and the document and pages at the left.
+ * The top bar, by priority. As the window narrows, sections fold away: the tool buttons become one
+ * tool menu, the search box becomes a button, and Summary and Download move into the ⋯ menu.
+ * Left to right: the document and pages, the markup tools (the most used), then reading aids
+ * (search, notes, summary, download, zoom) and the ⋯ menu.
  */
 export function Toolbar({ searchRef, ...p }: ToolbarProps) {
   const { search } = p;
   return (
-    <header className="rd-toolbar">
+    <header className={p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start"}>
       <div className="rd-toolbar-group rd-toolbar-doc">
         {p.hasPages && (
           <button type="button" className="rd-icon" aria-label={p.thumbsOpen ? "Hide pages" : "Show pages"} aria-pressed={p.thumbsOpen} title="Pages sidebar" onClick={p.onThumbs}>
@@ -296,6 +307,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
       {p.hasPages && (
         <>
           <div className="rd-toolbar-group rd-toolbar-tools">
+            <ToolPicker tool={p.tool} onTool={p.onTool} />
             <div className="rd-segmented rd-segmented--tools" role="group" aria-label="Markup tools">
               {TOOL_BUTTONS.map((b) => (
                 <button key={b.tool} type="button" className="rd-icon" aria-label={b.label} title={`${b.label} (${b.key})`} aria-pressed={p.tool === b.tool} onClick={() => p.onTool(b.tool)}>
@@ -311,6 +323,16 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
           </div>
 
           <div className="rd-toolbar-group rd-toolbar-end">
+            <button
+              type="button"
+              className="rd-icon rd-search-toggle rd-badged"
+              aria-label="Find in document"
+              title="Search (⌘F)"
+              onClick={() => searchRef.current?.focus()}
+            >
+              <Search size={17} aria-hidden="true" />
+              {search.query.trim() !== "" && <span className="rd-badge rd-badge--dot" aria-hidden="true" />}
+            </button>
             <form
               className="rd-search"
               role="search"
@@ -349,13 +371,15 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
             </form>
             <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={p.notesOpen} onClick={p.onNotes}>
               <StickyNote size={17} aria-hidden="true" />
-              {p.noteCount > 0 && <span className="rd-badge" aria-hidden="true">{p.noteCount}</span>}
+              {p.hasNotes && <span className="rd-badge rd-badge--dot" aria-hidden="true" />}
             </button>
-            <button type="button" className="rd-icon" aria-label="Add summary" title="Summary" onClick={p.onSummary}>
+            <button type="button" className="rd-icon rd-wide-only" aria-label="Add summary" title="Summary" onClick={p.onSummary}>
               <NotebookPen size={17} aria-hidden="true" />
             </button>
-            <DownloadMenu onExport={p.onExport} busy={p.exporting} />
-            <div className="rd-segmented" role="group" aria-label="Page layout">
+            <div className="rd-wide-only">
+              <DownloadMenu onExport={p.onExport} busy={p.exporting} />
+            </div>
+            <div className="rd-segmented rd-layout-toggle" role="group" aria-label="Page layout">
               <button type="button" className="rd-icon" aria-label="Single page" title="Single page" aria-pressed={p.view === "single"} onClick={() => p.onView("single")}>
                 <RectangleVertical size={16} aria-hidden="true" />
               </button>
@@ -364,17 +388,20 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
               </button>
             </div>
             <div className="rd-segmented rd-zoom" role="group" aria-label="Zoom">
-              <button type="button" className="rd-icon" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={p.scale <= MIN_SCALE} onClick={p.onZoomOut}>
+              <button type="button" className="rd-icon rd-zoom-step" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={p.scale <= MIN_SCALE} onClick={p.onZoomOut}>
                 <ZoomOut size={16} aria-hidden="true" />
               </button>
               <ZoomMenu scale={p.scale} fit={p.fit} view={p.view} onZoom={p.onZoom} onFit={p.onFit} onView={p.onView} />
-              <button type="button" className="rd-icon" aria-label="Zoom in" title="Zoom in (⌘+)" disabled={p.scale >= MAX_SCALE} onClick={p.onZoomIn}>
+              <button type="button" className="rd-icon rd-zoom-step" aria-label="Zoom in" title="Zoom in (⌘+)" disabled={p.scale >= MAX_SCALE} onClick={p.onZoomIn}>
                 <ZoomIn size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
         </>
       )}
+      <div className="rd-toolbar-more">
+        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onSummary={p.hasPages ? p.onSummary : undefined} onExport={p.hasPages ? p.onExport : undefined} />
+      </div>
     </header>
   );
 }

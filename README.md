@@ -1,7 +1,7 @@
 # PRIME Reader
 
-A private reader for PDFs. Read the original layout, select text exactly, highlight it in four colors,
-take notes and margin comments, search, and write a summary in your own words. Everything stays on
+A private reader for PDFs and other documents. Read the original layout, select text exactly, mark it
+up, write notes as you read, search, and write a summary in your own words. Everything stays on
 your own device: no account, no server, no tracking.
 
 ## What it does
@@ -11,10 +11,14 @@ your own device: no account, no server, no tracking.
   on it. Text documents are typeset with standard fonts (selection stays exact); images become pages you can
   draw on (there is no text to select in an image). Links are fetched by this site's own small server
   (`worker/proxy.js`, at `/api/fetch`), because browsers do not let one site read another; your browser only
-  ever talks to this site.
-- **Download** (toolbar): the **PDF with your annotations** (highlights, lines, pen and marker drawn into the
-  pages, numbered note markers, and an appendix with your notes, summaries and marked passages), the PDF
-  without annotations, or your notes as Markdown, plain text, or HTML for Word and Pages.
+  ever talks to this site. **Any kind of link** works: a page, a PDF, a Word file, an image or plain text (the
+  reader looks at the first bytes to tell what it is). Slow sites are fine: the server waits up to 25 seconds
+  for a site to start answering, then streams the download through. If a link fails you get a short reason.
+- **Download** (toolbar) in the app's main formats — **PDF, Word and Google Docs**:
+  - **Notes as PDF**, **Notes as Word (.docx)**, and **Notes for Google Docs** (a .docx: upload it to Google
+    Drive and open it with Google Docs). Each holds your notes, summaries and marked passages.
+  - The **document as PDF with your marks** (highlights, lines, pen and marker drawn in; notes at the end), or
+    **as imported**.
 - **Sharp pages, like Preview.** Pages are drawn at your screen's full density (twice as sharp on a Retina
   Mac) and redrawn when you zoom.
 - **Exact selection.** Drag across words, lines or pages; double-click a word. The selection lands on the
@@ -29,29 +33,35 @@ your own device: no account, no server, no tracking.
   - **Colors**: eight colors in a light and a strong version, plus black for underline, strike-through and the
     pen. Highlights and marker strokes sit under the ink, so text stays black; underline and strike-through
     lines are placed from the PDF's own baseline.
-  - Click any mark to change its color or style, add a note to it, or remove it.
-- **Notes save as you type.** There is no Save button. Type straight into the **Write a note** box at the top
-  of the Notes panel (a note on the current page), or select text and press **Note**. Edit a note in place;
-  delete it with the small trash icon.
+  - Click any mark to change its color or style, quote it in your notes, or remove it.
+- **Notes are one free page**, like a normal document: just write your thoughts as you read, no cards. Select
+  text and press **Note** to quote it where you are writing — `“the passage” (p. 3)` — and keep typing below
+  it. It saves as you type (no Save button). Notes from earlier versions were moved into this page.
 - **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
   anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
 - **Two pages** side by side, touching with no gap (1 | 2, 3 | 4 …): the two-page button next to zoom.
-- **Documents menu** (folder icon): switch PDFs, import one (or drag a PDF onto the window), **Document info**
-  (title, author, pages, page size, file size, dates, PDF version, your notes and marks), download notes, or
-  remove a PDF with its notes. The document's name shows in the browser tab.
+- **Folder icon**: only your list of documents, to switch between them. The document's name shows in the
+  browser tab.
+- **⋯ menu** (top right): **Open file…** (or drag one onto the window), **Open link…**, **Document info**
+  (title, author, pages, page size, file size, dates, PDF version), **Remove this document**, and
+  **Appearance** (Light, Dark, or Same as system).
 - **Define** shows dictionary definitions from WordNet, served by this site itself (no outside service), and
   finds regular forms ("jumps" → "jump"). On a Mac you can also Force Click a word, or right-click it and
   choose **Look Up**, for Apple's Dictionary. A web page cannot open Apple's or Windows' dictionaries itself.
 - **Zoom.** Trackpad pinch (or Ctrl + scroll) zooms around the pointer; ⌘+ / ⌘− / ⌘0 (Ctrl on Windows);
   − and + in the top bar; the percentage opens a menu with Fit width (the default, up to a comfortable 160%),
   exact sizes, and single or two pages.
-- **Top bar by priority**: the markup tools and color in the middle; search, notes, summary and zoom on the
-  right; pages and documents on the left.
+- **Top bar by priority**: the markup tools and color in the middle; search, notes, summary, download and
+  zoom on the right; pages and documents on the left. **It folds up as the window narrows**: the tool buttons
+  become one tool menu, then the search box becomes a button (⌘F still works), the page-layout and zoom
+  steps hide (the zoom % menu keeps them), and Summary and Download move into the ⋯ menu.
 - **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
-- **Pages rail** with a dot on pages that have notes; page box ("1 of 12"); reopens where you stopped.
+- **Pages rail** with a dot on pages that have marks; page box ("1 of 12"); reopens where you stopped.
 - **Summary**: just a paper page on the dimmed screen (title, scope, date, word count) where you summarise a
-  page, a page range or the whole document in your own words. It saves as you type.
-- Light and dark mode follow your system.
+  page, a page range or the whole document in your own words. It saves as you type. Click beside the paper
+  (or press Esc) to close it.
+- **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
+  document itself turns black with white text (its colors keep their hue).
 
 ## Run it
 
@@ -94,11 +104,12 @@ In your browser's IndexedDB, under the site `http://localhost:5175`, in the data
 | `readerFiles` | each imported PDF (the file itself), its name and the page you were on |
 | `highlights` | marks: color, style (highlight, underline, strike-through), page, character range, quoted text |
 | `drawings` | pen and marker strokes, in PDF points so they stay put at any zoom |
-| `readerNotes` | your notes (comments from earlier versions are kept and shown as notes) |
+| `notebooks` | your notes: one free-form page of text per document |
+| `readerNotes` | notes from earlier versions (moved into `notebooks` the first time a document opens) |
 | `summaries` | your summaries, one per page, range or whole PDF |
 
 Nothing is sent anywhere. Clearing the site's data in the browser deletes everything. Other browsers and
-profiles do not see it. Use **Download notes as Markdown** to keep a copy.
+profiles do not see it. Use **Download → Notes as PDF** or **Notes as Word** to keep a copy.
 
 ## How accurate is the selection?
 

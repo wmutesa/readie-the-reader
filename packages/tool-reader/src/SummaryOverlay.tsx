@@ -27,7 +27,7 @@ function scopeLabel(scope: SummaryScope, from: number, to: number) {
   return `Pages ${from}–${to}`;
 }
 
-function Editor({ fileId, docTitle, docAuthor, pageCount, currentPage, summaries, onSave }: Omit<SummaryOverlayProps, "open" | "onClose">) {
+function Editor({ fileId, docTitle, docAuthor, pageCount, currentPage, summaries, onSave, onClose }: Omit<SummaryOverlayProps, "open">) {
   const [scope, setScope] = useState<SummaryScope>("page");
   const [from, setFrom] = useState(String(currentPage));
   const [to, setTo] = useState(String(Math.min(pageCount, currentPage + 1)));
@@ -85,7 +85,13 @@ function Editor({ fileId, docTitle, docAuthor, pageCount, currentPage, summaries
   const date = new Date(existing?.updatedAt ?? openedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="rd-sum">
+    // A click anywhere around the paper (not on it) closes the summary; it is already saved.
+    <div
+      className="rd-sum"
+      onMouseDown={(e) => {
+        if (!(e.target as Element).closest(".rd-sum-paper")) onClose();
+      }}
+    >
       <article className="rd-sum-paper" aria-label="Summary page">
       <div className="rd-sum-bar">
           <Segmented<SummaryScope>
@@ -143,7 +149,7 @@ function Editor({ fileId, docTitle, docAuthor, pageCount, currentPage, summaries
 export function SummaryOverlay({ open, onClose, ...rest }: SummaryOverlayProps) {
   return (
     <Overlay open={open} onClose={onClose} label="Summary">
-      <Editor {...rest} />
+      <Editor {...rest} onClose={onClose} />
     </Overlay>
   );
 }

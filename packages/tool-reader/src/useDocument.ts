@@ -36,6 +36,7 @@ export function useDocument(db: Database<PrimeSchema>) {
   const [active, setActive] = useState<ActiveFile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const docRef = useRef<PdfDocument | null>(null);
   // Only the most recent open request may show its result.
   const requestRef = useRef(0);
@@ -130,10 +131,13 @@ export function useDocument(db: Database<PrimeSchema>) {
   const importFile = useCallback(
     async (file: File) => {
       setError(null);
+      setBusy(`Opening “${file.name}”…`);
       try {
         await save(await convertFile(file));
       } catch (e) {
         setError(messageOf(e));
+      } finally {
+        setBusy(null);
       }
     },
     [save],
@@ -143,12 +147,13 @@ export function useDocument(db: Database<PrimeSchema>) {
   const importUrl = useCallback(
     async (url: string) => {
       setError(null);
-      setLoading(true);
+      setBusy("Opening link…");
       try {
         await save(await convertUrl(url));
       } catch (e) {
         setError(messageOf(e));
-        setLoading(false);
+      } finally {
+        setBusy(null);
       }
     },
     [save],
@@ -156,7 +161,7 @@ export function useDocument(db: Database<PrimeSchema>) {
 
   const removeFile = useCallback(
     async (id: string) => {
-      for (const store of ["highlights", "readerNotes", "summaries"] as const) {
+      for (const store of ["highlights", "readerNotes", "summaries", "drawings", "notebooks"] as const) {
         const collection = db.collection(store);
         for (const record of await collection.where("fileId", id)) await collection.delete(record.id);
       }
@@ -195,5 +200,5 @@ export function useDocument(db: Database<PrimeSchema>) {
 
   useEffect(() => () => clearTimeout(pageTimer.current), []);
 
-  return { files, active, loading, error, setError, open, importFile, importUrl, removeFile, rememberPage };
+  return { files, active, loading, error, busy, setError, open, importFile, importUrl, removeFile, rememberPage };
 }

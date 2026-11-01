@@ -30,7 +30,7 @@ function Thumb({ loaded, number, active, marked, onSelect }: { loaded: LoadedPag
         ref={buttonRef}
         type="button"
         className={active ? "rd-thumb rd-thumb--active" : "rd-thumb"}
-        aria-label={`Go to page ${number}${marked ? ", has notes" : ""}`}
+        aria-label={`Go to page ${number}${marked ? ", has marks" : ""}`}
         aria-current={active ? "page" : undefined}
         onClick={() => onSelect(number)}
       >

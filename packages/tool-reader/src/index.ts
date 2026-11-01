@@ -4,4 +4,4 @@ export { ReaderView, type ReaderViewProps } from "./ReaderView";
 export { HIGHLIGHT_COLORS } from "./colors";
 export { selectionToPieces, rectsForRange, TEXT_LAYER_CLASS, type SelectedPiece } from "./selection";
 export { findMatches, stepMatch, type Match } from "./search";
-export { notesToMarkdown, exportFileName } from "./markdown";
+export { notesPdf, notesDocx, notebookBlocks } from "./notesDoc";

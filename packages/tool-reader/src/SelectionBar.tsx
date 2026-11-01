@@ -3,7 +3,6 @@ import { BookOpen, Copy, Highlighter, StickyNote, Strikethrough, Trash2, Underli
 import type { ColorTone, HighlightColor, MarkupStyle } from "@prime/storage";
 import { ALL_COLORS, fillColor, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
 import type { Definition } from "./dictionary";
-import { NoteEditor } from "./NoteEditor";
 import type { PendingSelection } from "./types";
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
@@ -83,19 +82,17 @@ export interface SelectionBarProps {
   color: HighlightColor;
   /** Light or strong, for the highlight swatches (the toolbar's choice). */
   tone: ColorTone;
-  /** Open straight on the note card (used when adding a note to a mark). */
-  startWith?: "bar" | "write";
   onMark(color: HighlightColor, style: MarkupStyle): void;
-  /** Called as the reader types (a moment after typing stops); the first non-empty text creates the note. */
-  onNoteText(text: string): void;
+  /** Quotes the selection into the notes document, ready to write about it. */
+  onNote(): void;
   onCopy(): void;
   onDismiss(): void;
   define(text: string): Promise<Definition | null>;
 }
 
 /** The small bar over a text selection: colors, underline, strike-through, note, define, copy. */
-export function SelectionBar({ pending, color, tone, startWith = "bar", onMark, onNoteText, onCopy, onDismiss, define }: SelectionBarProps) {
-  const [mode, setMode] = useState<"bar" | "write" | "define">(startWith);
+export function SelectionBar({ pending, color, tone, onMark, onNote, onCopy, define }: SelectionBarProps) {
+  const [mode, setMode] = useState<"bar" | "define">("bar");
   const quote = pending.pieces.map((p) => p.quote).join(" … ");
 
   return (
@@ -117,7 +114,7 @@ export function SelectionBar({ pending, color, tone, startWith = "bar", onMark, 
           <Strikethrough size={15} aria-hidden="true" />
         </button>
         <span className="rd-floatbar-sep" aria-hidden="true" />
-        <button type="button" aria-expanded={mode === "write"} onClick={() => setMode(mode === "write" ? "bar" : "write")}>
+        <button type="button" title="Quote this in your notes" onClick={onNote}>
           <StickyNote size={15} aria-hidden="true" /> Note
         </button>
         <button type="button" aria-expanded={mode === "define"} onClick={() => setMode(mode === "define" ? "bar" : "define")}>
@@ -127,25 +124,6 @@ export function SelectionBar({ pending, color, tone, startWith = "bar", onMark, 
           <Copy size={15} aria-hidden="true" /> Copy
         </button>
       </div>
-
-      {mode === "write" && (
-        <div
-          className="rd-card"
-          role="dialog"
-          aria-label="Write a note"
-          style={cardStyle(pending.left, pending.top, pending.bottom)}
-          onMouseDown={(e) => {
-            if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
-          }}
-          onKeyDown={(e) => e.key === "Escape" && onDismiss()}
-        >
-          <button type="button" className="rd-icon rd-icon--small rd-card-close" aria-label="Done" title="Done (the note is already saved)" onClick={onDismiss}>
-            <X size={14} aria-hidden="true" />
-          </button>
-          <p className="rd-card-quote">“{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}”</p>
-          <NoteEditor value="" label="Your note" placeholder="Type your note — it saves as you type" autoFocus rows={3} onSave={onNoteText} />
-        </div>
-      )}
 
       {mode === "define" && <DefineCard term={quote} define={define} onClose={() => setMode("bar")} style={cardStyle(pending.left, pending.top, pending.bottom)} />}
     </>

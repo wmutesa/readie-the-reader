@@ -112,6 +112,15 @@ export interface SummaryRecord {
   updatedAt: number;
 }
 
+/** The reader's notes for one file: one free-form document, written like a page of thoughts. */
+export interface NotebookRecord {
+  /** The file's id: one notebook per file. */
+  id: string;
+  fileId: string;
+  text: string;
+  updatedAt: number;
+}
+
 /** Tables left over from the WRIDER suite. PRIME Reader never uses them; version 3 deletes them. */
 interface RemovedRecord {
   [field: string]: unknown;
@@ -123,6 +132,7 @@ export interface PrimeSchema {
   readerNotes: NoteRecord;
   summaries: SummaryRecord;
   drawings: DrawingRecord;
+  notebooks: NotebookRecord;
   discussions: RemovedRecord;
   boardItems: RemovedRecord;
   classmateMemory: RemovedRecord;
@@ -158,6 +168,12 @@ export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
     version: 4,
     stores: {
       drawings: { key: "id", indexes: ["fileId", "page"] },
+    },
+  },
+  {
+    version: 5,
+    stores: {
+      notebooks: { key: "id", indexes: ["fileId"] },
     },
   },
 ];

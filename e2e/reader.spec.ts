@@ -53,20 +53,22 @@ async function stored<T>(page: Page, store: string): Promise<T[]> {
 }
 
 async function openSample(page: Page) {
-  await page.locator("input[type=file]").setInputFiles(SAMPLE);
+  await page.locator("input[type=file]").first().setInputFiles(SAMPLE);
   await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
 }
 
-/** Selects a phrase, opens Note and types: there is no Save button, the note saves itself. */
+const notesPanel = (page: Page) => page.getByRole("region", { name: "Notes" });
+const notesPage = (page: Page) => notesPanel(page).getByRole("textbox", { name: "Your notes" });
+const savedNotes = async (page: Page) => (await stored<{ text: string }>(page, "notebooks"))[0]?.text ?? "";
+
+/** Selects a phrase and chooses Note: the passage is quoted in the notes, then you write after it. It saves itself. */
 async function writeNote(page: Page, phrase: string, text: string) {
   await selectPhrase(page, phrase);
   await page.getByRole("button", { name: "Note", exact: true }).click();
-  await page.getByLabel("Your note").fill(text);
-  await expect.poll(async () => (await stored<{ text: string }>(page, "readerNotes")).some((n) => n.text === text)).toBe(true);
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(notesPage(page)).toBeFocused();
+  await page.keyboard.type(text);
+  await expect.poll(() => savedNotes(page)).toContain(text);
 }
-
-const notesPanel = (page: Page) => page.getByRole("region", { name: "Notes" });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("http://localhost:5175/");
@@ -202,10 +204,8 @@ test("clicking a mark recolors or restyles it, adds a note to it, or removes it"
   await expect(page.locator(".rd-line--underline").first()).toBeVisible();
 
   await bar.getByRole("button", { name: "Note" }).click();
-  await page.getByLabel("Your note").fill("Classic pangram");
-  await expect(notesPanel(page).getByRole("textbox", { name: /^Note at p\.1/ })).toHaveValue("Classic pangram");
-  expect((await stored<{ quote: string }>(page, "readerNotes"))[0]?.quote).toBe("lazy dog");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(notesPage(page)).toHaveValue("“lazy dog” (p. 1)\n");
+  await expect.poll(() => savedNotes(page)).toContain("“lazy dog” (p. 1)");
 
   await click();
   await page.getByRole("toolbar", { name: "Mark" }).getByRole("button", { name: "Remove" }).click();
@@ -300,47 +300,23 @@ test("Fit width fits the page; zoom buttons, keys and pinch change it", async ({
 
 // ---------------------------------------------------------------- notes
 
-test("a note saves as you type, shows its page and line, edits in place, and is deleted with the trash icon", async ({ page }) => {
+test("notes are one free page: write your thoughts anywhere, and Note quotes a passage where you are writing", async ({ page }) => {
   await openSample(page);
-  await writeNote(page, "friction acts", "Check the friction model");
-
-  const panel = notesPanel(page);
-  await expect(panel).toContainText("p.1 · l.3");
-  await expect(panel).toContainText("“friction acts”");
-  await expect(panel.getByRole("textbox", { name: "Note at p.1 · l.3" })).toHaveValue("Check the friction model");
-  await expect(page.locator(".rd-mark").first()).toBeVisible();
+  const notes = notesPage(page);
+  await notes.click();
+  await page.keyboard.type("First impressions: a short primer.");
+  await expect.poll(() => savedNotes(page)).toBe("First impressions: a short primer.");
   await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
 
-  // Edit in place: no Save button, the change is stored a moment after typing.
+  // Note from the page quotes the passage after what you wrote, and you keep typing below it.
+  await writeNote(page, "friction acts", "Which friction model?");
+  await expect(notes).toHaveValue("First impressions: a short primer.\n\n“friction acts” (p. 1)\nWhich friction model?");
+
+  // It is all still there after a reload, as one document.
   await page.reload();
-  const box = notesPanel(page).getByRole("textbox", { name: "Note at p.1 · l.3" });
-  await box.fill("Friction model: revisit");
-  await expect.poll(async () => (await stored<{ text: string }>(page, "readerNotes"))[0]?.text).toBe("Friction model: revisit");
-  await page.reload();
-  await expect(notesPanel(page).getByRole("textbox", { name: "Note at p.1 · l.3" })).toHaveValue("Friction model: revisit");
-
-  await notesPanel(page).getByRole("button", { name: "Delete note" }).click();
-  await expect(page.locator(".rd-note")).toHaveCount(0);
-  expect(await stored(page, "readerNotes")).toHaveLength(0);
-});
-
-test("type a note straight into the Notes panel: it saves as you type and is filed when you leave the box", async ({ page }) => {
-  await openSample(page);
-  const box = notesPanel(page).getByRole("textbox", { name: "New note on page 1" });
-  await box.fill("Good overview page");
-  await expect.poll(async () => (await stored<{ text: string; page: number }>(page, "readerNotes"))[0]).toMatchObject({ text: "Good overview page", page: 1 });
-
-  // Leaving the box files the note in the list and clears the box for the next one.
-  await page.getByRole("searchbox", { name: "Find in document" }).click();
-  await expect(page.locator(".rd-note")).toHaveCount(1);
-  await expect(page.locator(".rd-note-place").first()).toHaveText("p.1");
-  await expect(box).toHaveValue("");
-
-  // The + button goes to the same box; leaving it empty creates nothing.
-  await page.getByRole("button", { name: "Write a note on this page" }).click();
-  await expect(box).toBeFocused();
-  await page.getByRole("searchbox", { name: "Find in document" }).click();
-  expect(await stored(page, "readerNotes")).toHaveLength(1);
+  await expect(notesPage(page)).toHaveValue("First impressions: a short primer.\n\n“friction acts” (p. 1)\nWhich friction model?");
+  await expect(notesPanel(page)).toContainText("12 words");
+  await expect(page.locator(".rd-note")).toHaveCount(0); // no cards
 });
 
 test("notes dock at the side or pop out; the floating panel drags anywhere and is remembered", async ({ page }) => {
@@ -493,7 +469,7 @@ test("two pages sit side by side and touch: 1 | 2, then 3", async ({ page }) => 
 
 test("Document info shows what the PDF says about itself", async ({ page }) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Documents" }).click();
+  await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Document info" }).click();
   const info = page.getByRole("dialog", { name: "Document info" });
   await expect(info).toContainText("sample.pdf");
@@ -546,7 +522,7 @@ test("find marks every match, counts them and steps through them", async ({ page
   await expect(page.locator(".rd-match")).toHaveCount(0);
 });
 
-test("page thumbnails jump to a page, show a dot where there are notes, and the page box jumps", async ({ page }) => {
+test("page thumbnails jump to a page, show a dot where there are marks, and the page box jumps", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
@@ -555,8 +531,9 @@ test("page thumbnails jump to a page, show a dot where there are notes, and the 
   await page.getByLabel("Page", { exact: true }).fill("1");
   await page.getByLabel("Page", { exact: true }).press("Enter");
   await expect(page.locator('[data-page="1"]')).toBeInViewport();
-  await notesPanel(page).getByRole("textbox", { name: "New note on page 1" }).fill("marker");
-  await expect(page.getByRole("button", { name: "Go to page 1, has notes" })).toBeVisible();
+  await selectPhrase(page, "lazy dog");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await expect(page.getByRole("button", { name: "Go to page 1, has marks" })).toBeVisible();
 
   await page.getByRole("button", { name: "Hide pages" }).click();
   await expect(page.getByRole("navigation", { name: "Page thumbnails" })).toHaveCount(0);
@@ -580,41 +557,23 @@ test("the summary is a paper page that saves your own words per scope, and they 
   await dialog.getByRole("button", { name: "Whole document" }).click();
   await expect(dialog.getByRole("textbox", { name: /Your summary/ })).toHaveValue("");
   await expect(paper).toContainText("Whole document");
-  await page.keyboard.press("Escape");
+  // A click beside the paper closes it (it is already saved).
+  await page.mouse.click(30, 450);
+  await expect(dialog).toHaveCount(0);
   await page.reload();
   await page.getByRole("button", { name: "Add summary" }).click();
   await expect(page.getByRole("textbox", { name: /Your summary/ })).toHaveValue("Energy stays constant; friction removes momentum.");
 });
 
-test("notes download as Markdown with notes, highlights and summaries", async ({ page }) => {
-  await openSample(page);
-  await writeNote(page, "friction acts", "Revisit friction");
-  await selectPhrase(page, "lazy dog");
-  await page.getByRole("button", { name: "Highlight pink" }).click();
-  await expect(page.locator(".rd-highlight").first()).toBeVisible();
-  await page.getByRole("button", { name: "Add summary" }).click();
-  await page.getByRole("textbox", { name: /Your summary/ }).fill("My summary text.");
-  await expect(page.locator(".rd-sum-status")).toHaveText("Saved");
-  await page.keyboard.press("Escape");
-
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download notes as Markdown" }).click()]);
-  expect(download.suggestedFilename()).toBe("sample-notes.md");
-  const markdown = fs.readFileSync((await download.path())!, "utf8");
-  expect(markdown).toContain("My summary text.");
-  expect(markdown).toMatch(/\*\*p\.1 · l\.3\*\* — “friction acts”/);
-  expect(markdown).toContain("Revisit friction");
-  expect(markdown).toContain("(pink) — “lazy dog”");
-});
-
 // ---------------------------------------------------------------- library and storage
 
-test("the document menu switches PDFs, keeps notes apart, and removes a PDF with its notes", async ({ page }) => {
+test("the folder lists the documents and switches between them; ⋯ removes one with its notes and removes a PDF with its notes", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "lazy dog");
   await page.getByRole("button", { name: "Highlight yellow" }).click();
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
-  await page.locator("input[type=file]").setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
+  await page.locator("input[type=file]").first().setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
   // The name is in the browser tab, not in the toolbar.
   await expect(page).toHaveTitle(/^second — PRIME Reader$/);
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
@@ -625,8 +584,8 @@ test("the document menu switches PDFs, keeps notes apart, and removes a PDF with
   await expect(page).toHaveTitle(/^sample — PRIME Reader$/);
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Documents" }).click();
-  await page.getByRole("menuitem", { name: "Remove this PDF…" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Remove this document…" }).click();
   await page.getByRole("menuitem", { name: /Click again to remove/ }).click();
   await expect(page).toHaveTitle(/^second — PRIME Reader$/);
   await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
@@ -634,7 +593,7 @@ test("the document menu switches PDFs, keeps notes apart, and removes a PDF with
 });
 
 test("a file that is not a PDF is refused and not saved", async ({ page }) => {
-  await page.locator("input[type=file]").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("this is not a pdf") });
+  await page.locator("input[type=file]").first().setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("this is not a pdf") });
   await expect(page.getByRole("alert")).toContainText("could not be read as a PDF");
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
@@ -696,7 +655,7 @@ test("the eraser removes marks it passes over; Clear page and Clear all clean ev
   await page.getByRole("button", { name: "Clear this page" }).click();
   await page.getByRole("button", { name: "Clear page 1?" }).click();
   await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
-  expect(await stored(page, "readerNotes")).toHaveLength(1);
+  expect(await savedNotes(page)).toContain("keep me");
 
   // Clear all pages removes strokes on every page too.
   await page.getByRole("button", { name: "Go to page 2" }).click();
@@ -712,7 +671,7 @@ test("the eraser removes marks it passes over; Clear page and Clear all clean ev
   await page.getByRole("button", { name: "Clear all pages" }).click();
   await page.getByRole("button", { name: "Clear every page?" }).click();
   await expect.poll(async () => (await stored(page, "drawings")).length).toBe(0);
-  expect(await stored(page, "readerNotes")).toHaveLength(1);
+  expect(await savedNotes(page)).toContain("keep me");
 });
 
 // ---------------------------------------------------------------- other documents and links
@@ -726,7 +685,7 @@ for (const { file, phrase, mark } of [
   { file: "sample.docx", phrase: "Essay on Gravitation", mark: "Every mass attracts" },
 ]) {
   test(`opens ${file} as a readable document that can be marked`, async ({ page }) => {
-    await page.locator("input[type=file]").setInputFiles(FIXTURE(file));
+    await page.locator("input[type=file]").first().setInputFiles(FIXTURE(file));
     await expect(page.locator(".rd-textlayer")).toContainText(phrase);
     await selectPhrase(page, mark);
     await page.getByRole("button", { name: "Highlight yellow" }).click();
@@ -737,14 +696,14 @@ for (const { file, phrase, mark } of [
 }
 
 test("an HTML page keeps its article and drops menus and footers", async ({ page }) => {
-  await page.locator("input[type=file]").setInputFiles(FIXTURE("article.html"));
+  await page.locator("input[type=file]").first().setInputFiles(FIXTURE("article.html"));
   await expect(page.locator(".rd-textlayer")).toContainText("Heat flows from hot to cold.");
   await expect(page.locator(".rd-textlayer")).not.toContainText("Home | About");
   await expect(page.locator(".rd-textlayer")).not.toContainText("Copyright");
 });
 
 test("opens an image as a page you can draw on", async ({ page }) => {
-  await page.locator("input[type=file]").setInputFiles(FIXTURE("sample.png"));
+  await page.locator("input[type=file]").first().setInputFiles(FIXTURE("sample.png"));
   await expect(page.locator('[data-page="1"] canvas')).toBeVisible();
   expect((await stored<{ sourceType: string }>(page, "readerFiles"))[0]?.sourceType).toBe("image");
   await page.getByRole("button", { name: "Pen", exact: true }).click();
@@ -768,7 +727,7 @@ test("opens a web link: the page is fetched by the site's own server and marked 
   await page.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Underline" }).click();
   await expect(page.locator(".rd-line--underline").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Documents" }).click();
+  await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Document info" }).click();
   await expect(page.getByRole("dialog", { name: "Document info" })).toContainText("Web page · http://localhost:5175/__fixtures/article.html");
 });
@@ -794,7 +753,7 @@ async function pdfText(bytes: Buffer): Promise<{ pages: number; text: string[] }
   return { pages: doc.numPages, text };
 }
 
-test("downloads the PDF with annotations drawn in, the plain PDF, and notes as text and Word/HTML", async ({ page }) => {
+test("downloads: notes as PDF, Word and for Google Docs; the document with or without marks", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "quick brown");
   await page.getByRole("button", { name: "Highlight yellow" }).click();
@@ -814,7 +773,7 @@ test("downloads the PDF with annotations drawn in, the plain PDF, and notes as t
     return { name: file.suggestedFilename(), bytes: fs.readFileSync((await file.path())!) };
   };
 
-  const annotated = await download("PDF with my annotations");
+  const annotated = await download("with my marks");
   expect(annotated.name).toBe("sample (annotated).pdf");
   const read = await pdfText(annotated.bytes);
   expect(read.pages).toBeGreaterThan(3); // the 3 pages plus the notes appendix
@@ -822,17 +781,22 @@ test("downloads the PDF with annotations drawn in, the plain PDF, and notes as t
   expect(read.text.slice(3).join(" ")).toContain("Check the friction model");
   expect(read.text[0]).toContain("quick brown"); // the original text is still there, under the marks
 
-  const original = await download("PDF without annotations");
+  const original = await download("as imported");
   expect(original.name).toBe("sample.pdf");
   expect((await pdfText(original.bytes)).pages).toBe(3);
 
-  const text = await download("plain text");
-  expect(text.name).toBe("sample-notes.txt");
-  expect(text.bytes.toString("utf8")).toContain("Check the friction model");
+  const notesPdf = await download("Notes as PDF");
+  expect(notesPdf.name).toBe("sample - notes.pdf");
+  const notesText = (await pdfText(notesPdf.bytes)).text.join(" ");
+  expect(notesText).toContain("Check the friction model");
+  expect(notesText).toContain("friction acts");
 
-  const html = await download("Word or Pages");
-  expect(html.name).toBe("sample-notes.html");
-  expect(html.bytes.toString("utf8")).toContain("<h1>Notes: sample</h1>");
+  for (const label of ["Notes as Word", "Notes for Google Docs"]) {
+    const word = await download(label);
+    expect(word.name).toBe("sample - notes.docx");
+    expect(word.bytes.subarray(0, 2).toString("latin1")).toBe("PK"); // a .docx is a zip
+    expect(word.bytes.includes(Buffer.from("word/document.xml"))).toBe(true);
+  }
 });
 
 test("it never talks to another website (the dictionary comes from its own site)", async ({ page }) => {
@@ -849,4 +813,41 @@ test("it never talks to another website (the dictionary comes from its own site)
   await expect(page.getByRole("dialog", { name: "Definition" })).toContainText("resistance");
   await page.waitForLoadState("networkidle");
   expect(outside).toEqual([]);
+});
+
+// ---------------------------------------------------------------- appearance and small screens
+
+test("pure black and white: dark mode turns the document black with white text", async ({ page }) => {
+  await openSample(page);
+  await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(page.locator(".rd-page").first()).toHaveCSS("filter", /invert\(1\)/);
+  await page.reload();
+  await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await expect(page.locator(".rd-page").first()).toHaveCSS("filter", "none");
+});
+
+test("on a narrow window the toolbar folds up: one tool menu, a search button, and Summary/Download in ⋯", async ({ page }) => {
+  await page.setViewportSize({ width: 680, height: 800 });
+  await openSample(page);
+  await expect(page.getByRole("group", { name: "Markup tools" })).toBeHidden();
+  await page.getByRole("button", { name: /^Tool: Select text/ }).click();
+  await page.getByRole("menuitemradio", { name: /Highlight/ }).click();
+  await expect(page.getByRole("button", { name: /^Tool: Highlight/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Find in document" }).click();
+  await page.keyboard.type("friction");
+  await expect(page.getByRole("searchbox", { name: "Find in document" })).toBeVisible();
+  await expect(page.locator(".rd-match").first()).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Add summary" })).toBeHidden();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Summary" }).click();
+  await expect(page.getByRole("dialog", { name: "Summary" })).toBeVisible();
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(scroll).toBeLessThanOrEqual(0);
 });

@@ -355,23 +355,55 @@ export function normalizeUrl(input: string): string {
  * Opens a web link. The page is fetched by PRIME Reader's own server (/api/fetch on this site), since
  * browsers do not let one site read another; the browser itself only talks to this site.
  */
+/** Turns a failed answer into one short sentence (never a raw HTML error page). */
+export function linkErrorMessage(status: number, body: string): string {
+  const text = body.trim();
+  if (text && !/^<!doctype|^<html|<body|<head/i.test(text) && text.length < 300) return text;
+  if (status === 504 || status === 524) return "The site took too long to answer. Try again in a moment.";
+  return `The link could not be opened (error ${status}). Check the address, or try again in a moment.`;
+}
+
+/** What a download really is, judged by its first bytes, then by the type the site gave. */
+export function sniffType(bytes: Uint8Array, declared: string, name: string): "pdf" | "docx" | "image" | "html" | "markdown" | "text" {
+  const head = new TextDecoder().decode(bytes.subarray(0, 1024));
+  if (head.trimStart().startsWith("%PDF")) return "pdf";
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b && (/\.docx$/i.test(name) || declared.includes("wordprocessingml") || head.includes("word/"))) return "docx";
+  if (declared.startsWith("image/") || (bytes[0] === 0x89 && bytes[1] === 0x50) || (bytes[0] === 0xff && bytes[1] === 0xd8)) return "image";
+  if (declared.includes("html") || /<!doctype html|<html|<head|<body/i.test(head)) return "html";
+  if (declared === "text/markdown" || /\.(md|markdown)$/i.test(name)) return "markdown";
+  return "text";
+}
+
 export async function convertUrl(input: string): Promise<Converted> {
   const url = normalizeUrl(input);
-  const response = await fetch(`api/fetch?url=${encodeURIComponent(url)}`, { headers: { "X-Prime-Reader": "1" } });
-  if (!response.ok) throw new Error((await response.text().catch(() => "")) || `The link could not be opened (${response.status}).`);
-  const type = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  let response: Response;
+  try {
+    response = await fetch(`api/fetch?url=${encodeURIComponent(url)}`, { headers: { "X-Prime-Reader": "1" } });
+  } catch {
+    throw new Error("You seem to be offline, so the link could not be opened.");
+  }
+  if (!response.ok) throw new Error(linkErrorMessage(response.status, await response.text().catch(() => "")));
+  const declared = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const finalUrl = response.headers.get("x-final-url") || url;
   const host = new URL(finalUrl).hostname.replace(/^www\./, "");
-  const bytes = await response.arrayBuffer();
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length === 0) throw new Error("The link opened, but the page was empty.");
   const pathName = decodeURIComponent(new URL(finalUrl).pathname.split("/").filter(Boolean).pop() ?? "");
   const base = { sourceType: "web" as const, sourceUrl: finalUrl };
-  if (type === "application/pdf") return { ...base, name: pathName || `${host}.pdf`, data: bytes };
-  if (type.startsWith("image/")) return { ...base, name: pathName || host, data: await imageToPdf(bytes, type) };
+  const kind = sniffType(bytes, declared, pathName);
+  const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  if (kind === "pdf") return { ...base, name: pathName || `${host}.pdf`, data };
+  if (kind === "image") return { ...base, name: pathName || host, data: await imageToPdf(data, declared.startsWith("image/") ? declared : bytes[0] === 0xff ? "image/jpeg" : "image/png") };
+  if (kind === "docx") {
+    const converted = await convertFile(new File([data], pathName || `${host}.docx`, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+    return { ...converted, ...base };
+  }
   const text = new TextDecoder().decode(bytes);
-  if (type === "text/html" || type === "application/xhtml+xml") {
+  if (kind === "html") {
     const { title, blocks } = htmlToBlocks(text);
+    if (blocks.length === 0) throw new Error("This page has no readable text (it may need JavaScript or a login).");
     return { ...base, name: title || host, data: await blocksToPdf(blocks, { title: title || host, subtitle: finalUrl }) };
   }
-  const blocks = type === "text/markdown" ? markdownToBlocks(text) : textToBlocks(text);
+  const blocks = kind === "markdown" ? markdownToBlocks(text) : textToBlocks(text);
   return { ...base, name: pathName || host, data: await blocksToPdf(blocks, { title: pathName || host, subtitle: finalUrl }) };
 }

@@ -4,12 +4,48 @@ import { handleFetchProxy, isPrivateHost, MAX_BYTES } from "./proxy.js";
 const ask = (url, headers = { "x-prime-reader": "1" }) => new Request(`https://reader.example/api/fetch?url=${encodeURIComponent(url)}`, { headers });
 const site = (body, type, init = {}) => async () => new Response(body, { headers: { "content-type": type, ...(init.headers ?? {}) }, status: init.status ?? 200 });
 
+/** A body that sends one chunk, waits, then sends another (a slow site). */
+const slowBody = (ms) =>
+  new ReadableStream({
+    async start(c) {
+      c.enqueue(new TextEncoder().encode("<p>start</p>"));
+      await new Promise((r) => setTimeout(r, ms));
+      c.enqueue(new TextEncoder().encode("<p>end</p>"));
+      c.close();
+    },
+  });
+
 describe("handleFetchProxy", () => {
-  it("passes a web page back with its type and final address", async () => {
+  it("passes a page back with its type and final address", async () => {
     const res = await handleFetchProxy(ask("https://example.com/a"), { fetch: site("<h1>Hi</h1>", "text/html; charset=utf-8") });
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toBe("<h1>Hi</h1>");
+  });
+
+  it("opens any kind of link (the reader decides what it is)", async () => {
+    const res = await handleFetchProxy(ask("https://example.com/file"), { fetch: site("%PDF-1.4", "application/octet-stream") });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("%PDF-1.4");
+  });
+
+  it("lets a slow download finish: the time limit only covers waiting for the site to answer", async () => {
+    const fetch = async () => new Response(slowBody(120), { headers: { "content-type": "text/html" } });
+    const res = await handleFetchProxy(ask("https://slow.example/"), { fetch, connectTimeoutMs: 50 });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("<p>start</p><p>end</p>");
+  });
+
+  it("gives a clear message, not a crash, when the site does not answer in time", async () => {
+    const fetch = (_url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+    const res = await handleFetchProxy(ask("https://hang.example/"), { fetch, connectTimeoutMs: 30 });
+    expect(res.status).toBe(504);
+    expect(await res.text()).toContain("took too long");
+  });
+
+  it("never throws, even when fetching itself blows up", async () => {
+    const res = await handleFetchProxy(ask("https://x.example/"), { fetch: () => { throw new TypeError("Illegal invocation"); } });
+    expect(res.status).toBe(504);
   });
 
   it("only answers the reader itself, and only for web links", async () => {
@@ -23,14 +59,12 @@ describe("handleFetchProxy", () => {
     expect((await handleFetchProxy(ask("http://localhost:5175/x"), { allowLocal: true, fetch: site("ok", "text/plain") })).status).toBe(200);
   });
 
-  it("refuses other kinds of files and files that are too large", async () => {
-    expect((await handleFetchProxy(ask("https://example.com/app.exe"), { fetch: site("x", "application/octet-stream") })).status).toBe(415);
+  it("refuses files that say they are too large, and explains site errors", async () => {
     const big = { headers: { "content-length": String(MAX_BYTES + 1) } };
     expect((await handleFetchProxy(ask("https://example.com/big.pdf"), { fetch: site("x", "application/pdf", big) })).status).toBe(413);
-  });
-
-  it("says so when the site fails", async () => {
-    expect((await handleFetchProxy(ask("https://example.com/missing"), { fetch: site("no", "text/html", { status: 404 }) })).status).toBe(502);
+    const res = await handleFetchProxy(ask("https://example.com/private"), { fetch: site("no", "text/html", { status: 403 }) });
+    expect(res.status).toBe(502);
+    expect(await res.text()).toContain("login");
   });
 });
 

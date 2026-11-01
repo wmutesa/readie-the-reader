@@ -90,3 +90,23 @@ describe("blocksToPdf", () => {
     expect(doc.getTitle()).toBe("My notes");
   });
 });
+
+describe("opening any kind of link", () => {
+  it("judges a download by its first bytes, not only by what the site says it is", async () => {
+    const { sniffType } = await import("./convert");
+    const bytes = (s: string) => new TextEncoder().encode(s);
+    expect(sniffType(bytes("%PDF-1.7 ..."), "application/octet-stream", "download")).toBe("pdf");
+    expect(sniffType(bytes("<!doctype html><title>x</title>"), "", "page")).toBe("html");
+    expect(sniffType(new Uint8Array([0x50, 0x4b, 3, 4]), "application/octet-stream", "essay.docx")).toBe("docx");
+    expect(sniffType(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), "", "pic")).toBe("image");
+    expect(sniffType(bytes("# Title"), "text/plain", "readme.md")).toBe("markdown");
+    expect(sniffType(bytes("plain words"), "text/plain", "notes")).toBe("text");
+  });
+
+  it("never shows a raw HTML error page as the message", async () => {
+    const { linkErrorMessage } = await import("./convert");
+    expect(linkErrorMessage(500, "<!DOCTYPE html><html><body>Error 1101 Worker threw exception</body></html>")).toMatch(/could not be opened \(error 500\)/);
+    expect(linkErrorMessage(504, "")).toMatch(/too long/);
+    expect(linkErrorMessage(502, "The site answered with an error (404). The page was not found.")).toBe("The site answered with an error (404). The page was not found.");
+  });
+});

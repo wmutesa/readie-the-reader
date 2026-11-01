@@ -1,12 +1,12 @@
 // "PDF with my annotations": the original PDF with highlights, underlines, strike-throughs, pen and
-// marker strokes drawn into its pages, numbered note markers, and an appendix with the notes, the
-// summaries and a list of marks. Made in the browser with pdf-lib; nothing leaves the device.
-import { BlendMode, LineCapStyle, PDFDocument, rgb, StandardFonts, type RGB } from "pdf-lib";
+// marker strokes drawn into its pages, and an appendix with the notes document, the summaries and a
+// list of marks. Made in the browser with pdf-lib; nothing leaves the device.
+import { BlendMode, LineCapStyle, PDFDocument, rgb, type RGB } from "pdf-lib";
 import { resolveAnchor } from "@prime/pdf";
-import type { DrawingRecord, HighlightRecord, NoteRecord, SummaryRecord } from "@prime/storage";
+import type { DrawingRecord, HighlightRecord, SummaryRecord } from "@prime/storage";
 import { fillColor, INK_COLORS } from "./colors";
 import { embedFonts, layoutBlocks, type Block } from "./convert";
-import { locationLabel } from "./format";
+import { notesBlocks } from "./notesDoc";
 import { pathFromPoints } from "./ink";
 import { TEXT_FONT_STACKS, textFontOf } from "./textFonts";
 import type { LoadedPage } from "./types";
@@ -54,7 +54,6 @@ export function textBoxes(page: LoadedPage, start: number, end: number, measure:
 }
 
 const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const byPlace = <T extends { page: number; start: number; createdAt: number }>(a: T, b: T) => a.page - b.page || a.start - b.start || a.createdAt - b.createdAt;
 
 export interface AnnotatedInput {
   data: ArrayBuffer;
@@ -62,12 +61,13 @@ export interface AnnotatedInput {
   pages: LoadedPage[];
   highlights: HighlightRecord[];
   drawings: DrawingRecord[];
-  notes: NoteRecord[];
+  /** The notes document. */
+  notebook: string;
   summaries: SummaryRecord[];
   measure?: Measure;
 }
 
-export async function annotatedPdf({ data, name, pages, highlights, drawings, notes, summaries, measure = canvasMeasure }: AnnotatedInput): Promise<Uint8Array> {
+export async function annotatedPdf({ data, name, pages, highlights, drawings, notebook, summaries, measure = canvasMeasure }: AnnotatedInput): Promise<Uint8Array> {
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(data, { updateMetadata: false });
@@ -75,7 +75,6 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
     throw new Error("This PDF is protected or damaged, so annotations cannot be added to it. Download the original or your notes instead.");
   }
   const pdfPages = doc.getPages();
-  const badgeFont = await doc.embedFont(StandardFonts.HelveticaBold);
 
   // ---- marks: highlights under the ink (multiply), lines over it
   for (const h of highlights) {
@@ -114,50 +113,8 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
     });
   }
 
-  // ---- numbered markers beside noted text, matching the appendix
-  const ordered = [...notes].sort(byPlace);
-  ordered.forEach((n, i) => {
-    const page = pages[n.page - 1];
-    const target = pdfPages[n.page - 1];
-    if (!page || !target) return;
-    const where = n.quote ? resolveAnchor(page.text.text, n) : null;
-    const first = where ? textBoxes(page, where.start, where.end, measure)[0] : undefined;
-    const [left, , , top] = page.page.view;
-    const x = first ? Math.max(left + 8, first.x - 11) : left + 18;
-    const y = first ? first.baseline + 0.35 * first.fontSize : top - 18;
-    target.drawCircle({ x, y, size: 6.5, color: hex("#FFD60A"), borderColor: hex("#B8860B"), borderWidth: 0.6 });
-    const label = String(i + 1);
-    const size = label.length > 1 ? 6 : 7;
-    target.drawText(label, { x: x - badgeFont.widthOfTextAtSize(label, size) / 2, y: y - size * 0.35, size, font: badgeFont, color: hex("#3a2a00") });
-  });
-
-  // ---- appendix
-  const blocks: Block[] = [];
-  const written = summaries.filter((s) => s.text.trim()).sort((a, b) => a.fromPage - b.fromPage);
-  if (written.length) {
-    blocks.push({ kind: "heading", level: 2, text: "Summaries" });
-    for (const s of written) {
-      const scope = s.scope === "all" ? "Whole document" : s.fromPage === s.toPage ? `Page ${s.fromPage}` : `Pages ${s.fromPage}–${s.toPage}`;
-      blocks.push({ kind: "heading", level: 4, text: scope }, { kind: "paragraph", text: s.text.trim() });
-    }
-  }
-  if (ordered.length) {
-    blocks.push({ kind: "heading", level: 2, text: "Notes" });
-    ordered.forEach((n, i) => {
-      blocks.push({ kind: "heading", level: 4, text: `${i + 1}.  ${locationLabel(n.page, n.line)}` });
-      if (n.quote) blocks.push({ kind: "quote", text: `“${n.quote.replace(/\s+/g, " ")}”` });
-      if (n.text.trim()) blocks.push({ kind: "paragraph", text: n.text.trim() });
-      for (const r of n.replies) blocks.push({ kind: "item", marker: "–", text: `Reply: ${r.text}` });
-    });
-  }
-  const marks = [...highlights].sort(byPlace);
-  if (marks.length) {
-    blocks.push({ kind: "heading", level: 2, text: "Marked passages" });
-    for (const h of marks) {
-      const style = h.style === "underline" ? "underlined" : h.style === "strike" ? "struck through" : "highlighted";
-      blocks.push({ kind: "item", marker: "•", text: `p.${h.page} (${style}, ${h.color}) — “${h.quote.replace(/\s+/g, " ")}”` });
-    }
-  }
+  // ---- appendix: the notes document, summaries and marked passages
+  const blocks: Block[] = notesBlocks({ fileName: name, notebook, highlights, summaries });
   if (blocks.length) {
     const fonts = await embedFonts(doc);
     layoutBlocks(doc, fonts, blocks, { title: "Notes and annotations", subtitle: `${name} · exported from PRIME Reader on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` });

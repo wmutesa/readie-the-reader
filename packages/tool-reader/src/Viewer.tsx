@@ -1,24 +1,26 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { lineOf, makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
+import { makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
 import { annotatedPdf } from "./exportPdf";
-import { exportFileName, notesToHtml, notesToMarkdown, notesToText } from "./markdown";
+import { docTitle as baseName, insertQuote, notesDocx, notesPdf } from "./notesDoc";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
 import { oneOf, usePref } from "./prefs";
 import { findMatches, stepMatch, type Match } from "./search";
-import { pageAtMiddle, scrollToCurrentMatch, scrollToOffset, scrollToPage } from "./scroll";
+import { pageAtMiddle, scrollToCurrentMatch, scrollToPage } from "./scroll";
 import { offsetFromPoint, selectionToPieces } from "./selection";
 import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { SummaryOverlay } from "./SummaryOverlay";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
+import type { Theme } from "./MoreMenu";
 import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTone, isTool, STROKE_WIDTH, type EraserSize, type Tool } from "./tools";
 import type { PendingSelection, SelectionPiece } from "./types";
 import { useAnnotations } from "./useAnnotations";
+import { useNotebook } from "./useNotebook";
 import type { ActiveFile } from "./useDocument";
 import { fitScale, MAX_SCALE, MIN_SCALE, stepScale } from "./zoom";
 
@@ -33,6 +35,7 @@ const define = (text: string) => dictionary.define(text);
 const isView = oneOf<"single" | "two">("single", "two");
 const isLayout = oneOf<NotesLayout>("docked", "floating");
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
+const isTheme = oneOf<Theme>("light", "dark", "system");
 
 function groupByPage<T extends { page: number }>(items: readonly T[]): Map<number, T[]> {
   const groups = new Map<number, T[]>();
@@ -64,17 +67,22 @@ export interface ViewerProps {
   active: ActiveFile | null;
   loading: boolean;
   error: string | null;
-  /** The Documents menu (switch, import, remove), given the open document's Info and Download actions. */
-  library(extras: { onInfo(): void }): ReactNode;
+  /** The Documents menu: the list of saved documents. */
+  library: ReactNode;
+  /** Shown while a link or file is being opened, e.g. "Opening link…". */
+  busy: string | null;
   onImport(file: File): void;
+  onOpenLink(url: string): void;
+  onRemove(id: string): void;
   onRememberPage(page: number): void;
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, onImport, onRememberPage }: ViewerProps) {
+export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage }: ViewerProps) {
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
-  const { highlights, notes, summaries, drawings } = annotations;
+  const { highlights, summaries, drawings } = annotations;
+  const notebook = useNotebook(db, active?.id ?? null);
 
   const [tool, setTool] = usePref<Tool>("tool", "select", isTool);
   const [color, setColorPref] = usePref<HighlightColor>("color", "yellow", isColor);
@@ -84,12 +92,13 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
+  const [theme, setTheme] = usePref<Theme>("theme", "system", isTheme);
 
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
   const [pinch, setPinch] = useState<Pinch | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
-  const [startWith, setStartWith] = useState<"bar" | "write">("bar");
+  const [focusRequest, setFocusRequest] = useState<{ caret: number; at: number } | null>(null);
   const [activeMark, setActiveMark] = useState<ActiveMark | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -109,8 +118,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const pinchRef = useRef<Pinch | null>(null);
   const pinchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrollAfterZoom = useRef<{ x: number; y: number; viewX: number; viewY: number } | null>(null);
-  // The note being typed in the card by the selection: what it is about, and once created, its id.
-  const noteDraft = useRef<{ piece: SelectionPiece; id: string | null; creating: Promise<string | null> | null } | null>(null);
+  // Where the caret was in the notes, so a quoted passage goes where the reader was writing.
+  const caretRef = useRef<number | null>(null);
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
   // Two pages are a spread: they touch, with no gap between them.
@@ -132,6 +141,13 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     const root = rootRef.current;
     return root ? installSelectionHelper(root) : undefined;
   }, []);
+
+  // Light, dark or the system's choice, for the whole page (pure black and white).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "system") delete root.dataset.theme;
+    else root.dataset.theme = theme;
+  }, [theme]);
 
   // The document's name goes in the browser tab (the toolbar keeps only an icon for it).
   useEffect(() => {
@@ -288,16 +304,10 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     return pieces.length > 0 ? { pieces, rect: selection.getRangeAt(0).getBoundingClientRect() } : null;
   }
 
-  function openBar(pieces: SelectionPiece[], left: number, top: number, bottom: number, mode: "bar" | "write") {
-    noteDraft.current = { piece: pieces[0]!, id: null, creating: null };
-    setStartWith(mode);
-    setPending({ pieces, left, top, bottom });
-  }
-
   function readSelection() {
     const found = selectedPieces();
     if (!found) return setPending(null);
-    openBar(found.pieces, found.rect.left + found.rect.width / 2, found.rect.top, found.rect.bottom, "bar");
+    setPending({ pieces: found.pieces, left: found.rect.left + found.rect.width / 2, top: found.rect.top, bottom: found.rect.bottom });
   }
 
   async function mark(pieces: SelectionPiece[], markColor: HighlightColor, style: MarkupStyle) {
@@ -345,18 +355,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     setActiveMark(clicked ? { id: clicked.id, left: e.clientX, top: e.clientY - 14, bottom: e.clientY + 14 } : null);
   }
 
-  /** Closes the selection bar. A note typed in its card is already saved; an empty one is dropped. */
   function closeBar() {
-    const draft = noteDraft.current;
-    noteDraft.current = null;
     setPending(null);
-    if (draft?.id) {
-      const id = draft.id;
-      setTimeout(() => {
-        const note = annotations.notes.find((n) => n.id === id);
-        if (note && note.text.trim() === "") void annotations.removeNote(id);
-      }, 500);
-    }
   }
 
   function dismissSelection() {
@@ -364,53 +364,25 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     closeBar();
   }
 
-  /** Text typed in the note card: the first non-empty text creates the note, later text updates it. */
-  async function onNoteText(text: string) {
-    const draft = noteDraft.current;
-    if (!draft || !active) return;
-    if (draft.creating) await draft.creating;
-    if (draft.id) return void annotations.editNote(draft.id, text);
-    if (text.trim() === "") return;
-    const { piece } = draft;
-    const pageText = pages[piece.page - 1]?.text.text ?? "";
-    const now = Date.now();
-    const record: NoteRecord = {
-      id: crypto.randomUUID(),
-      fileId: active.id,
-      page: piece.page,
-      kind: "note",
-      text,
-      ...makeAnchor(pageText, piece.start, piece.end),
-      line: lineOf(pageText, piece.start) + 1,
-      resolved: false,
-      replies: [],
-      createdAt: now,
-      updatedAt: now,
-    };
-    draft.creating = annotations.addNote(record).then(() => record.id);
-    draft.id = await draft.creating;
-    draft.creating = null;
+  /** Note: quotes the passages into the notes document where the reader was writing, then focuses it there. */
+  function quoteToNotes(pieces: SelectionPiece[]) {
+    let text = notebook.text;
+    let caret = caretRef.current ?? text.length;
+    for (const piece of pieces) ({ text, caret } = insertQuote(text, caret, piece.quote, piece.page));
+    notebook.setText(text);
+    caretRef.current = caret;
     if (!notesOpen) setNotesOpen(true);
+    setFocusRequest({ caret, at: Date.now() });
+    dismissSelection();
   }
 
   function noteOnMark() {
     const h = highlights.find((x) => x.id === activeMark?.id);
     const pageText = h ? pages[h.page - 1]?.text.text : undefined;
     const where = h && pageText !== undefined ? resolveAnchor(pageText, h) : null;
-    if (!h || !where || !activeMark || pageText === undefined) return;
-    openBar([{ page: h.page, start: where.start, end: where.end, quote: pageText.slice(where.start, where.end) }], activeMark.left, activeMark.top, activeMark.bottom, "write");
     setActiveMark(null);
-  }
-
-  async function addPageNote(text: string): Promise<NoteRecord | null> {
-    if (!active) return null;
-    const now = Date.now();
-    const record: NoteRecord = {
-      id: crypto.randomUUID(), fileId: active.id, page: currentPage, kind: "note", text,
-      start: 0, end: 0, quote: "", prefix: "", suffix: "", line: 0, resolved: false, replies: [], createdAt: now, updatedAt: now,
-    };
-    await annotations.addNote(record);
-    return record;
+    if (!h || !where || pageText === undefined) return;
+    quoteToNotes([{ page: h.page, start: where.start, end: where.end, quote: pageText.slice(where.start, where.end) }]);
   }
 
   function copySelection() {
@@ -451,25 +423,22 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function download() {
-    void exportAs("markdown");
-  }
-
-  /** Download: the PDF with annotations drawn in, the PDF as imported, or the notes in several formats. */
+  /** Download: the PDF with annotations drawn in, the PDF as imported, or the notes as PDF or Word (Google Docs opens Word files). */
   async function exportAs(format: ExportFormat) {
     if (!active) return;
     setExportError(null);
-    const base = active.name.replace(/\.[a-z0-9]{1,5}$/i, "") || "document";
-    const input = { fileName: active.name, notes, highlights, summaries };
-    if (format === "markdown") return saveFile(notesToMarkdown(input), exportFileName(active.name), "text/markdown");
-    if (format === "text") return saveFile(notesToText(input), `${base}-notes.txt`, "text/plain");
-    if (format === "html") return saveFile(notesToHtml(input), `${base}-notes.html`, "text/html");
-    const record = await db.collection("readerFiles").get(active.id);
-    if (!record) return setExportError("The document is no longer saved on this device.");
-    if (format === "original") return saveFile(record.data, `${base}.pdf`, "application/pdf");
+    const base = baseName(active.name);
+    const input = { fileName: active.name, notebook: notebook.text, highlights, summaries };
     setExporting(true);
     try {
-      const bytes = await annotatedPdf({ data: record.data, name: active.name, pages, highlights, drawings, notes, summaries });
+      if (format === "notes-pdf") return saveFile(await notesPdf(input), `${base} - notes.pdf`, "application/pdf");
+      if (format === "notes-word" || format === "notes-gdocs") {
+        return saveFile(await notesDocx(input), `${base} - notes.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      }
+      const record = await db.collection("readerFiles").get(active.id);
+      if (!record) return setExportError("The document is no longer saved on this device.");
+      if (format === "original") return saveFile(record.data, `${base}.pdf`, "application/pdf");
+      const bytes = await annotatedPdf({ data: record.data, name: active.name, pages, highlights, drawings, notebook: notebook.text, summaries });
       saveFile(new Uint8Array(bytes), `${base} (annotated).pdf`, "application/pdf");
     } catch (e) {
       setExportError(e instanceof Error ? e.message : String(e));
@@ -480,17 +449,16 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
 
   // ---------- derived data for the pages ----------
   const highlightsByPage = useMemo(() => groupByPage(highlights), [highlights]);
-  const notesByPage = useMemo(() => groupByPage(notes), [notes]);
   const drawingsByPage = useMemo(() => groupByPage(drawings), [drawings]);
-  const markedPages = useMemo(() => new Set(notes.map((n) => n.page)), [notes]);
+  const markedPages = useMemo(() => new Set([...highlights, ...drawings].map((x) => x.page)), [highlights, drawings]);
   const activeHighlight = highlights.find((h) => h.id === activeMark?.id);
   const lostCount = useMemo(() => {
     const lost = (item: { page: number; start: number; end: number; quote: string; prefix: string; suffix: string }) => {
       const page = pages[item.page - 1];
       return item.quote !== "" && page !== undefined && resolveAnchor(page.text.text, item) === null;
     };
-    return highlights.filter(lost).length + notes.filter(lost).length;
-  }, [highlights, notes, pages]);
+    return highlights.filter(lost).length;
+  }, [highlights, pages]);
 
   function onDragOver(e: DragEvent) {
     if (Array.from(e.dataTransfer.types).includes("Files")) {
@@ -514,13 +482,13 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
       <NotesPanel
         layout={notesLayout}
         onLayout={setNotesLayout}
-        notes={notes}
-        currentPage={currentPage}
-        onShow={(page, start) => scrollToOffset(rootRef.current, page, start)}
-        onAddPageNote={addPageNote}
-        onEditNote={(id, text) => void annotations.editNote(id, text)}
-        onRemoveNote={(id) => void annotations.removeNote(id)}
-        onDownload={download}
+        text={notebook.text}
+        ready={notebook.ready}
+        saving={notebook.saving}
+        onText={notebook.setText}
+        caretRef={caretRef}
+        focusRequest={focusRequest}
+        onDownload={() => void exportAs("notes-pdf")}
         onClose={() => setNotesOpen(false)}
       />
     ) : null;
@@ -528,7 +496,16 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   return (
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
-        library={library({ onInfo: () => setInfoOpen(true) })}
+        library={library}
+        file={{
+          name: active?.name ?? null,
+          onImport,
+          onOpenLink,
+          onInfo: () => setInfoOpen(true),
+          onRemove: () => active && onRemove(active.id),
+        }}
+        theme={theme}
+        onTheme={setTheme}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
@@ -555,7 +532,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         onZoomOut={() => zoomTo(stepScale(scale, -1))}
         onFit={() => setZoom("fit")}
         notesOpen={notesOpen}
-        noteCount={notes.length}
+        hasNotes={notebook.text.trim() !== ""}
         onNotes={() => setNotesOpen(!notesOpen)}
         onSummary={() => setSummaryOpen(true)}
         onExport={(format) => void exportAs(format)}
@@ -579,14 +556,19 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
           pageWidth={firstPage.width}
           pageHeight={firstPage.height}
           info={active.info}
-          noteCount={notes.length}
+          noteCount={notebook.text.trim() ? 1 : 0}
           markCount={highlights.length + drawings.length}
           onClose={() => setInfoOpen(false)}
         />
       )}
       {error && <p role="alert" className="rd-error">{error}</p>}
       {exportError && <p role="alert" className="rd-error">{exportError}</p>}
-      {exporting && <p className="rd-warn" aria-live="polite">Preparing your PDF…</p>}
+      {exporting && <p className="rd-warn" aria-live="polite">Preparing your download…</p>}
+      {busy && (
+        <p className="rd-busy" role="status">
+          <span className="rd-spinner" aria-hidden="true" /> {busy}
+        </p>
+      )}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
       <div className="rd-body">
@@ -600,8 +582,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
           >
             {!hasPages && (
               <div className="rd-empty">
-                <p className="rd-empty-title">{loading ? "Opening…" : "Open something to read"}</p>
-                {!loading && (
+                <p className="rd-empty-title">{busy ?? (loading ? "Opening…" : "Open something to read")}</p>
+                {!loading && !busy && (
                   <p className="rd-empty-sub">
                     Open a PDF, Word document, web page, text or image — or paste a link, or drop a file here. Everything you mark stays on this device.
                   </p>
@@ -615,7 +597,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
                 number={i + 1}
                 scale={scale}
                 highlights={highlightsByPage.get(i + 1) ?? NO_HIGHLIGHTS}
-                notes={notesByPage.get(i + 1) ?? NO_NOTES}
+                notes={NO_NOTES}
                 drawings={drawingsByPage.get(i + 1) ?? NO_DRAWINGS}
                 matches={matchesByPage.get(i + 1) ?? NO_MATCHES}
                 currentMatch={current && current.page === i + 1 ? current : null}
@@ -639,14 +621,13 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
 
       {pending && (
         <SelectionBar
-          key={`${startWith}:${pending.pieces.map((p) => `${p.page}:${p.start}`).join("|")}`}
+          key={pending.pieces.map((p) => `${p.page}:${p.start}`).join("|")}
           pending={pending}
           color={color}
           tone={tone}
-          startWith={startWith}
           define={define}
           onMark={(c, style) => void mark(pending.pieces, c, style)}
-          onNoteText={(text) => void onNoteText(text)}
+          onNote={() => quoteToNotes(pending.pieces)}
           onCopy={copySelection}
           onDismiss={dismissSelection}
         />
