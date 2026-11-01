@@ -6,23 +6,23 @@ Every library and font bundled in Readie, with its license. Check this list befo
 |---|---|---|---|
 | PDF.js (pdfjs-dist) | 5.4.394 | Apache-2.0 | `@prime/pdf` (the only package that imports it) |
 | Dexie | 4.4.7 | Apache-2.0 | `@prime/storage` |
-| Lucide (lucide-react) | 1.61.0 | ISC | `@prime/design` (close icon) |
+| Lucide (lucide-react) | 1.64.0 | ISC | `@prime/design` (close icon) |
 | Inter (@fontsource/inter) | 5.3.0 | SIL OFL 1.1 | `@prime/design` |
 | Source Serif 4 (@fontsource/source-serif-4) | 5.3.1 | SIL OFL 1.1 | `@prime/design` |
 | Arimo (@fontsource/arimo) | 5.3.0 | SIL OFL 1.1 | `@prime/tool-reader` (text layer; same letter widths as Arial and Helvetica) |
 | Tinos (@fontsource/tinos) | 5.3.0 | SIL OFL 1.1 | `@prime/tool-reader` (text layer; same letter widths as Times New Roman) |
 | Cousine (@fontsource/cousine) | 5.3.0 | SIL OFL 1.1 | `@prime/tool-reader` (text layer; same letter widths as Courier New) |
 | WordNet 3.1 (wordnet-db) | 3.1.14 | WordNet License (Princeton, permissive; notice below) | dictionary data built by `scripts/build-dictionary.mjs`, served from `/dict/` |
-| Lucide (lucide-react) | 1.61.0 | ISC | `@prime/tool-reader` (toolbar and panel icons) |
+| Lucide (lucide-react) | 1.64.0 | ISC | `@prime/tool-reader` (toolbar and panel icons) |
 | pdf-lib | 1.17.1 | MIT | `@prime/tool-reader` (makes PDFs from other documents; draws annotations into downloaded PDFs) |
 | mammoth | 1.13.0 | BSD-2-Clause | `@prime/tool-reader` (reads Word .docx), loaded only when a .docx is opened |
 | mammoth's bundled libraries: JSZip (used under MIT), @xmldom/xmldom, underscore, xmlbuilder, base64-js (MIT); lop, dingbat-to-unicode (BSD-2-Clause) | see package-lock.json | MIT / BSD-2-Clause | inside mammoth |
-| docx | 9.5.1 | MIT | `@prime/tool-reader` (writes notes as Word .docx), loaded only when you download notes as Word or for Google Docs |
+| docx | 9.15.0 | MIT | `@prime/tool-reader` (writes notes as Word .docx), loaded only when you download notes as Word or for Google Docs |
 | docx's bundled libraries: JSZip (used under MIT), hash.js, nanoid, xml, xml-js | see package-lock.json | MIT | inside docx |
 | DejaVu fonts (subsets embedded in `apps/reader/public/sample/welcome.pdf`, the sample paper) | 2.37 | Bitstream Vera / DejaVu license (free, embedding allowed) | the sample paper only |
 | IM Fell English (letter outlines of "R" and "Readie", by Igino Marini) | 5.3.0 (@fontsource) | SIL OFL 1.1 | the Readie logo and wordmark (`site/icon.svg`, `site/wordmark.svg`, app icons); only the outlines are used, no font file is shipped |
 | React, React DOM, React Router | see package.json | MIT | apps and packages |
-| marked | 16.4.1 | MIT | `scripts/build-docs.mjs` (docs to PDF), development only, not shipped |
+| marked | 18.1.2 | MIT | `scripts/build-docs.mjs` (docs to PDF), development only, not shipped |
 | Vite, Vitest, Playwright, TypeScript, ESLint | see package.json | MIT / Apache-2.0 | development only, not shipped |
 
 PDF.js license text: https://github.com/mozilla/pdf.js/blob/master/LICENSE

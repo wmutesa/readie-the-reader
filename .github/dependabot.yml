@@ -8,6 +8,10 @@ updates:
     groups:
       dev-tools:
         dependency-type: development
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1 for now; take TypeScript 7 once it does.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

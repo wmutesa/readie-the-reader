@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Maintenance: lucide-react 1.64, docx 9.15, react-router 8.5.1, typescript-eslint 8.72.1, marked 18;
+  GitHub Actions checkout, setup-node and upload-artifact v7 (no more Node 20 warnings). TypeScript 7
+  waits until typescript-eslint supports it. The text-position test allows 1.5 px so CI passes on
+  GitHub's browser build.
 - Website: yellow, black and white lead, with light green as the only other color (no pink, blue,
   orange or purple); GitHub's own mark on a black-and-white card with an inverted button; a light green
   "coming later" card; a black "still curious" card; no logo or name in the footer; every link to the

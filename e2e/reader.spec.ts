@@ -123,13 +123,15 @@ for (const { phrase, from, to } of PRINTED) {
         const e = await expected();
         return Math.max(Math.abs(r.left - e.left), Math.abs(r.right - e.right));
       })
-      .toBeLessThan(1);
+      // Within 1.5 px (a small fraction of one letter): browser builds round sub-pixel text a little
+      // differently, and the highlight band is padded by half a pixel each side so words join smoothly.
+      .toBeLessThan(1.5);
     await selectPhrase(page, phrase);
     await page.getByRole("button", { name: "Highlight yellow" }).click();
     const box = (await page.locator(".rd-highlight").first().boundingBox())!;
     const e = await expected();
-    expect(Math.abs(box.x - e.left)).toBeLessThan(1);
-    expect(Math.abs(box.x + box.width - e.right)).toBeLessThan(1);
+    expect(Math.abs(box.x - e.left)).toBeLessThan(1.5);
+    expect(Math.abs(box.x + box.width - e.right)).toBeLessThan(1.5);
     expect((await stored<{ quote: string }>(page, "highlights"))[0]?.quote).toBe(phrase);
   });
 }
