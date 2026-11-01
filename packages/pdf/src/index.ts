@@ -53,8 +53,12 @@ export interface PdfPage {
   getTextItems(): Promise<PdfTextItem[]>;
   /** Text of the page with offsets (what selections and highlights refer to). */
   getText(): Promise<PageText & { items: PdfTextItem[] }>;
-  /** Draws the page onto a canvas at `scale` (1 = 72 dpi). Call cancel() before drawing again. */
-  render(canvas: HTMLCanvasElement, scale: number): RenderHandle;
+  /**
+   * Draws the page onto a canvas at `scale` (1 = 72 dpi). The canvas gets `pixelRatio` device
+   * pixels per CSS pixel (the screen's density, so text stays sharp on Retina displays); size it
+   * with CSS. Call cancel() before drawing again.
+   */
+  render(canvas: HTMLCanvasElement, scale: number, pixelRatio?: number): RenderHandle;
   /** Screen boxes for every item at `scale`, in the same order as getTextItems(). */
   layout(items: readonly PdfTextItem[], scale: number): ScreenBox[];
 }
@@ -63,6 +67,23 @@ export interface PdfDocument {
   readonly numPages: number;
   getPage(number: number): Promise<PdfPage>;
   destroy(): Promise<void>;
+}
+
+/** Safari refuses canvases above about 16.7 million pixels; stay under it. */
+export const MAX_CANVAS_PIXELS = 16_000_000;
+
+function defaultPixelRatio(): number {
+  return typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+}
+
+/**
+ * Device pixels per CSS pixel for a page of `width` × `height` CSS pixels: the screen density,
+ * lowered only as far as needed to keep the canvas under MAX_CANVAS_PIXELS.
+ */
+export function cappedPixelRatio(width: number, height: number, pixelRatio: number): number {
+  const area = width * height;
+  if (area <= 0) return pixelRatio;
+  return Math.min(pixelRatio, Math.sqrt(MAX_CANVAS_PIXELS / area));
 }
 
 export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocument> {
@@ -101,13 +122,19 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
           const items = await getTextItems();
           return { ...buildPageText(items), items };
         },
-        render(canvas, scale) {
+        render(canvas, scale, pixelRatio = defaultPixelRatio()) {
           const viewport = page.getViewport({ scale });
-          canvas.width = Math.floor(viewport.width);
-          canvas.height = Math.floor(viewport.height);
+          const ratio = cappedPixelRatio(viewport.width, viewport.height, pixelRatio);
+          canvas.width = Math.floor(viewport.width * ratio);
+          canvas.height = Math.floor(viewport.height * ratio);
           const context = canvas.getContext("2d");
           if (!context) throw new Error("Canvas is not available");
-          const task = page.render({ canvasContext: context, viewport, canvas });
+          const task = page.render({
+            canvasContext: context,
+            viewport,
+            canvas,
+            transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+          });
           return { done: task.promise, cancel: () => task.cancel() };
         },
         layout(items, scale) {

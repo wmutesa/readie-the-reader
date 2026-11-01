@@ -9,6 +9,7 @@ export interface Annotations {
   ready: boolean;
   addHighlights(records: HighlightRecord[]): Promise<void>;
   removeHighlight(id: string): Promise<void>;
+  recolorHighlight(id: string, color: HighlightRecord["color"]): Promise<void>;
   addNote(record: NoteRecord): Promise<void>;
   editNote(id: string, text: string): Promise<void>;
   removeNote(id: string): Promise<void>;
@@ -87,6 +88,17 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
     [db, change],
   );
 
+  const recolorHighlight = useCallback(
+    async (id: string, color: HighlightRecord["color"]) => {
+      const existing = (loaded && loaded.fileId === fileId ? loaded.highlights : []).find((h) => h.id === id);
+      if (!existing) return;
+      const next = { ...existing, color };
+      await db.collection("highlights").put(next);
+      change((prev) => ({ ...prev, highlights: prev.highlights.map((h) => (h.id === id ? next : h)) }));
+    },
+    [db, change, loaded, fileId],
+  );
+
   const addNote = useCallback(
     async (record: NoteRecord) => {
       updateNotes((prev) => [...prev, record]);
@@ -147,6 +159,6 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
     notes: data.notes,
     summaries: data.summaries,
     ready: fileId === null || current !== null,
-    addHighlights, removeHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary,
+    addHighlights, removeHighlight, recolorHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary,
   };
 }

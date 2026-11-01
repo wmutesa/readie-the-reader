@@ -19,7 +19,7 @@ function Thumb({ loaded, number, active, marked, onSelect }: { loaded: LoadedPag
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !near) return;
-    const handle = loaded.page.render(canvas, THUMB_WIDTH / loaded.page.width);
+    const handle = loaded.page.render(canvas, THUMB_WIDTH / loaded.page.width); // sharp on Retina too
     handle.done.catch(() => undefined);
     return () => handle.cancel();
   }, [loaded, near]);

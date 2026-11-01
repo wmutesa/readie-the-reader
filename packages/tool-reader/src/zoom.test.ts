@@ -3,15 +3,15 @@ import { DEFAULT_SCALE, fitScale, stepScale } from "./zoom";
 
 describe("fitScale", () => {
   it("makes the page, plus the comment column, fill the width without overflowing", () => {
-    expect(fitScale(1000, 500, 0)).toBe(2);
+    expect(fitScale(700, 500, 0)).toBe(1.4);
     const scale = fitScale(988, 612, 272);
     expect(612 * scale + 272).toBeLessThanOrEqual(988);
     expect(988 - (612 * scale + 272)).toBeLessThan(612 * 0.01 + 1);
   });
 
-  it("stays between the smallest and largest zoom, and waits for a measurement", () => {
+  it("stays between the smallest zoom and a comfortable reading size, and waits for a measurement", () => {
     expect(fitScale(100, 612, 0)).toBe(0.5);
-    expect(fitScale(10000, 100, 0)).toBe(3);
+    expect(fitScale(10000, 100, 0)).toBe(1.6);
     expect(fitScale(0, 612, 0)).toBe(DEFAULT_SCALE);
   });
 });

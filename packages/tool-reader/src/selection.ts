@@ -97,3 +97,29 @@ export function rectsForRange(layer: HTMLElement, start: number, end: number): D
   }
   return rects;
 }
+
+/** The page and character offset under a screen point, or null when the point is not on text. */
+export function offsetFromPoint(root: HTMLElement, x: number, y: number): { page: number; offset: number } | null {
+  const doc = root.ownerDocument as Document & {
+    caretPositionFromPoint?(x: number, y: number): { offsetNode: Node; offset: number } | null;
+    caretRangeFromPoint?(x: number, y: number): Range | null;
+  };
+  let node: Node | null = null;
+  let offset = 0;
+  const position = doc.caretPositionFromPoint?.(x, y);
+  if (position) {
+    node = position.offsetNode;
+    offset = position.offset;
+  } else {
+    const range = doc.caretRangeFromPoint?.(x, y);
+    if (range) {
+      node = range.startContainer;
+      offset = range.startOffset;
+    }
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return null;
+  const span = node.parentElement?.closest<HTMLElement>("[data-start]");
+  const page = Number(span?.closest<HTMLElement>("[data-page]")?.dataset.page);
+  if (!span || !Number.isFinite(page)) return null;
+  return { page, offset: Number(span.dataset.start) + offset };
+}

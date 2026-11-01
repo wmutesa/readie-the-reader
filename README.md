@@ -6,25 +6,28 @@ your own device: no account, no server, no tracking.
 
 ## What it does
 
-- **Exact selection.** Drag across words, lines or pages. The selection and the highlight sit on the
-  letters you see (see "How accurate is the selection?" below).
-- **Four highlight colors** (no meanings). They survive zoom and reload, and are found again if the text moves.
-- **Notes and comments.** Select text, press **Note**, and save it as a *Note* (goes to the sidebar list as
-  "p.4 · l.9") or a *Comment* (stays in the margin beside the line, with a connector, replies and resolve).
-  The **+** button writes a note about a whole page.
-- **Find in document.** Case-insensitive, finds phrases that run onto the next line, counts matches, steps
-  with Enter / Shift+Enter or the arrows. `Ctrl/⌘ + F` focuses it. `Esc` clears it.
-- **Pages rail** with a dot on every page that has notes or comments; click to jump.
-- **Page jump** ("Page 4 of 12"), **zoom** (− / + / **Fit width**, the default), and it reopens on the page where you stopped.
-- **Sidebar** with Notes, Comments and Highlights. Highlights filter by page and color, jump to the exact text,
-  copy and remove.
-- **Add summary.** Write in your own words for the current page, a page range or the whole PDF. Drafts
-  autosave. PRIME Reader never writes, fixes or grades it for you.
-- **Download notes as Markdown**: notes, comments with replies, highlights and summaries.
-- **Library.** Import several PDFs (button or drag and drop), switch between them, remove one with its notes.
+- **Sharp pages, like Preview.** Pages are drawn at your screen's full density (twice as sharp on a Retina
+  Mac), and redrawn when you zoom, so a PDF looks as crisp as the original.
+- **Exact selection.** Drag across words, lines or pages; double-click a word. The selection lands on the
+  letters you see (see "How accurate is the selection?").
+- **Highlights under the ink.** Four colors (no meanings). The page is drawn on top of the color with a
+  multiply blend, the way a real highlighter works, so the text stays black. Click a highlight to change its
+  color, add a note to it, or remove it.
+- **Notes in a floating panel.** Select text and press **Note**, or press **+** for a note on the whole page.
+  Notes show as "p.4 · l.9" with the quoted text. Drag the panel anywhere by its header (or move it with the
+  arrow keys on its grip), resize it from the corner; it stays where you put it.
+- **Define** shows dictionary definitions from WordNet, served by this site itself (no outside service), and
+  finds regular forms ("jumps" → "jump"). On a Mac you can also Force Click a word, or right-click it and
+  choose **Look Up**, for Apple's Dictionary. A web page cannot open Apple's or Windows' dictionaries itself.
+- **Zoom.** Trackpad pinch (or Ctrl + scroll) zooms around the pointer; ⌘+ / ⌘− / ⌘0 (Ctrl on Windows);
+  toolbar buttons; **Fit width** is the default (up to a comfortable 160%).
+- **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
+  `Ctrl/⌘ + F` focuses it.
+- **Pages rail** with a dot on pages that have notes; page box ("1 / 12"); reopens where you stopped.
+- **Summary** (toolbar): write in your own words per page, page range or whole PDF; drafts autosave.
+- **Download notes as Markdown** (notes, highlights and summaries).
+- **Documents menu** (click the title): switch PDFs, import (or drag a PDF onto the window), remove one with its notes.
 - Light and dark mode follow your system.
-
-**Define** shows a card, but no dictionary is installed yet. **Check my understanding** is switched off.
 
 ## Run it
 
@@ -66,7 +69,7 @@ In your browser's IndexedDB, under the site `http://localhost:5175`, in the data
 |---|---|
 | `readerFiles` | each imported PDF (the file itself), its name and the page you were on |
 | `highlights` | color, page, character range and the quoted text |
-| `readerNotes` | notes and comments, with their replies and resolved state |
+| `readerNotes` | your notes (comments from earlier versions are kept and shown as notes) |
 | `summaries` | your summaries, one per page, range or whole PDF |
 
 Nothing is sent anywhere. Clearing the site's data in the browser deletes everything. Other browsers and
@@ -87,6 +90,7 @@ Known limits:
 - Fonts with other letter widths (for example TeX's Computer Modern) are stretched to the right total width
   per run of text. They are close, but a letter in the middle of a long run can be off by a few pixels.
 - Bold and italic are drawn with the regular weight's widths, with the same per-run correction.
+- The dictionary knows regular endings (-s, -ed, -ing, -er) but not irregular forms such as "went".
 - Scanned PDFs have no text, so there is nothing to select (there is no OCR).
 - Rotated pages and vertical text are not handled yet.
 - All pages of a PDF are read when it opens, so a very long PDF takes a moment before it shows. Pages far from the window are not drawn.
@@ -98,10 +102,11 @@ npm test           # unit tests
 npm run typecheck
 npm run lint
 npm run build
-npm run e2e        # browser tests (Playwright): real mouse drags, notes, comments, find, summary, export
+npm run e2e        # browser tests (Playwright): real mouse drags, highlight pixels, notes panel, dictionary, zoom
 ```
 
-`tests/fixtures/make-sample-pdf.py` rebuilds the sample PDF.
+`tests/fixtures/make-sample-pdf.py` rebuilds the sample PDF. `scripts/build-dictionary.mjs` builds the
+dictionary files; `npm run dev` and `npm run build` run it automatically (it skips itself when up to date).
 
 ## Layout
 

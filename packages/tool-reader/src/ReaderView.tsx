@@ -1,5 +1,5 @@
 import type { Database, PrimeSchema } from "@prime/storage";
-import { LibraryControls } from "./LibraryControls";
+import { LibraryMenu } from "./LibraryMenu";
 import { useDocument } from "./useDocument";
 import { Viewer } from "./Viewer";
 import "./reader.css";
@@ -22,9 +22,11 @@ export function ReaderView({ db }: ReaderViewProps) {
       onImport={(file) => void library.importFile(file)}
       onRememberPage={library.rememberPage}
       library={
-        <LibraryControls
+        <LibraryMenu
           files={library.files}
           activeId={library.active?.id ?? null}
+          activeName={library.active?.name ?? ""}
+          pageCount={library.active?.pages.length ?? 0}
           onOpen={(id) => void library.open(id)}
           onImport={(file) => void library.importFile(file)}
           onRemove={(id) => void library.removeFile(id)}

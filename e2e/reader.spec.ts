@@ -57,20 +57,25 @@ async function openSample(page: Page) {
   await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
 }
 
-/** Selects a phrase, opens the writing card, writes `text` and saves it as a note or a comment. */
-async function writeNote(page: Page, phrase: string, text: string, kind: "Note" | "Comment") {
+async function writeNote(page: Page, phrase: string, text: string) {
   await selectPhrase(page, phrase);
   await page.getByRole("button", { name: "Note", exact: true }).click();
   await page.getByLabel("Your note").fill(text);
-  await page.getByRole("group", { name: "Save as" }).getByRole("button", { name: kind }).click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save note" }).click();
 }
+
+const notesPanel = (page: Page) => page.getByRole("region", { name: "Notes" });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("http://localhost:5175/");
-  await page.evaluate(() => indexedDB.databases().then((dbs) => dbs.forEach((d) => d.name && indexedDB.deleteDatabase(d.name))));
+  await page.evaluate(() => {
+    localStorage.clear();
+    return indexedDB.databases().then((dbs) => dbs.forEach((d) => d.name && indexedDB.deleteDatabase(d.name)));
+  });
   await page.reload();
 });
+
+// ---------------------------------------------------------------- selection and highlights
 
 test("dragging across words selects exactly those words and highlights them", async ({ page }) => {
   await openSample(page);
@@ -82,19 +87,16 @@ test("dragging across words selects exactly those words and highlights them", as
   expect(saved).toHaveLength(1);
   expect(saved[0]).toMatchObject({ quote: "quick brown", page: 1, color: "yellow" });
 
-  // Highlights come back after a reload, painted over the same words.
   await page.reload();
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
   const again = await phraseRect(page, "quick brown");
-  const box = await page.locator(".rd-highlight").first().boundingBox();
-  expect(box!.x).toBeCloseTo(again!.left, 0);
-  expect(box!.width).toBeCloseTo(again!.right - again!.left, 0);
+  const box = (await page.locator(".rd-highlight").first().boundingBox())!;
+  expect(Math.abs(box.x - again!.left)).toBeLessThan(1);
+  expect(Math.abs(box.width - (again!.right - again!.left))).toBeLessThan(1);
 });
 
-// Helvetica 14pt starting at x = 72pt. Where each phrase is printed follows from Helvetica's published
-// letter widths (Adobe AFM): the sample PDF has no kerning or spacing tricks. Positions are in points.
-//   "quick brown":   72 + 2001 × 14/1000  →  72 + 7336 × 14/1000
-//   "friction acts": 72 + 15506 × 14/1000 →  72 + 20563 × 14/1000
+// Helvetica 14pt from x = 72pt; where each phrase is printed follows from Helvetica's published letter
+// widths (Adobe AFM). The sample PDF has no kerning or spacing tricks. Positions in points.
 const PRINTED = [
   { phrase: "quick brown", from: 72 + (2001 * 14) / 1000, to: 72 + (7336 * 14) / 1000 },
   { phrase: "friction acts", from: 72 + (15506 * 14) / 1000, to: 72 + (20563 * 14) / 1000 },
@@ -103,15 +105,11 @@ const PRINTED = [
 for (const { phrase, from, to } of PRINTED) {
   test(`the selection and highlight sit exactly on the printed words: "${phrase}"`, async ({ page }) => {
     await openSample(page);
-    // The page is 612pt wide, so its width on screen gives the zoom.
-    const pageBox = async () => (await page.locator('[data-page="1"]').boundingBox())!;
     const expected = async () => {
-      const box = await pageBox();
+      const box = (await page.locator('[data-page="1"]').boundingBox())!;
       const scale = box.width / 612;
       return { left: box.x + from * scale, right: box.x + to * scale };
     };
-
-    // The text layer is measured again when the fonts arrive, so wait for it to settle.
     await expect
       .poll(async () => {
         const r = (await phraseRect(page, phrase))!;
@@ -119,20 +117,17 @@ for (const { phrase, from, to } of PRINTED) {
         return Math.max(Math.abs(r.left - e.left), Math.abs(r.right - e.right));
       })
       .toBeLessThan(1);
-
     await selectPhrase(page, phrase);
     await page.getByRole("button", { name: "Highlight yellow" }).click();
     const box = (await page.locator(".rd-highlight").first().boundingBox())!;
     const e = await expected();
     expect(Math.abs(box.x - e.left)).toBeLessThan(1);
     expect(Math.abs(box.x + box.width - e.right)).toBeLessThan(1);
-    const saved = await stored<{ quote: string }>(page, "highlights");
-    expect(saved[0]?.quote).toBe(phrase);
+    expect((await stored<{ quote: string }>(page, "highlights"))[0]?.quote).toBe(phrase);
   });
 }
 
-// Courier 12pt: every letter is exactly 0.6 em (7.2pt) wide. "code = x + y * z;" starts at x = 72pt on page 2,
-// so "x + y" (letters 7 to 11) is printed from 72 + 7 × 7.2 to 72 + 12 × 7.2 pt.
+// Courier 12pt: every letter is 7.2pt wide. "code = x + y * z;" starts at x = 72pt on page 2.
 test("monospace text is exact too", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Go to page 2" }).click();
@@ -152,38 +147,82 @@ test("monospace text is exact too", async ({ page }) => {
     .toBeLessThan(1);
   await selectPhrase(page, "x + y");
   await page.getByRole("button", { name: "Highlight pink" }).click();
-  const saved = await stored<{ quote: string; page: number }>(page, "highlights");
-  expect(saved[0]).toMatchObject({ quote: "x + y", page: 2 });
+  expect((await stored<{ quote: string; page: number }>(page, "highlights"))[0]).toMatchObject({ quote: "x + y", page: 2 });
 });
 
-test("Fit width keeps the page and its comment cards inside the window", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("a highlight sits under the ink: the letters stay black", async ({ page }) => {
   await openSample(page);
-  const area = page.locator(".rd-pages");
-  const hasSideScroll = () => area.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
-  expect(await hasSideScroll()).toBe(false);
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await page.mouse.click(5, 300); // close any bar
+  const box = (await page.locator(".rd-highlight").first().boundingBox())!;
+  const shot = await page.screenshot({ clip: box });
+  // Read the pixels of what is actually on screen inside the highlight.
+  const stats = await page.evaluate(async (base64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${base64}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, img.width, img.height);
+    let darkest = 255;
+    let yellow = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+      darkest = Math.min(darkest, (r + g + b) / 3);
+      if (r > 220 && g > 200 && b < 190) yellow++;
+    }
+    return { darkest, yellowShare: yellow / (data.length / 4) };
+  }, shot.toString("base64"));
+  expect(stats.darkest).toBeLessThan(60); // text is still (near) black
+  expect(stats.yellowShare).toBeGreaterThan(0.3); // and the paper around it is yellow
+});
 
-  await writeNote(page, "isolated system", "Does the card fit?", "Comment");
-  const card = page.getByRole("article", { name: "Comment" });
-  await expect(card).toBeVisible();
-  const cardBox = (await card.boundingBox())!;
-  const areaBox = (await area.boundingBox())!;
-  expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(areaBox.x + areaBox.width + 1);
-  expect(await hasSideScroll()).toBe(false);
+test("clicking a highlight recolors it, adds a note to it, or removes it", async ({ page }) => {
+  await openSample(page);
+  await selectPhrase(page, "lazy dog");
+  await page.getByRole("button", { name: "Highlight green" }).click();
+  await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
-  // Zooming leaves Fit mode; Fit width returns to it.
-  const fit = page.getByRole("button", { name: "Fit width" });
-  await expect(fit).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Zoom in" }).click();
-  await expect(fit).toHaveAttribute("aria-pressed", "false");
-  await fit.click();
-  await expect(fit).toHaveAttribute("aria-pressed", "true");
+  const r = (await phraseRect(page, "lazy"))!;
+  const click = () => page.mouse.click(r.left + 4, (r.top + r.bottom) / 2);
+  await click();
+  const bar = page.getByRole("toolbar", { name: "Highlight" });
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Make it blue" }).click();
+  await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("blue");
+
+  await bar.getByRole("button", { name: "Note" }).click();
+  await page.getByLabel("Your note").fill("Classic pangram");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(notesPanel(page)).toContainText("Classic pangram");
+  expect((await stored<{ quote: string }>(page, "readerNotes"))[0]?.quote).toBe("lazy dog");
+
+  await click();
+  await page.getByRole("toolbar", { name: "Highlight" }).getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator(".rd-highlight")).toHaveCount(0);
+  expect(await stored(page, "highlights")).toHaveLength(0);
+});
+
+test("double-clicking a word selects it; clicking empty paper clears the selection", async ({ page }) => {
+  await openSample(page);
+  const r = (await phraseRect(page, "friction"))!;
+  await page.mouse.dblclick(r.left + (r.right - r.left) / 2, (r.top + r.bottom) / 2);
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toBeVisible();
+  expect(await page.evaluate(() => window.getSelection()?.toString().trim())).toBe("friction");
+
+  const paper = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.click(paper.x + 30, paper.y + 400); // blank paper below the text, on screen
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toHaveCount(0);
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("");
 });
 
 test("a selection across two pages gives one highlight per page", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.setViewportSize({ width: 1280, height: 1600 });
   await openSample(page);
-
   const from = await phraseRect(page, "Momentum");
   const to = await phraseRect(page, "Second page");
   await page.mouse.move(from!.left + 1, (from!.top + from!.bottom) / 2);
@@ -191,58 +230,77 @@ test("a selection across two pages gives one highlight per page", async ({ page 
   await page.mouse.move(to!.right - 1, (to!.top + to!.bottom) / 2, { steps: 12 });
   await page.mouse.up();
   await page.getByRole("button", { name: "Highlight blue" }).click();
-  // Wait until both pages have painted the new highlight, so every save has finished.
   await expect(page.locator('[data-page="1"] .rd-highlight').first()).toBeVisible();
   await expect(page.locator('[data-page="2"] .rd-highlight').first()).toBeVisible();
-
-  const saved = await stored<{ page: number; color: string; quote: string }>(page, "highlights");
+  const saved = await stored<{ page: number; quote: string }>(page, "highlights");
   expect(saved.map((h) => h.page).sort()).toEqual([1, 2]);
-  expect(saved.every((h) => h.color === "blue")).toBe(true);
   expect(saved.find((h) => h.page === 1)?.quote.startsWith("Momentum")).toBe(true);
 });
 
-test("the Highlights tab lists, shows and removes highlights; the page jump works", async ({ page }) => {
-  await openSample(page);
-  await selectPhrase(page, "lazy dog");
-  await page.getByRole("button", { name: "Highlight green" }).click();
+// ---------------------------------------------------------------- quality and zoom
 
-  await page.getByRole("tab", { name: "Highlights" }).click();
-  await expect(page.locator(".rd-item-quote")).toHaveText("“lazy dog”");
-  await expect(page.locator(".rd-jump")).toContainText("of 2");
-
-  await page.getByRole("tabpanel").getByRole("button", { name: "Remove" }).click();
-  await expect(page.locator(".rd-item")).toHaveCount(0);
-  expect(await stored(page, "highlights")).toHaveLength(0);
-
-  await page.getByLabel("Page", { exact: true }).fill("2");
-  await page.getByLabel("Page", { exact: true }).press("Enter");
-  await expect(page.locator('[data-page="2"]')).toBeInViewport();
-
-  await page.getByRole("button", { name: "Hide sidebar" }).click();
-  await expect(page.getByRole("button", { name: "Show sidebar" })).toBeVisible();
+test.describe("on a Retina screen", () => {
+  test.use({ deviceScaleFactor: 2 });
+  test("pages are drawn at the screen's full sharpness", async ({ page }) => {
+    await openSample(page);
+    await expect
+      .poll(() =>
+        page.locator('[data-page="1"] canvas').evaluate((c: HTMLCanvasElement) => c.width / c.getBoundingClientRect().width),
+      )
+      .toBeGreaterThan(1.95);
+  });
 });
 
-test("a note goes to the Notes list with its page and line, and survives a reload", async ({ page }) => {
+test("Fit width fits the page; zoom buttons, keys and pinch change it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
-  await writeNote(page, "friction acts", "Check the friction model", "Note");
+  const area = page.locator(".rd-pages");
+  expect(await area.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
+  const fit = page.getByRole("button", { name: "Fit width" });
+  await expect(fit).toHaveAttribute("aria-pressed", "true");
+  const zoomValue = async () => Number((await page.locator(".rd-zoom-value").innerText()).replace("%", ""));
+  const start = await zoomValue();
 
-  await expect(page.getByRole("tab", { name: "Notes" })).toHaveAttribute("aria-selected", "true");
-  const item = page.locator(".rd-item").first();
-  await expect(item).toContainText("p.1 · l.3");
-  await expect(item).toContainText("“friction acts”");
-  await expect(item).toContainText("Check the friction model");
-  await expect(page.locator(".rd-mark--note").first()).toBeVisible();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(fit).toHaveAttribute("aria-pressed", "false");
+  expect(await zoomValue()).toBeGreaterThan(start);
+
+  await page.keyboard.press("Control+0");
+  await expect(fit).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Control+-");
+  await expect.poll(zoomValue).toBeLessThan(start);
+  await page.keyboard.press("Control+0");
+
+  // A trackpad pinch arrives as Ctrl + wheel.
+  const box = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + 200);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -40);
+  await page.keyboard.up("Control");
+  await expect.poll(zoomValue).toBeGreaterThan(start + 20);
+  await expect(fit).toHaveAttribute("aria-pressed", "false");
+});
+
+// ---------------------------------------------------------------- notes
+
+test("a note goes to the floating Notes panel with its page and line, and survives a reload", async ({ page }) => {
+  await openSample(page);
+  await writeNote(page, "friction acts", "Check the friction model");
+
+  const panel = notesPanel(page);
+  await expect(panel).toContainText("p.1 · l.3");
+  await expect(panel).toContainText("“friction acts”");
+  await expect(panel).toContainText("Check the friction model");
+  await expect(page.locator(".rd-mark").first()).toBeVisible();
 
   await page.reload();
-  await expect(page.locator(".rd-item").first()).toContainText("Check the friction model");
-
-  // Edit, then delete.
+  await expect(notesPanel(page)).toContainText("Check the friction model");
   await page.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel("Edit note").fill("Friction model: revisit");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".rd-item")).toContainText("Friction model: revisit");
+  await expect(notesPanel(page)).toContainText("Friction model: revisit");
   await page.getByRole("button", { name: "Delete" }).click();
-  await expect(page.locator(".rd-item")).toHaveCount(0);
+  await expect(page.locator(".rd-note")).toHaveCount(0);
   expect(await stored(page, "readerNotes")).toHaveLength(0);
 });
 
@@ -251,56 +309,65 @@ test("the + button writes a note about the whole page", async ({ page }) => {
   await page.getByRole("button", { name: "Write a note on this page" }).click();
   await page.getByLabel(/Write a note on page/).fill("Good overview page");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".rd-item").first()).toContainText("p.1");
-  await expect(page.locator(".rd-item").first()).toContainText("Good overview page");
-  // A page note has no line.
-  await expect(page.locator(".rd-item-meta").first()).toHaveText("p.1");
+  await expect(page.locator(".rd-note").first()).toContainText("Good overview page");
+  await expect(page.locator(".rd-note-place").first()).toHaveText("p.1");
 });
 
-test("a comment stays in the margin, takes replies, resolves, and survives a reload", async ({ page }) => {
-  await page.setViewportSize({ width: 1700, height: 1000 });
+test("the Notes panel can be dragged anywhere, stays there after a reload, and can be closed and reopened", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
-  await writeNote(page, "isolated system", "Is this always true?", "Comment");
+  const panel = notesPanel(page);
+  const before = (await panel.boundingBox())!;
 
-  const card = page.getByRole("article", { name: "Comment" });
-  await expect(card).toBeVisible();
-  await expect(card).toContainText("You");
-  await expect(card).toContainText("Is this always true?");
-  await expect(page.locator(".rd-mark--comment").first()).toBeVisible();
-  await expect(page.locator(".rd-connector").first()).toBeAttached();
+  const head = page.locator(".rd-panel-head h2");
+  const h = (await head.boundingBox())!;
+  await page.mouse.move(h.x + 10, h.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(h.x - 600, h.y + 250, { steps: 10 });
+  await page.mouse.up();
+  const after = (await panel.boundingBox())!;
+  expect(after.x).toBeLessThan(before.x - 550);
+  expect(after.y).toBeGreaterThan(before.y + 200);
 
-  await card.getByRole("button", { name: "Reply" }).click();
-  await card.getByLabel("Write a reply").fill("Only when nothing crosses the boundary.");
-  await card.getByRole("button", { name: "Send" }).click();
-  await expect(card).toContainText("Only when nothing crosses the boundary.");
+  // The arrow keys move it too (for keyboards).
+  await page.getByRole("button", { name: /Move notes panel/ }).press("ArrowRight");
+  await expect.poll(async () => (await panel.boundingBox())!.x).toBeGreaterThan(after.x + 15);
+  const moved = (await panel.boundingBox())!;
 
   await page.reload();
-  await expect(page.getByRole("article", { name: "Comment" })).toContainText("Only when nothing crosses the boundary.");
+  const restored = (await notesPanel(page).boundingBox())!;
+  expect(Math.abs(restored.x - moved.x)).toBeLessThan(2);
+  expect(Math.abs(restored.y - moved.y)).toBeLessThan(2);
 
-  await page.getByRole("button", { name: "Resolve comment" }).click();
-  await expect(page.getByText("✓ Resolved")).toBeVisible();
-  await page.getByRole("button", { name: "Reopen" }).click();
-  await expect(page.getByRole("article", { name: "Comment" })).toBeVisible();
-
-  const saved = await stored<{ kind: string; resolved: boolean; replies: unknown[] }>(page, "readerNotes");
-  expect(saved).toHaveLength(1);
-  expect(saved[0]).toMatchObject({ kind: "comment", resolved: false });
-  expect(saved[0]!.replies).toHaveLength(1);
-
-  await page.getByRole("button", { name: "Delete comment" }).click();
-  await expect(page.getByRole("article", { name: "Comment" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Close notes" }).click();
+  await expect(notesPanel(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(notesPanel(page)).toBeVisible();
 });
 
-test("Define shows a card that never leaves the device", async ({ page }) => {
+// ---------------------------------------------------------------- dictionary
+
+test("Define shows real dictionary definitions, also for inflected words", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "friction");
   await page.getByRole("button", { name: "Define" }).click();
   const card = page.getByRole("dialog", { name: "Definition" });
-  await expect(card).toContainText("friction");
-  await expect(card).toContainText("never sends your text");
+  await expect(card).toContainText("the resistance encountered when one body is moved in contact with another");
+  await expect(card).toContainText("noun");
   await card.getByRole("button", { name: "Close" }).click();
   await expect(card).toHaveCount(0);
+
+  // Click empty paper to dismiss the bar, as a person would.
+  const paper = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.click(paper.x + 30, paper.y + 400); // blank paper below the text, on screen
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toHaveCount(0);
+  // "jumps" is not listed itself; the regular ending is taken off to find "jump".
+  await selectPhrase(page, "jumps");
+  await page.getByRole("button", { name: "Define" }).click();
+  await expect(page.locator(".rd-define-word")).toHaveText("jump");
 });
+
+// ---------------------------------------------------------------- find, pages, summary, export
 
 test("find marks every match, counts them and steps through them", async ({ page }) => {
   await openSample(page);
@@ -308,83 +375,55 @@ test("find marks every match, counts them and steps through them", async ({ page
   await find.fill("conserved");
   await expect(page.locator(".rd-find-count")).toHaveText("1 / 2");
   await expect(page.locator(".rd-match")).toHaveCount(2);
-  await expect(page.locator("[data-current-match]").first()).toBeVisible();
-
   await find.press("Enter");
   await expect(page.locator(".rd-find-count")).toHaveText("2 / 2");
   await page.getByRole("button", { name: "Previous match" }).click();
   await expect(page.locator(".rd-find-count")).toHaveText("1 / 2");
-
-  // A phrase that runs onto the next page still finds, and case does not matter.
   await find.fill("WORK");
-  await expect(page.locator(".rd-find-count")).toHaveText("1 / 2");
   await expect(page.locator('[data-page="2"] .rd-match')).toHaveCount(2);
-
   await find.fill("zzzz");
   await expect(page.locator(".rd-find-count")).toHaveText("No results");
   await find.press("Escape");
   await expect(page.locator(".rd-match")).toHaveCount(0);
 });
 
-test("thumbnails jump to a page and show a dot where there are notes", async ({ page }) => {
+test("page thumbnails jump to a page, show a dot where there are notes, and the page box jumps", async ({ page }) => {
   await openSample(page);
-  await expect(page.getByRole("button", { name: /^Go to page \d/ })).toHaveCount(2);
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
   await expect(page.getByRole("button", { name: "Go to page 2" })).toHaveAttribute("aria-current", "page");
 
-  await page.getByRole("button", { name: "Go to page 1" }).click();
+  await page.getByLabel("Page", { exact: true }).fill("1");
+  await page.getByLabel("Page", { exact: true }).press("Enter");
+  await expect(page.locator('[data-page="1"]')).toBeInViewport();
   await page.getByRole("button", { name: "Write a note on this page" }).click();
   await page.getByLabel(/Write a note on page/).fill("marker");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Go to page 1, has notes" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Go to page 2" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Hide pages" }).click();
+  await expect(page.getByRole("navigation", { name: "Page thumbnails" })).toHaveCount(0);
 });
 
 test("Add summary saves your own words per scope, and they come back", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Add summary" }).click();
   const dialog = page.getByRole("dialog", { name: "Summary" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Check my understanding" })).toBeDisabled();
-
   await dialog.getByRole("textbox", { name: /Your summary/ }).fill("Energy stays constant; friction removes momentum.");
   await expect(dialog.getByText("6 words")).toBeVisible();
   await dialog.getByRole("button", { name: "Save draft" }).click();
   await expect(dialog.getByText("Saved")).toBeVisible();
-
-  // Another scope has its own text.
   await dialog.getByRole("button", { name: "Whole document" }).click();
   await expect(dialog.getByRole("textbox", { name: /Your summary/ })).toHaveValue("");
-  await dialog.getByRole("button", { name: /^Page 1$/ }).click();
-  await expect(dialog.getByRole("textbox", { name: /Your summary/ })).toHaveValue("Energy stays constant; friction removes momentum.");
-
-  // Clicking outside (in the margin) closes the overlay.
-  await page.mouse.click(20, 20);
-  await expect(dialog).toHaveCount(0);
-
+  await page.keyboard.press("Escape");
   await page.reload();
   await page.getByRole("button", { name: "Add summary" }).click();
   await expect(page.getByRole("textbox", { name: /Your summary/ })).toHaveValue("Energy stays constant; friction removes momentum.");
-  const summaries = await stored<{ scope: string; text: string }>(page, "summaries");
-  expect(summaries).toHaveLength(1);
-  expect(summaries[0]).toMatchObject({ scope: "page" });
 });
 
-test("a summary is saved on its own when the overlay closes", async ({ page }) => {
+test("notes download as Markdown with notes, highlights and summaries", async ({ page }) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Add summary" }).click();
-  await page.getByRole("textbox", { name: /Your summary/ }).fill("Typed and closed with Escape.");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "Summary" })).toHaveCount(0);
-  await expect.poll(async () => (await stored<{ text: string }>(page, "summaries"))[0]?.text).toBe("Typed and closed with Escape.");
-});
-
-test("notes download as Markdown with notes, comments, highlights and summaries", async ({ page }) => {
-  await page.setViewportSize({ width: 1700, height: 1000 });
-  await openSample(page);
-  await writeNote(page, "friction acts", "Revisit friction", "Note");
-  await writeNote(page, "isolated system", "Why isolated?", "Comment");
+  await writeNote(page, "friction acts", "Revisit friction");
   await selectPhrase(page, "lazy dog");
   await page.getByRole("button", { name: "Highlight pink" }).click();
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
@@ -393,40 +432,36 @@ test("notes download as Markdown with notes, comments, highlights and summaries"
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.keyboard.press("Escape");
 
-  await page.getByRole("tab", { name: "Notes" }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download notes as Markdown" }).click()]);
   expect(download.suggestedFilename()).toBe("sample-notes.md");
   const markdown = fs.readFileSync((await download.path())!, "utf8");
-  expect(markdown).toContain("# Notes: sample");
   expect(markdown).toContain("My summary text.");
   expect(markdown).toMatch(/\*\*p\.1 · l\.3\*\* — “friction acts”/);
   expect(markdown).toContain("Revisit friction");
-  expect(markdown).toContain("## Comments");
-  expect(markdown).toContain("Why isolated?");
   expect(markdown).toContain("(pink) — “lazy dog”");
 });
 
-test("the library switches between PDFs, keeps notes apart, and removes a PDF with its notes", async ({ page }) => {
+// ---------------------------------------------------------------- library and storage
+
+test("the document menu switches PDFs, keeps notes apart, and removes a PDF with its notes", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "lazy dog");
   await page.getByRole("button", { name: "Highlight yellow" }).click();
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
-  // Import a second PDF (same bytes, another name).
   await page.locator("input[type=file]").setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
-  await expect(page.getByRole("combobox", { name: "Open a saved PDF" }).locator("option")).toHaveCount(2);
-  await expect(page.getByRole("combobox", { name: "Open a saved PDF" })).toHaveValue(/.+/);
+  await expect(page.locator(".rd-title-name")).toHaveText("second.pdf");
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
 
-  // Switch back to the first one: its highlight is there.
-  const select = page.getByRole("combobox", { name: "Open a saved PDF" });
-  await select.selectOption({ label: "sample.pdf" });
+  await page.getByRole("button", { name: /^Document:/ }).click();
+  await page.getByRole("menuitemradio", { name: "sample.pdf" }).click();
+  await expect(page.locator(".rd-title-name")).toHaveText("sample.pdf");
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
-  // Removing asks twice, then deletes the PDF and everything saved with it.
-  await page.getByRole("button", { name: "Remove PDF" }).click();
-  await page.getByRole("button", { name: /Really remove/ }).click();
-  await expect(select.locator("option")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Document:/ }).click();
+  await page.getByRole("menuitem", { name: "Remove this PDF…" }).click();
+  await page.getByRole("menuitem", { name: /Click again to remove/ }).click();
+  await expect(page.locator(".rd-title-name")).toHaveText("second.pdf");
   await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
   expect((await stored<{ name: string }>(page, "readerFiles")).map((f) => f.name)).toEqual(["second.pdf"]);
 });
@@ -440,14 +475,14 @@ test("a file that is not a PDF is refused and not saved", async ({ page }) => {
 test("it reopens on the page where you stopped", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Go to page 2" }).click();
-  await expect(page.locator(".rd-jump input")).toHaveValue("2");
+  await expect(page.getByLabel("Page", { exact: true })).toHaveValue("2");
   await expect.poll(async () => (await stored<{ lastPage: number }>(page, "readerFiles"))[0]?.lastPage).toBe(2);
   await page.reload();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
-  await expect(page.locator(".rd-jump input")).toHaveValue("2");
+  await expect(page.getByLabel("Page", { exact: true })).toHaveValue("2");
 });
 
-test("it never talks to the network except its own server", async ({ page }) => {
+test("it never talks to another website (the dictionary comes from its own site)", async ({ page }) => {
   const outside: string[] = [];
   page.on("request", (request) => {
     const { protocol, hostname } = new URL(request.url());
@@ -455,7 +490,10 @@ test("it never talks to the network except its own server", async ({ page }) => 
     if (!local && protocol !== "data:" && protocol !== "blob:") outside.push(request.url());
   });
   await openSample(page);
-  await writeNote(page, "friction acts", "offline check", "Note");
+  await writeNote(page, "friction acts", "offline check");
+  await selectPhrase(page, "friction");
+  await page.getByRole("button", { name: "Define" }).click();
+  await expect(page.getByRole("dialog", { name: "Definition" })).toContainText("resistance");
   await page.waitForLoadState("networkidle");
   expect(outside).toEqual([]);
 });

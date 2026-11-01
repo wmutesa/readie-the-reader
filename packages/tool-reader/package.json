@@ -17,6 +17,7 @@
     "@prime/design": "*",
     "@prime/pdf": "*",
     "@prime/storage": "*",
+    "lucide-react": "1.61.0",
     "react": "19.3.1"
   }
 }

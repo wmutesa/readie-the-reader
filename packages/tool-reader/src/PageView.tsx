@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { resolveAnchor, type ScreenBox } from "@prime/pdf";
 import type { HighlightColor, HighlightRecord, NoteRecord } from "@prime/storage";
 import { HIGHLIGHT_COLORS } from "./colors";
-import { MarginComments, type CommentActions, type MarginEntry } from "./CommentCards";
 import type { Match } from "./search";
 import { rectsForRange, TEXT_LAYER_CLASS } from "./selection";
+import { END_OF_CONTENT_CLASS } from "./selectionHelper";
 import { scaleXFor, TEXT_FONT_STACKS, textFontOf, useTextFontsVersion } from "./textFonts";
 import type { LoadedPage } from "./types";
 
@@ -17,16 +17,12 @@ interface Box {
 }
 
 interface Painted {
-  highlights: (Box & { color: HighlightColor })[];
-  marks: (Box & { kind: NoteRecord["kind"]; resolved: boolean })[];
+  highlights: (Box & { color: HighlightColor; id: string })[];
+  marks: Box[];
   matches: (Box & { current: boolean })[];
-  margin: MarginEntry[];
 }
 
-const EMPTY: Painted = { highlights: [], marks: [], matches: [], margin: [] };
-
-/** Room kept beside each page for margin comments: a gap plus the card column. */
-export const MARGIN_SPACE = 24 + 248;
+const EMPTY: Painted = { highlights: [], marks: [], matches: [] };
 
 export interface PageViewProps {
   loaded: LoadedPage;
@@ -36,14 +32,22 @@ export interface PageViewProps {
   notes: NoteRecord[];
   matches: Match[];
   currentMatch: Match | null;
-  comments: CommentActions;
-  /** Leave room beside the page for comment cards. */
-  reserveMargin: boolean;
+  /** The highlight the reader clicked, drawn with a ring. */
+  activeHighlightId: string | null;
 }
 
-export function PageView({ loaded, number, scale, highlights, notes, matches, currentMatch, comments, reserveMargin }: PageViewProps) {
+/**
+ * One PDF page. Layers, bottom to top:
+ *   1. white paper
+ *   2. highlights, notes and search matches (the "ink" goes on top of them, like a real highlighter)
+ *   3. the page itself, drawn at the screen's full sharpness and blended with "multiply", so
+ *      black text stays black over a highlight instead of being painted over
+ *   4. invisible text for selecting (its selection tint is blended the same way)
+ */
+export function PageView({ loaded, number, scale, highlights, notes, matches, currentMatch, activeHighlightId }: PageViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const [painted, setPainted] = useState<Painted>(EMPTY);
   // Pages far from the window are not drawn, so a long PDF stays light.
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
@@ -83,6 +87,17 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
     return () => observer.disconnect();
   }, []);
 
+  // The "end of content" block for steadier selection (see selectionHelper.ts). Created outside
+  // React because the helper moves it between the text spans while the reader drags.
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    const end = document.createElement("div");
+    end.className = END_OF_CONTENT_CLASS;
+    layer.append(end);
+    return () => end.remove();
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -101,31 +116,23 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
   // Work out where everything goes from the stored offsets. Done after layout so the spans exist.
   useLayoutEffect(() => {
     const pageEl = pageRef.current;
-    const layer = pageEl?.querySelector<HTMLElement>(`.${TEXT_LAYER_CLASS}`);
+    const layer = layerRef.current;
     if (!pageEl || !layer) return;
     const origin = pageEl.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height });
 
-    const next: Painted = { highlights: [], marks: [], matches: [], margin: [] };
+    const next: Painted = { highlights: [], marks: [], matches: [] };
     for (const h of highlights) {
       const where = resolveAnchor(text.text, h);
       if (!where) continue;
       rectsForRange(layer, where.start, where.end).forEach((r, i) =>
-        next.highlights.push({ key: `${h.id}-${i}`, color: h.color, ...rel(r) }),
+        next.highlights.push({ key: `${h.id}-${i}`, id: h.id, color: h.color, ...rel(r) }),
       );
     }
     for (const n of notes) {
       const where = n.quote ? resolveAnchor(text.text, n) : null;
-      const rects = where ? rectsForRange(layer, where.start, where.end).map(rel) : [];
-      rects.forEach((r, i) => next.marks.push({ key: `${n.id}-${i}`, kind: n.kind, resolved: n.resolved, ...r }));
-      if (n.kind === "comment") {
-        const first = rects[0];
-        next.margin.push({
-          note: n,
-          top: first ? first.top : 0,
-          anchor: first ? { right: first.left + first.width, mid: first.top + first.height / 2 } : null,
-        });
-      }
+      if (!where) continue;
+      rectsForRange(layer, where.start, where.end).forEach((r, i) => next.marks.push({ key: `${n.id}-${i}`, ...rel(r) }));
     }
     matches.forEach((m, i) => {
       const current = currentMatch !== null && m.start === currentMatch.start && m.page === currentMatch.page;
@@ -135,15 +142,18 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
   }, [highlights, notes, matches, currentMatch, text, boxes, scale, spanStyles]);
 
   return (
-    <div className="rd-sheet" style={{ width: width + (reserveMargin ? MARGIN_SPACE : 0), height }}>
+    <div className="rd-sheet" style={{ width, height }}>
       <div className="rd-page" data-page={number} ref={pageRef} style={{ width, height }}>
-        <canvas ref={canvasRef} className="rd-canvas" aria-hidden="true" />
-        <div className="rd-highlights" aria-hidden="true">
+        <div className="rd-under" aria-hidden="true">
           {painted.highlights.map((p) => (
-            <div key={p.key} className="rd-highlight" style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: HIGHLIGHT_COLORS[p.color] }} />
+            <div
+              key={p.key}
+              className={p.id === activeHighlightId ? "rd-highlight rd-highlight--active" : "rd-highlight"}
+              style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: HIGHLIGHT_COLORS[p.color] }}
+            />
           ))}
           {painted.marks.map((p) => (
-            <div key={p.key} className={`rd-mark rd-mark--${p.kind}${p.resolved ? " rd-mark--resolved" : ""}`} style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />
+            <div key={p.key} className="rd-mark" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />
           ))}
           {painted.matches.map((p) => (
             <div
@@ -154,7 +164,8 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
             />
           ))}
         </div>
-        <div className={TEXT_LAYER_CLASS}>
+        <canvas ref={canvasRef} className="rd-canvas" aria-hidden="true" />
+        <div className={TEXT_LAYER_CLASS} ref={layerRef}>
           {text.spans.map((span, i) => {
             const style = spanStyles[i];
             if (!style) return null;
@@ -166,7 +177,6 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
           })}
         </div>
       </div>
-      <MarginComments entries={painted.margin} pageWidth={width} actions={comments} />
     </div>
   );
 }

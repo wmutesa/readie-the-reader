@@ -4,8 +4,13 @@
   "private": true,
   "type": "module",
   "description": "PRIME Reader: read PDFs, select text precisely, highlight and take notes.",
-  "engines": { "node": ">=24" },
-  "workspaces": ["apps/*", "packages/*"],
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w apps/reader",
     "build": "npm run build --workspaces --if-present",
@@ -31,6 +36,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.0",
     "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "wordnet-db": "3.1.14"
   }
 }
