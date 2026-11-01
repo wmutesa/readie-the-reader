@@ -63,6 +63,17 @@ your own device: no account, no server, no tracking.
 - **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
   document itself turns black with white text (its colors keep their hue).
 
+## About page and installing
+
+- **`/about/`** (also **⋯ → About and download** in the reader) is the public info page: what the reader does,
+  privacy, **Install the app**, planned Mac/Windows/iPad apps, a FAQ and the GitHub link. It is a plain file,
+  `apps/reader/public/about/index.html`, with screenshots next to it.
+- **Install the app:** the reader can be installed like an app (its own icon and window): Safari on Mac →
+  File → Add to Dock; Chrome or Edge → the install icon in the address bar (or the page's Install button);
+  iPad/iPhone → Share → Add to Home Screen. This uses `apps/reader/public/manifest.webmanifest` and the icons.
+- **GitHub link:** off while the repository is private. When it goes public, change `data-public="false"` to
+  `data-public="true"` on the `#source` section of the About page; the button then links to the repository.
+
 ## Run it
 
 ```bash

@@ -851,3 +851,17 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(scroll).toBeLessThanOrEqual(0);
 });
+
+test("the About page explains the app, offers install and download, and keeps the GitHub link off until public", async ({ page }) => {
+  await page.getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("menuitem", { name: "About and download" })).toHaveAttribute("href", "/about/");
+  await page.goto("http://localhost:5175/about/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
+  await expect(page.getByRole("heading", { name: "Get PRIME Reader" })).toBeVisible();
+  await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
+  const manifest = await (await page.request.get("http://localhost:5175/manifest.webmanifest")).json();
+  expect(manifest).toMatchObject({ name: "PRIME Reader", display: "standalone", start_url: "/" });
+  await page.getByRole("link", { name: "Open in your browser" }).click();
+  await expect(page.getByText("Open something to read")).toBeVisible();
+});

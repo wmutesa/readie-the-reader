@@ -16,6 +16,8 @@ function devServer(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? "/", "http://localhost");
+        // The About page is a plain file in public/about/ (Cloudflare serves /about/ the same way).
+        if (url.pathname === "/about" || url.pathname === "/about/") req.url = "/about/index.html";
         if (url.pathname === "/api/fetch") {
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(key, value);
