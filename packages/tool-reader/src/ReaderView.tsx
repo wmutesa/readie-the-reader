@@ -47,6 +47,7 @@ export function ReaderView({ db }: ReaderViewProps) {
       error={library.error}
       busy={library.busy}
       onTour={() => setTourOpen(true)}
+      onDismissError={() => library.setError(null)}
       onSample={() => void openSample()}
       onImport={(file) => void library.importFile(file)}
       onOpenLink={(url) => void library.importUrl(url)}

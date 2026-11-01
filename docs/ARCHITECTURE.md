@@ -68,6 +68,10 @@ then swapped in (no blur, no blank flash on zoom). The drawing is cut into horiz
 most 4 million device pixels; each strip draws itself only when near the window and frees its memory
 when far. So any zoom is drawn at full density without hitting the browser's canvas limit.
 
+**Text boxes.** Each piece of invisible text runs from the top of capitals to the bottom of descenders
+(the baseline sits at 0.82 of the font size, `TEXT_ASCENT`), so highlights and the selection are centred
+on the printed letters; underline and strike-through are placed from the same baseline.
+
 **Staying light.** Only pages within ~1,200 px of the window build their text layer and marks
 (nearness is measured against the scrolling page area); page callbacks are stable, so a page redraws
 only when its own data changes; the current page is found by a binary search over page positions.

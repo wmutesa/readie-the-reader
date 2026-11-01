@@ -77,7 +77,8 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
 - **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
 - **Pages rail** with a dot on pages that have marks; page box ("1 of 12"); reopens where you stopped.
 - **Intro video and guided tour for new users.** The first time the reader opens, a short intro video
-  (`apps/reader/public/intro/intro.mp4`, recorded from the app itself, no sound) plays on a welcome card.
+  (`apps/reader/public/intro/intro.mp4`, recorded from the app itself, with a calm original music bed;
+  it starts muted, and a "Sound on" button turns the music on) plays on a welcome card.
   Then a short tour points at each part (tools,
   colors, selection, notes, search, download, documents, ⋯ menu) and can open a **sample paper**
   to try everything on. Replay both from **⋯ → Intro and tour**; the empty screen also offers the sample and the intro.
@@ -92,6 +93,11 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
 - **Downloads follow the mode.** In dark mode, "Document as PDF, with my marks", "Notes as PDF" and the Word
   files come out dark (black pages, white text, white ink, highlights in their dark-mode tones); in light
   mode they are white. Switch modes and the next download follows.
+- **Light mode by default** (choose Dark or Same as system in the ⋯ menu). Clickable things show a pointer,
+  buttons press with a little spring, the chosen tool sits on a pill that slides between tools, new
+  highlights sweep in, and menus slide open — all of it switched off for people who ask for less motion.
+- **When something can't be opened**, a card explains why, lists what PRIME Reader opens and what to do
+  next, with buttons to open a file or try a link.
 - **Pure black and white.** Light mode is white with black text. Dark mode is black with white text — and the
   document itself turns black with white text (its colors keep their hue).
 

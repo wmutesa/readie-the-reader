@@ -570,7 +570,7 @@ test("the folder lists the documents and switches between them; ⋯ removes one 
 
 test("a file that is not a PDF is refused and not saved", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("this is not a pdf") });
-  await expect(page.getByRole("alert")).toContainText("could not be read as a PDF");
+  await expect(page.getByRole("alertdialog")).toContainText("could not be read as a PDF");
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
@@ -680,7 +680,7 @@ test("an HTML page keeps its article and drops menus and footers", async ({ page
 
 test("picture files are not opened as documents", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles(FIXTURE("sample.png"));
-  await expect(page.getByRole("alert")).toContainText("is not a kind of file PRIME Reader can open");
+  await expect(page.getByRole("alertdialog")).toContainText("is not a kind of file PRIME Reader can open");
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
@@ -705,7 +705,7 @@ test("a link that cannot be opened says why", async ({ page }) => {
   await page.getByRole("button", { name: "Open link" }).click();
   await page.getByLabel("Web link").fill("http://localhost:5175/__fixtures/missing.html");
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("error");
+  await expect(page.getByRole("alertdialog")).toContainText("error");
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
@@ -993,4 +993,38 @@ test("large documents open at once and fill in; far pages stay light", async ({ 
   await expect(page.locator('[data-page="3"] .rd-textlayer span').first()).toBeAttached();
   // The page box always counts the whole document.
   await expect(page.locator(".rd-jump-total")).toHaveText("of 3");
+});
+
+test("a document that can't be opened gets a card with the allowed formats, next steps and ways forward", async ({ page }) => {
+  await page.locator("input[type=file]").first().setInputFiles(FIXTURE("sample.png"));
+  const card = page.getByRole("alertdialog", { name: "This couldn’t be opened" });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Word (.docx)");
+  await expect(card).toContainText("What you can do");
+  await expect(card.getByRole("button", { name: "Open a file" })).toBeVisible();
+  await card.getByRole("button", { name: "Try a link" }).click();
+  await expect(card.getByLabel("Web link")).toBeVisible();
+  // A click outside closes it.
+  await page.mouse.click(10, 400);
+  await expect(card).toHaveCount(0);
+});
+
+test("on a small window, find's up and down arrows step through matches and the box stays open", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 800 });
+  await openSample(page);
+  await page.getByRole("button", { name: "Find in document" }).click();
+  await page.keyboard.type("conserved");
+  const count = page.locator(".rd-find-count");
+  await expect(count).toHaveText(/^1 \//);
+  await page.getByRole("button", { name: "Next match" }).click();
+  await expect(count).toHaveText(/^2 \//);
+  await page.getByRole("button", { name: "Previous match" }).click();
+  await expect(count).toHaveText(/^1 \//);
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(page.getByRole("searchbox", { name: "Find in document" })).toHaveValue("");
+});
+
+test("the reader opens in light mode by default", async ({ page }) => {
+  await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
 });

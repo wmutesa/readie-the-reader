@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { pageBox, resolveAnchor, stripsFor, type PdfPage, type ScreenBox } from "@prime/pdf";
+import { pageBox, resolveAnchor, stripsFor, TEXT_ASCENT, type PdfPage, type ScreenBox } from "@prime/pdf";
 import type { ColorTone, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@prime/storage";
 import { fillColor, INK_COLORS } from "./colors";
 import { densify, eraseFromStroke, pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
@@ -19,8 +19,8 @@ interface Box {
 }
 
 interface Painted {
-  fills: (Box & { color: HighlightColor; tone?: ColorTone })[];
-  lines: (Box & { color: HighlightColor; style: MarkupStyle })[];
+  fills: (Box & { color: HighlightColor; tone?: ColorTone; fresh?: boolean })[];
+  lines: (Box & { color: HighlightColor; style: MarkupStyle; fresh?: boolean })[];
   rings: Box[];
   marks: Box[];
   matches: (Box & { current: boolean })[];
@@ -178,12 +178,12 @@ export function PageView(props: PageViewProps) {
         const key = `${h.id}-${i}`;
         const run = runs.get(spanStart);
         boxesForEraser.push({ id: h.id, ...box });
-        if (style === "highlight" || !run) next.fills.push({ key, color: h.color, tone: h.tone, ...box });
+        if (style === "highlight" || !run) next.fills.push({ key, color: h.color, tone: h.tone, fresh: Date.now() - h.createdAt < 1500, ...box });
         else {
-          const baseline = run.top + run.fontSize;
+          const baseline = run.top + run.fontSize * TEXT_ASCENT;
           const thickness = Math.max(1, run.fontSize * 0.065);
           const y = style === "strike" ? baseline - run.fontSize * STRIKE_ABOVE_BASELINE : baseline + run.fontSize * UNDERLINE_BELOW_BASELINE;
-          next.lines.push({ key, color: h.color, style, left: box.left, width: box.width, height: thickness, top: y - thickness / 2 });
+          next.lines.push({ key, color: h.color, style, fresh: Date.now() - h.createdAt < 1500, left: box.left, width: box.width, height: thickness, top: y - thickness / 2 });
         }
         if (h.id === activeHighlightId) next.rings.push({ key, ...box });
       });
@@ -275,7 +275,7 @@ export function PageView(props: PageViewProps) {
       <div className="rd-page" data-page={number} ref={pageRef} style={{ width, height }}>
         <div className="rd-under" aria-hidden="true">
           {shown.fills.map((p) => (
-            <div key={p.key} className="rd-highlight" style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: fillColor(p.color, p.tone) }} />
+            <div key={p.key} className={p.fresh ? "rd-highlight rd-fresh" : "rd-highlight"} style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: fillColor(p.color, p.tone) }} />
           ))}
           <svg className="rd-ink" viewBox={viewBox} preserveAspectRatio="none">
             {markers.map((d) => (
@@ -300,7 +300,7 @@ export function PageView(props: PageViewProps) {
           {shown.lines.map((p) => (
             <div
               key={p.key}
-              className={`rd-line rd-line--${p.style}`}
+              className={`rd-line rd-line--${p.style}${p.fresh ? " rd-fresh" : ""}`}
               style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: INK_COLORS[p.color] }}
             />
           ))}

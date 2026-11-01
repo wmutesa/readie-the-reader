@@ -14,6 +14,7 @@ import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
+import { IssueCard } from "./IssueCard";
 import type { Theme } from "./MoreMenu";
 import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTone, isTool, STROKE_WIDTH, type EraserSize, type Tool } from "./tools";
 import type { PendingSelection, SelectionPiece } from "./types";
@@ -88,10 +89,12 @@ export interface ViewerProps {
   onTour(): void;
   /** Opens the sample paper. */
   onSample(): void;
+  /** Closes the "couldn't open" card. */
+  onDismissError(): void;
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample }: ViewerProps) {
+export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError }: ViewerProps) {
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
   const { highlights, summaries, drawings } = annotations;
@@ -105,7 +108,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
-  const [theme, setTheme] = usePref<Theme>("theme", "system", isTheme);
+  const [theme, setTheme] = usePref<Theme>("theme", "light", isTheme);
   const systemDark = useSyncExternalStore(subscribeDark, systemIsDark, () => false);
   const dark = theme === "dark" || (theme === "system" && systemDark);
 
@@ -592,8 +595,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
           onClose={() => setInfoOpen(false)}
         />
       )}
-      {error && <p role="alert" className="rd-error">{error}</p>}
-      {exportError && <p role="alert" className="rd-error">{exportError}</p>}
+      {error && <IssueCard kind="open" message={error} onClose={onDismissError} onImport={onImport} onOpenLink={onOpenLink} />}
+      {exportError && <IssueCard kind="download" message={exportError} onClose={() => setExportError(null)} />}
       {exporting && <p className="rd-warn" aria-live="polite">Preparing your download…</p>}
       {busy && (
         <p className="rd-busy" role="status">

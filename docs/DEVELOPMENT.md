@@ -13,9 +13,9 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Last updated | 2026-11-01 |
 | Stage | **Private alpha** → aiming for **public beta (web)** |
 | Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
-| Website | Built in `site/`, **not online yet** (needs a second Cloudflare project — see "Blockers") |
+| Website | https://prime-reader-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
 | Repository | `wmutesa/prime-reader` (private) |
-| Checks | lint, typecheck, 101 unit tests, 46 browser tests — all passing; CI runs them on every push |
+| Checks | lint, typecheck, 101 unit tests, 49 browser tests — all passing; CI runs them on every push |
 
 ## 1. Where things stand
 
@@ -50,14 +50,13 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 ### Not pushed / not online
 - Everything in the repository is pushed to `main`; the reader auto-deploys.
-- **Website not deployed** — its Cloudflare project has to be created once in the dashboard.
 - **GitHub repository description/topics** — set them in GitHub → *About* (suggested text in §5).
 
 ## 2. Blockers before public testing
 
 | # | Blocker | Why it matters | Who | Status |
 |---|---|---|---|---|
-| B1 | Create the website's Cloudflare project `prime-reader-site` (steps in README → "Put the website online") | People need a page to learn about and find the reader | Owner (dashboard, 5 min) | Ready to deploy — site, 404 page and reader links done |
+| B1 | Website online | People need a page to learn about and find the reader | Owner | **Done** — live at prime-reader-site…workers.dev |
 | B2 | Turn on the link rate limit (`LINK_LIMITER` binding) | Stops one visitor using the link fetcher as a free proxy | Owner + dev | Code ready, binding not added |
 | B3 | Privacy note and terms page | Required before strangers use it; explains local storage, the link fetcher and Cloudflare's logs | Owner (+ legal review) | Open |
 | B4 | Feedback channel (email address or form) | Testers need a way to report problems | Owner | Open |
@@ -97,6 +96,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Website live. Light mode by default (reader and site). Site: 3D scroll and pointer motion, reveal animations, highlighter ribbons, progress bar, light/dark switch. Reader: pointer cursors, springy presses, sliding tool pill, highlight sweep, card for documents that can't be opened, redesigned Document info, centred highlights and selection, new underline/strike icons, working find arrows on small screens, intro video with a music bed and sound switch. |
 | 2026-11-01 | Website ready to go online: fresh screenshots of the current reader, a 404 page, exact Cloudflare steps; its "Open the reader" buttons link to the reader. |
 | 2026-11-01 | Sharp pages at any zoom (whole-pixel sizes, off-screen drawing, strips), progressive opening for 3,000-page PDFs, text layers only near the window, fast page tracking; one palette with white and black; summary removed; matching search boxes; centered tool icons. |
 | 2026-11-01 | Docs created (this tracker, limits, architecture); CI, security policy, security headers, sandboxed link fetcher, lazy-loaded converter, parallel page loading, persistent storage request. |

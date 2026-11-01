@@ -1,7 +1,12 @@
 # Changelog
 
 ## Unreleased
-- Website: up-to-date screenshots, a "page not found" page, and step-by-step setup to put it online.
+- Website live; light by default with a light/dark switch; 3D scroll and pointer motion, reveals,
+  drifting highlighter ribbons, springy buttons, tilting cards, a reading-progress bar; a 404 page.
+- Reader: light by default; pointer cursors and springy interactions; sliding tool pill; highlights sweep
+  in; new underline and strike-through icons; highlights and selection centred on the letters; find's
+  arrows work on small screens (and a clear button); a helpful card when something can't be opened;
+  redesigned Document info; intro video with music and a sound switch.
 
 ## 0.9.1 — 2026-11-01
 - Pages are pin-sharp at every zoom (one canvas pixel per screen pixel; strips when zoomed far in) and

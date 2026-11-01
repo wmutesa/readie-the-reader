@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Volume2, VolumeX } from "lucide-react";
 
 /** One stop on the tour: what to point at (CSS selectors, the first visible one wins) and what to say. */
 export interface TourStep {
@@ -74,6 +75,8 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
   const step = steps[index]!;
 
   // Follow the target as the page lays out, scrolls or resizes.
@@ -151,18 +154,37 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
       )}
       <div ref={cardRef} className={index === 0 ? "rd-tour-card rd-tour-card--welcome" : "rd-tour-card"} role="dialog" aria-modal="true" aria-label={`Tour: ${step.title}`} tabIndex={-1} style={cardStyle}>
         {index === 0 && (
-          // The intro video, made from the app itself (no sound). It plays here, on the first open.
-          <video
-            className="rd-tour-video"
-            src="/intro/intro.mp4"
-            poster="/intro/intro-poster.webp"
-            autoPlay
-            muted
-            playsInline
-            controls
-            preload="auto"
-            aria-label="Intro video: a short walkthrough of PRIME Reader"
-          />
+          // The intro video, made from the app itself, with a calm music bed. It starts muted (browsers
+          // only autoplay silent video); the button turns the sound on.
+          <div className="rd-tour-media">
+            <video
+              ref={videoRef}
+              className="rd-tour-video"
+              src="/intro/intro.mp4"
+              poster="/intro/intro-poster.webp"
+              autoPlay
+              muted
+              playsInline
+              controls
+              preload="auto"
+              aria-label="Intro video: a short walkthrough of PRIME Reader"
+              onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+            />
+            <button
+              type="button"
+              className="rd-sound"
+              aria-pressed={!muted}
+              onClick={() => {
+                const v = videoRef.current;
+                if (!v) return;
+                v.muted = !v.muted;
+                if (!v.muted && v.paused) void v.play().catch(() => undefined);
+              }}
+            >
+              {muted ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+              {muted ? "Sound on" : "Sound off"}
+            </button>
+          </div>
         )}
         <p className="rd-tour-count">{index === 0 ? "Intro" : `${index} of ${steps.length - 1}`}</p>
         <h2>{step.title}</h2>

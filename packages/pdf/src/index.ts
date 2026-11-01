@@ -114,6 +114,13 @@ function defaultPixelRatio(): number {
  * The size a page is shown at, in whole CSS pixels (the width even, so a centred page never sits on a
  * half pixel). Whole pixels keep the drawing pin-sharp.
  */
+/**
+ * Where the baseline sits inside a text box, as a share of the font size. Boxes run from the top of
+ * capitals to the bottom of descenders (0.82 above, 0.18 below), so highlights and the selection sit
+ * centred on the letters instead of riding high.
+ */
+export const TEXT_ASCENT = 0.82;
+
 export function pageBox(width: number, height: number, scale: number): { width: number; height: number } {
   const w = Math.max(2, Math.round((width * scale) / 2) * 2);
   return { width: w, height: Math.max(1, Math.round((height * w) / width)) };
@@ -257,7 +264,7 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
             const m = pdfjs.Util.transform(viewport.transform, item.transform);
             return {
               left: m[4],
-              top: m[5] - Math.hypot(m[2], m[3]),
+              top: m[5] - Math.hypot(m[2], m[3]) * TEXT_ASCENT,
               fontSize: Math.hypot(m[2], m[3]),
               width: item.width * fit,
               rotation: Math.atan2(m[1], m[0]),

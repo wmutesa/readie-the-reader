@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { StrikeIcon, UnderlineIcon } from "./icons";
 import { EXPORTS, MoreMenu, type ExportFormat, type FileActions, type Theme } from "./MoreMenu";
 import { usePopover } from "./popover";
 
@@ -6,7 +7,7 @@ export { usePopover };
 export type { ExportFormat };
 import {
   Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2,
-  PanelLeft, PenLine, RectangleVertical, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
+  FileText, PanelLeft, PenLine, RectangleVertical, Search, StickyNote, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { ColorTone, HighlightColor } from "@prime/storage";
 import { ALL_COLORS, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
@@ -17,8 +18,8 @@ import { MAX_SCALE, MIN_SCALE, SCALE_STEPS } from "./zoom";
 const TOOL_BUTTONS: { tool: Tool; label: string; icon: ReactNode; key: string }[] = [
   { tool: "select", label: "Select text", icon: <MousePointer2 size={17} />, key: "V" },
   { tool: "highlight", label: "Highlight", icon: <Highlighter size={17} />, key: "H" },
-  { tool: "underline", label: "Underline", icon: <Underline size={17} />, key: "U" },
-  { tool: "strike", label: "Strike through", icon: <Strikethrough size={17} />, key: "S" },
+  { tool: "underline", label: "Underline", icon: <UnderlineIcon size={17} />, key: "U" },
+  { tool: "strike", label: "Strike through", icon: <StrikeIcon size={17} />, key: "S" },
   { tool: "pen", label: "Pen", icon: <PenLine size={17} />, key: "P" },
   { tool: "marker", label: "Marker", icon: <Brush size={17} />, key: "M" },
   { tool: "eraser", label: "Eraser", icon: <Eraser size={17} />, key: "E" },
@@ -322,7 +323,13 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
         <>
           <div className="rd-toolbar-group rd-toolbar-tools">
             <ToolPicker tool={p.tool} onTool={p.onTool} />
-            <div className="rd-segmented rd-segmented--tools" role="group" aria-label="Markup tools">
+            <div
+              className="rd-segmented rd-segmented--tools"
+              role="group"
+              aria-label="Markup tools"
+              style={{ "--tool-index": Math.max(0, TOOL_BUTTONS.findIndex((b) => b.tool === p.tool)) } as React.CSSProperties}
+            >
+              <span className="rd-tool-slider" aria-hidden="true" />
               {TOOL_BUTTONS.map((b) => (
                 <button key={b.tool} type="button" className="rd-icon" aria-label={b.label} title={`${b.label} (${b.key})`} aria-pressed={p.tool === b.tool} onClick={() => p.onTool(b.tool)}>
                   <span aria-hidden="true">{b.icon}</span>
@@ -348,7 +355,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
               {search.query.trim() !== "" && <span className="rd-badge rd-badge--dot" aria-hidden="true" />}
             </button>
             <form
-              className="rd-search"
+              className={search.query.trim() ? "rd-search rd-search--active" : "rd-search"}
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -374,11 +381,14 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
               {search.query.trim() !== "" && (
                 <>
                   <span className="rd-find-count" aria-live="polite">{search.count === 0 ? "No results" : `${search.index + 1} / ${search.count}`}</span>
-                  <button type="button" className="rd-icon rd-icon--small" aria-label="Previous match" disabled={search.count === 0} onClick={() => search.onStep(-1)}>
+                  <button type="button" className="rd-icon rd-icon--small" aria-label="Previous match" disabled={search.count === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => search.onStep(-1)}>
                     <ChevronUp size={14} aria-hidden="true" />
                   </button>
-                  <button type="button" className="rd-icon rd-icon--small" aria-label="Next match" disabled={search.count === 0} onClick={() => search.onStep(1)}>
+                  <button type="button" className="rd-icon rd-icon--small" aria-label="Next match" disabled={search.count === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => search.onStep(1)}>
                     <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="rd-icon rd-icon--small rd-search-clear" aria-label="Clear search" title="Clear (Esc)" onMouseDown={(e) => e.preventDefault()} onClick={() => search.onQuery("")}>
+                    <X size={13} aria-hidden="true" />
                   </button>
                 </>
               )}
@@ -465,38 +475,54 @@ export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCo
   const kinds: Record<DocumentInfo["sourceType"], string> = {
     pdf: "PDF", image: "Image (made into a PDF page)", text: "Text file", markdown: "Markdown file", html: "HTML file", docx: "Word document", web: "Web page",
   };
-  const rows: [string, string | undefined][] = [
-    ["File", name],
-    ["Imported from", info.sourceUrl ? `${kinds[info.sourceType]} · ${info.sourceUrl}` : kinds[info.sourceType]],
-    ["Title", info.title],
-    ["Author", info.author],
-    ["Subject", info.subject],
-    ["Keywords", info.keywords],
-    ["Pages", String(pageCount)],
-    ["Page size", `${paper ? `${paper} · ` : ""}${inches} (${mm})`],
-    ["File size", formatBytes(info.fileSize)],
-    ["Created", formatDate(info.created)],
-    ["Modified", formatDate(info.modified)],
-    ["Made with", info.creator],
-    ["PDF producer", info.producer],
-    ["PDF version", info.pdfVersion],
-    ["Added here", formatDate(new Date(info.addedAt))],
-    ["Your notes", String(noteCount)],
-    ["Your marks", String(markCount)],
+  const groups: { title: string; rows: [string, string | undefined][] }[] = [
+    { title: "Document", rows: [["Title", info.title], ["Author", info.author], ["Subject", info.subject], ["Keywords", info.keywords]] },
+    {
+      title: "File",
+      rows: [
+        ["Opened from", info.sourceUrl ? `${kinds[info.sourceType]} · ${info.sourceUrl}` : kinds[info.sourceType]],
+        ["Pages", String(pageCount)],
+        ["Page size", `${paper ? `${paper} · ` : ""}${inches} (${mm})`],
+        ["File size", formatBytes(info.fileSize)],
+        ["PDF version", info.pdfVersion],
+        ["Made with", info.creator],
+        ["PDF producer", info.producer],
+      ],
+    },
+    { title: "Dates", rows: [["Created", formatDate(info.created)], ["Modified", formatDate(info.modified)], ["Added here", formatDate(new Date(info.addedAt))]] },
+    { title: "Your work", rows: [["Notes", noteCount ? "Written" : "None yet"], ["Marks", String(markCount)]] },
   ];
   return (
     <div ref={ref} className="rd-popover rd-info rd-info--floating" role="dialog" aria-label="Document info">
-      <h3>Document info</h3>
-      <dl>
-        {rows
-          .filter(([, value]) => value !== undefined && value !== "")
-          .map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-      </dl>
+      <header className="rd-info-head">
+        <span className="rd-info-icon" aria-hidden="true">
+          <FileText size={18} />
+        </span>
+        <div className="rd-info-titles">
+          <h3>Document info</h3>
+          <p title={name}>{name}</p>
+        </div>
+        <button type="button" className="rd-icon rd-info-close" aria-label="Close document info" onClick={onClose}>
+          <X size={15} aria-hidden="true" />
+        </button>
+      </header>
+      {groups.map((g) => {
+        const rows = g.rows.filter(([, value]) => value !== undefined && value !== "");
+        if (rows.length === 0) return null;
+        return (
+          <section key={g.title} className="rd-info-group">
+            <h4>{g.title}</h4>
+            <dl>
+              {rows.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        );
+      })}
     </div>
   );
 }
