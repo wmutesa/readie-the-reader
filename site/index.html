@@ -200,7 +200,9 @@
     .hero > :not(.bg-art) { position: relative; z-index: 1; }
     .bg-art { position: absolute; z-index: 0; width: 250px; height: auto; color: var(--faint); opacity: 0.55; pointer-events: none; animation: none; }
     :root[data-theme="dark"] .bg-art { opacity: 0.45; }
-    .bg-art--left { left: -10px; top: 18px; rotate: -4deg; }
+    .bg-art--left { left: -10px; top: 46px; rotate: -4deg; }
+    .bg-art--low-left { left: 40px; top: 420px; width: 150px; rotate: 6deg; }
+    .bg-art--low-right { right: 30px; top: 440px; width: 150px; rotate: -5deg; }
     .bg-art--right { right: -10px; top: 34px; rotate: 3deg; }
     .bg-art .d { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards; animation-delay: calc(0.4s + var(--o, 0s)); }
     .bg-art .s { stroke-dasharray: 200; stroke-dashoffset: 200; opacity: 0.9; animation: draw 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; animation-delay: calc(0.4s + var(--o, 0s)); }
@@ -278,11 +280,13 @@
     .platforms .i { width: 15px; height: 15px; }
 
     /* source */
-    .repo { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between; padding: 30px 32px; border-radius: 28px; background: var(--hl-purple); }
+    /* the GitHub card: black and white only, like GitHub's own mark (inverted in dark mode) */
+    .repo { --gh-bg: #141414; --gh-fg: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between; padding: 30px 32px; border-radius: 28px; background: var(--gh-bg); color: var(--gh-fg); }
+    :root[data-theme="dark"] .repo { --gh-bg: #FFFFFF; --gh-fg: #141414; }
     .repo-name { display: flex; align-items: center; gap: 14px; font: 500 18px/1.3 ui-monospace, "SF Mono", Menlo, monospace; }
-    .repo-name .tile { background: var(--card); }
-    .repo p { margin: 6px 0 0; color: color-mix(in srgb, var(--text) 72%, var(--hl-purple)); font-size: 15px; font-family: var(--sans); }
-    #repo-link[aria-disabled="true"] { background: var(--card); color: var(--ink-purple); border: 1px dashed color-mix(in srgb, var(--ink-purple) 45%, transparent); }
+    .repo-name .tile { background: var(--gh-fg) !important; color: var(--gh-bg); }
+    .repo p { margin: 6px 0 0; color: color-mix(in srgb, var(--gh-fg) 70%, var(--gh-bg)); font-size: 15px; font-family: var(--sans); }
+    #repo-link[aria-disabled="true"] { background: transparent; color: var(--gh-fg); border: 1px dashed color-mix(in srgb, var(--gh-fg) 50%, transparent); }
 
     /* faq */
     details { border-bottom: 1px solid var(--line); }
@@ -509,6 +513,22 @@
         <path class="d" d="M236 146 l8 6 l-9 4" stroke="currentColor" stroke-width="1.6" style="--o: 1.7s" />
         <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M20 22v12M14 28h12" /></g>
       </svg>
+      <svg class="bg-art bg-art--low-left" viewBox="0 0 160 120" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- a highlighter pen with a short stroke and a dotted trail -->
+        <path class="d" d="M20 92 l58 -58 l16 16 l-58 58 l-22 6 z M70 42 l16 16" stroke="currentColor" stroke-width="1.6" style="--o: 1.4s" />
+        <path class="s" d="M104 98 h40" stroke="#F5D76E" stroke-width="10" style="--o: 2s" />
+        <path class="d" d="M100 70 c14 -10 30 -10 44 -2" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1 7" style="--o: 2.2s" />
+        <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M134 22v10M129 27h10" /></g>
+      </svg>
+      <svg class="bg-art bg-art--low-right" viewBox="0 0 160 120" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- quotation marks over a short underlined line, and a bookmark -->
+        <text class="pop" x="12" y="62" font-family="Georgia, serif" font-size="64" fill="currentColor" stroke="none" style="--o: 1.6s">“</text>
+        <path class="d" d="M18 84 h70 M18 100 h48" stroke="currentColor" stroke-width="1.4" style="--o: 1.8s" />
+        <path class="s" d="M18 106 h48" stroke="#8FD6B3" stroke-width="3" style="--o: 2.3s" />
+        <path class="d" d="M118 24 h26 v58 l-13 -10 l-13 10 z" stroke="currentColor" stroke-width="1.6" style="--o: 2s" />
+        <path class="s" d="M124 36 h14" stroke="#F2A7BD" stroke-width="6" style="--o: 2.5s" />
+        <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M98 18v8M94 22h8" style="animation-delay: -0.8s" /></g>
+      </svg>
       <svg class="bg-art bg-art--right" viewBox="0 0 260 220" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <g stroke="currentColor" stroke-width="1.6">
           <path class="d" d="M40 70 c30 -12 60 -12 86 4 v100 c-26 -16 -56 -16 -86 -4 z" />
@@ -646,11 +666,11 @@
     </section>
 
     <!-- To publish the source link: set data-public="true" once the repository is public. -->
-    <section id="source" class="c-purple" data-repo="https://github.com/wmutesa/prime-reader" data-public="false" style="padding-top: 0">
+    <section id="source" data-repo="https://github.com/wmutesa/prime-reader" data-public="false" style="padding-top: 0">
       <div class="wrap">
         <div class="repo">
           <div>
-            <div class="repo-name"><span class="tile c-purple" style="background: var(--card)"><svg class="i"><use href="#i-github"/></svg></span><span>wmutesa / prime-reader</span></div>
+            <div class="repo-name"><span class="tile"><svg class="i"><use href="#i-github"/></svg></span><span>wmutesa / prime-reader</span></div>
             <p id="repo-status">Built on open-source libraries — PDF.js, pdf-lib, docx, mammoth and WordNet. The code goes public on GitHub soon.</p>
           </div>
           <a id="repo-link" class="btn" aria-disabled="true" tabindex="-1">View on GitHub · soon</a>

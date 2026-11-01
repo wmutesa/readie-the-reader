@@ -100,6 +100,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Website: black-and-white GitHub card; hero background drawings rebalanced (left drawing lower, two small drawings beside the buttons). |
 | 2026-11-01 | Website: faint line drawings in the background either side of the hero (loose pages with a highlight; an open book, pencil and margin mark), drawn in on load; wide screens only. |
 | 2026-11-01 | New logo ("r." mark, lowercase wordmark) and favicons; website rebuilt: solid palette, line icons, no emoji, drawn hero scene, How it works, CTA, renamed menu, no section lines. |
 | 2026-11-01 | Website: Vercel-inspired top bar (links, Features menu, actions) and footer (columns, status, theme switch); colour-matched feature emoji; redesigned download cards; lighter "coming later"; no line above the privacy band. |

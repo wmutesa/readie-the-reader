@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Website: the GitHub card is black and white only (white in dark mode); the hero's background drawings
+  are balanced, with the left drawing a little lower and two small ones beside the buttons (a pen with
+  a highlight; quotation marks and a bookmark).
 - Website: faint line drawings in the background either side of the headline (loose pages with a
   highlight on the left; an open book, a pencil and a margin mark on the right) draw themselves in on
   load, on wide screens.
