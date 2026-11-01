@@ -580,19 +580,19 @@ test("the folder lists the documents and switches between them; ⋯ removes one 
 
   await page.locator("input[type=file]").first().setInputFiles({ name: "second.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
   // The name is in the browser tab, not in the toolbar.
-  await expect(page).toHaveTitle(/^second — READIE$/);
+  await expect(page).toHaveTitle(/^second — Readie$/);
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Documents" }).click();
   await expect(page.getByRole("menuitemradio", { name: "second.pdf" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("menuitemradio", { name: "sample.pdf" }).click();
-  await expect(page).toHaveTitle(/^sample — READIE$/);
+  await expect(page).toHaveTitle(/^sample — Readie$/);
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
 
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Remove this document…" }).click();
   await page.getByRole("menuitem", { name: /Click again to remove/ }).click();
-  await expect(page).toHaveTitle(/^second — READIE$/);
+  await expect(page).toHaveTitle(/^second — Readie$/);
   await expect.poll(async () => (await stored(page, "highlights")).length).toBe(0);
   expect((await stored<{ name: string }>(page, "readerFiles")).map((f) => f.name)).toEqual(["second.pdf"]);
 });
@@ -709,7 +709,7 @@ test("an HTML page keeps its article and drops menus and footers", async ({ page
 
 test("picture files are not opened as documents", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles(FIXTURE("sample.png"));
-  await expect(page.getByRole("alertdialog")).toContainText("is not a kind of file READIE can open");
+  await expect(page.getByRole("alertdialog")).toContainText("is not a kind of file Readie can open");
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
@@ -718,7 +718,7 @@ test("opens a web link: the page is fetched by the site's own server and marked 
   await page.getByLabel("Web link").fill("http://localhost:5175/__fixtures/article.html");
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await expect(page.locator(".rd-textlayer")).toContainText("The First Law");
-  await expect(page).toHaveTitle(/^Thermodynamics Primer — READIE$/);
+  await expect(page).toHaveTitle(/^Thermodynamics Primer — Readie$/);
   const files = await stored<{ sourceType: string; sourceUrl: string }>(page, "readerFiles");
   expect(files[0]).toMatchObject({ sourceType: "web", sourceUrl: "http://localhost:5175/__fixtures/article.html" });
   await selectPhrase(page, "Heat flows");
@@ -885,11 +885,13 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
 test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
   await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
-  await expect(page.getByRole("link", { name: "Open in your browser" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
+  await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
   await expect(page.getByRole("heading", { name: "Install as an app" })).toBeVisible();
-  // The screenshots are real files; the intro video lives in the reader, not on the site.
-  expect((await page.request.get("http://localhost:5179/reader-light.webp")).ok()).toBe(true);
+  // A drawn scene, not a screenshot of the reader, and no emoji; the intro video lives in the reader, not on the site.
+  await expect(page.getByRole("img", { name: /Illustration: a document page/ })).toBeVisible();
+  await expect(page.locator('img[src*="reader-"]')).toHaveCount(0);
   await expect(page.locator("video")).toHaveCount(0);
+  expect(await page.evaluate(() => /\p{Emoji_Presentation}/u.test(document.body.innerText))).toBe(false);
   await expect(page.getByText("File → Add to Dock")).toBeVisible();
   await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
@@ -899,7 +901,7 @@ test("the website explains the app, opens the web app, shows install steps, and 
 
 test("the website's top bar has links, a Features menu and actions; the footer has link columns and a theme switch", async ({ page }) => {
   await page.goto("http://localhost:5179/");
-  const features = page.getByRole("button", { name: "Features" });
+  const features = page.getByRole("button", { name: "Product" });
   const mega = page.locator("#mega-features");
   await expect(mega).toBeHidden();
   await features.click();
@@ -908,13 +910,13 @@ test("the website's top bar has links, a Features menu and actions; the footer h
   await expect(mega.getByRole("link", { name: /Notes like a page of thoughts/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(mega).toBeHidden();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "FAQ" })).toBeVisible();
+  for (const name of ["How it works", "Privacy", "FAQ"]) await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })).toBeVisible();
   // The sun sits exactly in the middle of the small switch.
   const sw = (await page.getByRole("button", { name: "Switch to dark mode" }).boundingBox())!;
   const sun = (await page.locator(".theme-switch .sun").boundingBox())!;
   expect(Math.abs(sun.x + sun.width / 2 - (sw.x + sw.width / 2))).toBeLessThan(0.6);
   expect(Math.abs(sun.y + sun.height / 2 - (sw.y + sw.height / 2))).toBeLessThan(0.6);
-  expect(sw.width).toBeLessThanOrEqual(32);
+  expect(sw.width).toBeLessThanOrEqual(34);
   // Footer: columns of links, and Light / Dark buttons that switch the whole page.
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("navigation", { name: "Product" }).getByRole("link", { name: "Install as an app" })).toBeVisible();
@@ -937,13 +939,13 @@ test("the website's top bar has links, a Features menu and actions; the footer h
 
 test("the reader itself can be installed as an app", async ({ page }) => {
   const manifest = await (await page.request.get("http://localhost:5175/manifest.webmanifest")).json();
-  expect(manifest).toMatchObject({ name: "READIE", display: "standalone", start_url: "/" });
+  expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/" });
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 });
 
 test("a new user gets the intro video and a guided tour with a sample paper; both can be replayed from the ⋯ menu", async ({ page }) => {
   const card = page.getByRole("dialog", { name: /^Tour:/ });
-  await expect(card).toHaveAccessibleName("Tour: Welcome to READIE");
+  await expect(card).toHaveAccessibleName("Tour: Welcome to Readie");
   // The intro video plays on the first open (muted, from the reader's own files).
   const video = card.locator("video");
   await expect(video).toHaveAttribute("src", "/intro/intro.mp4");
@@ -969,7 +971,7 @@ test("a new user gets the intro video and a guided tour with a sample paper; bot
   await expect(card).toHaveCount(0);
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Intro and tour" }).click();
-  await expect(card).toHaveAccessibleName("Tour: Welcome to READIE");
+  await expect(card).toHaveAccessibleName("Tour: Welcome to Readie");
   await expect(card.locator("video")).toBeVisible();
   await card.getByRole("button", { name: "Take the tour" }).click();
   await expect(card).toHaveAccessibleName("Tour: Markup tools");

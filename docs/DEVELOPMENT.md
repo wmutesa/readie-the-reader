@@ -1,9 +1,9 @@
 ---
-title: READIE — Development and publishing tracker
+title: Readie — Development and publishing tracker
 subtitle: What is done, what is open, and what stands between today and public testing
 ---
 
-# READIE — development and publishing tracker
+# Readie — development and publishing tracker
 
 > **Living document.** Update it in the same commit as any change that finishes, adds or changes a
 > task, then run `npm run docs:pdf` (see `CLAUDE.md`). The PDF copy is in `docs/pdf/`.
@@ -91,7 +91,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 ## 5. Repository housekeeping
 
-- Suggested GitHub description: *"READIE — a private, local-first reader for PDFs, Word files and
+- Suggested GitHub description: *"Readie — a private, local-first reader for PDFs, Word files and
   web pages: exact markup, notes as a page, exports to PDF/Word/Google Docs."*
 - Suggested topics: `pdf-reader`, `annotations`, `local-first`, `react`, `typescript`, `cloudflare-workers`.
 - Releases: tag `reader-vX.Y.Z` and add an entry to `CHANGELOG.md`.
@@ -100,8 +100,9 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | New logo ("r." mark, lowercase wordmark) and favicons; website rebuilt: solid palette, line icons, no emoji, drawn hero scene, How it works, CTA, renamed menu, no section lines. |
 | 2026-11-01 | Website: Vercel-inspired top bar (links, Features menu, actions) and footer (columns, status, theme switch); colour-matched feature emoji; redesigned download cards; lighter "coming later"; no line above the privacy band. |
-| 2026-11-01 | Renamed to **READIE** with a new logo (letterpress R in a bookplate frame) and icons; storage, repository and web addresses unchanged. Two-page view fixed in Safari (pages meet in the middle). No line under the top bars. Website: wider, emoji on features, animated line drawings. |
+| 2026-11-01 | Renamed to **Readie** with a new logo (letterpress R in a bookplate frame) and icons; storage, repository and web addresses unchanged. Two-page view fixed in Safari (pages meet in the middle). No line under the top bars. Website: wider, emoji on features, animated line drawings. |
 | 2026-11-01 | Website: logo + small theme switch + drop-down menu, even feature padding, section labels, highlighter details, privacy band hover, no colour glow; favicons for site and reader. Notes: resizable docked panel, one white sheet. |
 | 2026-11-01 | Highlights perfected: one rounded band per line, centred; no click-to-edit or click-to-remove (eraser only); freehand highlighting on empty paper; own upward cursors for highlight, underline and strike. Notes became a light document editor on white paper (bullets, numbering, boxes, headings, dividers). |
 | 2026-11-01 | Website live. Light mode by default (reader and site). Site: 3D scroll and pointer motion, reveal animations, highlighter ribbons, progress bar, light/dark switch. Reader: pointer cursors, springy presses, sliding tool pill, highlight sweep, card for documents that can't be opened, redesigned Document info, centred highlights and selection, new underline/strike icons, working find arrows on small screens, intro video with a music bed and sound switch. |

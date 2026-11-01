@@ -4,7 +4,7 @@ import { CircleAlert, FilePlus2, Globe, X } from "lucide-react";
 import { ACCEPTED_FILES } from "./fileTypes";
 import { LinkForm } from "./LinkForm";
 
-/** What READIE opens, each with a light accent color (small, not shouty). */
+/** What Readie opens, each with a light accent color (small, not shouty). */
 const FORMATS: { label: string; tint: string }[] = [
   { label: "PDF", tint: "#FCE9A6" },
   { label: "Word (.docx)", tint: "#CFE3F7" },
@@ -66,7 +66,7 @@ export function IssueCard({ kind, message, onClose, onImport, onOpenLink }: Issu
 
         {kind === "open" && (
           <>
-            <p className="rd-issue-label">READIE opens</p>
+            <p className="rd-issue-label">Readie opens</p>
             <ul className="rd-issue-formats">
               {FORMATS.map((f) => (
                 <li key={f.label}>

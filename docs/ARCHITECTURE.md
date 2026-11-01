@@ -1,19 +1,20 @@
 ---
-title: READIE — Architecture
+title: Readie — Architecture
 subtitle: How the reader is built, how data flows, how it is secured, and how it grows to desktop and iPad
 ---
 
-# READIE — architecture
+# Readie — architecture
 
 > **Living document.** Update it when structure, data model, hosting, security or platform plans
 > change (see `CLAUDE.md`). PDF copy in `docs/pdf/`.
 
 Last updated: 2026-11-01
 
-**Name.** The app is called **READIE** (formerly PRIME Reader). Internal names stay as they were so
+**Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). Internal names stay as they were so
 saved data and links keep working: the repository (`wmutesa/prime-reader`), the packages (`@prime/*`),
 the IndexedDB database (`prime-reader`), the preference keys (`prime-reader:*`) and the Workers
-addresses. The logo's source is `site/icon.svg` (letter outlines from IM Fell English, OFL).
+addresses. The logo's source is `site/icon.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
+Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 
 ## 1. Principles
 

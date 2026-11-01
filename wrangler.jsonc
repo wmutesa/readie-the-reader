@@ -1,4 +1,4 @@
-// Cloudflare Workers settings for READIE: the built app (static files) plus a small Worker that
+// Cloudflare Workers settings for Readie: the built app (static files) plus a small Worker that
 // fetches web links for "Open link" (worker/index.js). The build writes the app to apps/reader/dist.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",

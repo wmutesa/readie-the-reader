@@ -743,7 +743,7 @@ function numberPages(doc: PDFDocument, font: PDFFont) {
 export async function blocksToPdf(blocks: Block[], header?: { title?: string; subtitle?: string }, options: { dark?: boolean } = {}): Promise<ArrayBuffer> {
   const doc = await PDFDocument.create();
   if (header?.title) doc.setTitle(header.title);
-  doc.setProducer("READIE");
+  doc.setProducer("Readie");
   const fonts = await embedFonts(doc);
   await layoutBlocks(doc, fonts, blocks.length > 0 ? blocks : [{ kind: "paragraph", text: "(This document has no readable text.)" }], header);
   numberPages(doc, fonts.sans);
@@ -769,7 +769,7 @@ async function toPng(bytes: ArrayBuffer, mime: string): Promise<Uint8Array> {
 
 export async function convertFile(file: File): Promise<Converted> {
   const type = detectType(file.name, file.type);
-  if (!type) throw new Error(`“${file.name}” is not a kind of file READIE can open. Try PDF, Word (.docx), HTML, text or Markdown.`);
+  if (!type) throw new Error(`“${file.name}” is not a kind of file Readie can open. Try PDF, Word (.docx), HTML, text or Markdown.`);
   const bytes = await file.arrayBuffer();
   const base = { name: file.name, sourceType: type };
   switch (type) {
@@ -802,7 +802,7 @@ export function normalizeUrl(input: string): string {
 }
 
 /**
- * Opens a web link. The page is fetched by READIE's own server (/api/fetch on this site), since
+ * Opens a web link. The page is fetched by Readie's own server (/api/fetch on this site), since
  * browsers do not let one site read another; the browser itself only talks to this site.
  */
 /** Turns a failed answer into one short sentence (never a raw HTML error page). */
@@ -856,7 +856,7 @@ export async function convertUrl(input: string): Promise<Converted> {
   const kind = sniffType(bytes, declared, pathName);
   const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   if (kind === "pdf") return { ...base, name: pathName || `${host}.pdf`, data };
-  if (kind === "image") throw new Error("That link is a picture. READIE opens documents: PDFs, Word files, web pages and text.");
+  if (kind === "image") throw new Error("That link is a picture. Readie opens documents: PDFs, Word files, web pages and text.");
   if (kind === "docx") {
     const converted = await convertFile(new File([data], pathName || `${host}.docx`, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
     return { ...converted, ...base };

@@ -3,7 +3,7 @@
   "version": "0.9.1",
   "private": true,
   "type": "module",
-  "description": "READIE: a private, local-first reader for PDFs, Word files and web pages \u2014 exact markup, notes as a page, exports to PDF, Word and Google Docs.",
+  "description": "Readie: a private, local-first reader for PDFs, Word files and web pages \u2014 exact markup, notes as a page, exports to PDF, Word and Google Docs.",
   "engines": {
     "node": ">=24"
   },

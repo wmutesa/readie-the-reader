@@ -1,6 +1,6 @@
-# READIE — instructions for Claude Code (and any contributor)
+# Readie — instructions for Claude Code (and any contributor)
 
-READIE is a private, local-first reader for PDFs, Word files and web pages (Vite + React +
+Readie is a private, local-first reader for PDFs, Word files and web pages (Vite + React +
 TypeScript, npm workspaces, deployed on Cloudflare Workers). Read `docs/ARCHITECTURE.md` first.
 
 ## Keep the three documents current (every session, every change)

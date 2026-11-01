@@ -43,7 +43,7 @@ const page = await browser.newPage();
 for (const file of readdirSync(DOCS).filter((f) => f.endsWith(".md"))) {
   const { meta, body } = frontMatter(readFileSync(join(DOCS, file), "utf8"));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${meta.title ?? file}</title><style>${css}</style></head><body>
-    <header class="cover"><p class="kicker">READIE · ${new Date().toISOString().slice(0, 10)}</p><h1 class="title">${meta.title ?? file}</h1>${meta.subtitle ? `<p class="sub">${meta.subtitle}</p>` : ""}</header>
+    <header class="cover"><p class="kicker">Readie · ${new Date().toISOString().slice(0, 10)}</p><h1 class="title">${meta.title ?? file}</h1>${meta.subtitle ? `<p class="sub">${meta.subtitle}</p>` : ""}</header>
     ${marked.parse(body)}</body></html>`;
   await page.setContent(html, { waitUntil: "load" });
   const out = join(OUT, basename(file, ".md") + ".pdf");

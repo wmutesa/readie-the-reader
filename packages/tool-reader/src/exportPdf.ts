@@ -125,9 +125,9 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
   const blocks: Block[] = notesBlocks({ fileName: name, notebook, highlights, summaries });
   if (blocks.length) {
     const fonts = await embedFonts(doc);
-    await layoutBlocks(doc, fonts, blocks, { title: "Notes and annotations", subtitle: `${name} · exported from READIE on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` });
+    await layoutBlocks(doc, fonts, blocks, { title: "Notes and annotations", subtitle: `${name} · exported from Readie on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` });
     if (dark) invertPages(doc, originalCount);
   }
-  doc.setProducer("READIE");
+  doc.setProducer("Readie");
   return doc.save();
 }

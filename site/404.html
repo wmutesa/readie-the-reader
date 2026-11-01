@@ -3,32 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Page not found — READIE</title>
+  <title>Page not found — Readie</title>
   <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <style>
-    :root { --bg: #fff; --text: #000; --muted: #4a4a4a; --line: rgba(0, 0, 0, 0.12); --button: #000; --on-button: #fff; color-scheme: light; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #000; --text: #fff; --muted: #c4c4c4; --line: rgba(255, 255, 255, 0.16); --button: #fff; --on-button: #000; color-scheme: dark; } }
+    :root { --bg: #FBFAF7; --text: #141414; --muted: #55534E; --line: rgba(20, 20, 20, 0.10); --button: #141414; --on-button: #FBFAF7; color-scheme: light; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0E0E0D; --text: #F2F0EA; --muted: #BDBAB2; --line: rgba(242, 240, 234, 0.13); --button: #F2F0EA; --on-button: #0E0E0D; color-scheme: dark; } }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; padding: 24px; }
     main { max-width: 32rem; text-align: center; }
-    .code { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #FCE9A6; color: #000; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; }
+    .code { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #FCEFC0; color: #7A5B00; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; }
     h1 { margin: 18px 0 10px; font: 400 clamp(32px, 6vw, 48px)/1.1 "New York", Georgia, serif; letter-spacing: -0.02em; }
     p { margin: 0 0 28px; color: var(--muted); }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--text); color: var(--text); text-decoration: none; font-weight: 500; }
+    a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 500; }
     a.solid { background: var(--button); color: var(--on-button); }
     a:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
+    <img src="/icon.svg" alt="Readie" width="44" height="44" style="display:block;margin:0 auto 18px;border-radius:12px" />
     <span class="code">404</span>
     <h1>This page isn’t here.</h1>
     <p>The link may be old or mistyped. You can go back to the home page, or open the reader.</p>
     <div class="actions">
       <a class="solid" href="/">Home</a>
-      <a href="https://prime-reader.engineering-willy-mutesa.workers.dev/">Open the reader</a>
+      <a href="https://prime-reader.engineering-willy-mutesa.workers.dev/">Start reading</a>
     </div>
   </main>
 </body>

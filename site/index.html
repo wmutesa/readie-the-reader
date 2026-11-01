@@ -3,452 +3,429 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>READIE — read closely, keep your own notes</title>
+  <title>Readie — read closely, keep your own notes</title>
   <meta name="description" content="A private reader for PDFs, Word files and web pages. Mark up exactly, write notes as you read, and export to PDF, Word or Google Docs. Free, no account, everything stays on your device." />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#FBFAF7" />
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <script>
-    // Light by default; the switch in the top bar remembers dark for next time.
+    // Light by default; dark only when chosen with the switch (remembered on this device).
     try { if (localStorage.getItem("prime-site-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
   </script>
   <style>
+    /* ======================================================================
+       One palette, solid colours only (no gradients). Each colour has one job:
+       yellow = reading and the brand · blue = marking up and installing · pink = notes
+       green = opening documents and privacy · orange = taking things with you · purple = looks and what's next
+       Every colour comes as a tint (tiles, cards) and a deep ink (icons on that tint).
+       ====================================================================== */
     :root {
-      --bg: #ffffff; --text: #000000; --muted: #4a4a4a; --faint: #767676; --line: rgba(0, 0, 0, 0.12);
-      --soft: #f5f5f5; --button: #000000; --on-button: #ffffff; --shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 30px 80px rgba(0, 0, 0, 0.14);
-      /* The reader's light highlighter colors, used only on small details. */
-      --hl-yellow: #FCE9A6; --hl-blue: #CFE3F7; --hl-pink: #F7D4DE; --hl-green: #D2EDDF; --hl-orange: #FDD9B5; --hl-purple: #E3D7F7;
-      --mark: var(--hl-yellow); --mark-text: inherit;
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+      --bg: #FBFAF7; --card: #FFFFFF; --soft: #F3F1EC; --text: #141414; --muted: #55534E; --faint: #8B8880; --line: rgba(20, 20, 20, 0.10);
+      --button: #141414; --on-button: #FBFAF7;
+      --brand: #F5D76E;
+      --hl-yellow: #FCEFC0; --hl-blue: #D6E7F8; --hl-pink: #F8DCE4; --hl-green: #D7EEE2; --hl-orange: #FCE0C6; --hl-purple: #E6DCF7;
+      --ink-yellow: #7A5B00; --ink-blue: #1F5C99; --ink-pink: #9C2F52; --ink-green: #1E6B4A; --ink-orange: #9A4C14; --ink-purple: #5B3FA0;
+      --mark: #F5D76E;
+      --shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 12px 32px rgba(20, 20, 20, 0.07);
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --serif: "New York", "Iowan Old Style", "Source Serif 4", Georgia, "Times New Roman", serif;
       color-scheme: light;
     }
-    /* Light by default; dark only when chosen with the switch in the top bar. */
     :root[data-theme="dark"] {
-      --bg: #000000; --text: #ffffff; --muted: #c4c4c4; --faint: #8f8f8f; --line: rgba(255, 255, 255, 0.16);
-      --soft: #0f0f0f; --button: #ffffff; --on-button: #000000; --shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 30px 80px rgba(0, 0, 0, 0.8);
-      --mark: rgba(252, 233, 166, 0.3);
+      --bg: #0E0E0D; --card: #171716; --soft: #1D1D1B; --text: #F2F0EA; --muted: #BDBAB2; --faint: #8B8880; --line: rgba(242, 240, 234, 0.13);
+      --button: #F2F0EA; --on-button: #0E0E0D;
+      --hl-yellow: #3A3214; --hl-blue: #172B40; --hl-pink: #3A1C26; --hl-green: #15302A; --hl-orange: #3A2414; --hl-purple: #261D3D;
+      --ink-yellow: #F5D76E; --ink-blue: #8EC0F2; --ink-pink: #F2A7BD; --ink-green: #8FD6B3; --ink-orange: #F7B57E; --ink-purple: #BBA4F0;
+      --mark: #6B5A1F;
+      --shadow: 0 0 0 1px rgba(242, 240, 234, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
       color-scheme: dark;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
     a { color: inherit; }
-    ::selection { background: var(--hl-yellow); color: #000; }
-    /* A highlighter stroke behind a word, like a mark in the reader. */
-    .hl { background: linear-gradient(transparent 12%, var(--mark) 12%, var(--mark) 88%, transparent 88%); padding: 0 0.08em; border-radius: 0.08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 0.05em; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15); }
-    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
-    .wrap { width: min(1240px, 100% - 32px); margin-inline: auto; }
+    a, button, summary { cursor: pointer; }
+    ::selection { background: var(--brand); color: #141414; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 6px; }
+    .wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    /* nav */
-    .nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-    .nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em; }
-    .brand img { width: 28px; height: 28px; border-radius: 7px; box-shadow: 0 0 0 1px var(--line); }
+    /* icons: one line style everywhere (Lucide, 1.75 stroke), sitting in a tinted tile of their section's colour */
+    .i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; }
+    .tile { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--t, var(--hl-yellow)); color: var(--k, var(--ink-yellow)); }
+    .tile .i { width: 21px; height: 21px; }
+    .tile--sm { width: 34px; height: 34px; border-radius: 11px; } .tile--sm .i { width: 17px; height: 17px; }
+    .c-yellow { --t: var(--hl-yellow); --k: var(--ink-yellow); } .c-blue { --t: var(--hl-blue); --k: var(--ink-blue); } .c-pink { --t: var(--hl-pink); --k: var(--ink-pink); }
+    .c-green { --t: var(--hl-green); --k: var(--ink-green); } .c-orange { --t: var(--hl-orange); --k: var(--ink-orange); } .c-purple { --t: var(--hl-purple); --k: var(--ink-purple); }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; font: 500 15px/1 var(--sans); text-decoration: none; border: 1px solid var(--text); cursor: pointer; transition: transform 0.15s ease; }
-    .btn:hover { transform: translateY(-1px); }
+    /* buttons and chips */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; font: 500 15px/1 var(--sans); text-decoration: none; border: 1px solid transparent; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .btn .i { width: 16px; height: 16px; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: scale(0.96); }
     .btn--solid { background: var(--button); color: var(--on-button); }
-    .btn--line { background: transparent; color: var(--text); }
-    .btn--small { min-height: 36px; padding: 0 16px; font-size: 14px; }
-    .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn--solid:hover { box-shadow: 0 10px 24px rgba(20, 20, 20, 0.18); }
+    .btn--line { background: var(--card); color: var(--text); border-color: var(--line); }
+    .btn--line:hover { border-color: var(--text); }
+    .btn--sm { min-height: 34px; padding: 0 14px; font-size: 14px; }
+    .btn[aria-disabled="true"] { cursor: not-allowed; transform: none; box-shadow: none; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .chip .tile { width: 24px; height: 24px; border-radius: 999px; } .chip .tile .i { width: 13px; height: 13px; }
+    .tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--t); color: var(--k); }
+    .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .tag--live::before { animation: blink 1.8s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: 0.3; } }
 
-    /* hero */
-    .hero { padding: 88px 0 40px; text-align: center; }
-    .eyebrow { margin: 0 0 18px; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
-    h1 { margin: 0 auto; max-width: 15ch; font: 400 clamp(44px, 7.4vw, 88px)/1.02 var(--serif); letter-spacing: -0.025em; text-wrap: balance; }
-    h1 em { font-style: italic; }
-    .lede { margin: 26px auto 0; max-width: 40em; font-size: clamp(17px, 2vw, 20px); color: var(--muted); text-wrap: pretty; }
-    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
-    .note { margin: 14px 0 0; font-size: 13px; color: var(--faint); }
-    .shot { margin: 64px auto 0; width: min(1120px, 100%); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
-    .shot img { display: block; width: 100%; height: auto; }
+    /* type: serif for titles, sans for reading and UI */
+    h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; }
+    h1 { margin: 0 auto; max-width: 17ch; font-size: clamp(46px, 7.2vw, 92px); line-height: 1.02; letter-spacing: -0.03em; }
+    h2 { margin: 0 0 14px; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; }
+    h3 { margin: 0; font: 600 17px/1.3 var(--sans); letter-spacing: -0.01em; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 16px; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--k, var(--faint)); }
+    .eyebrow .i { width: 15px; height: 15px; }
+    .lede { margin: 0 0 44px; max-width: 34em; color: var(--muted); font-size: 18px; }
+    .center { text-align: center; } .center .lede { margin-inline: auto; }
+    .mk { background: linear-gradient(var(--m, var(--mark)), var(--m, var(--mark))) no-repeat 0 88% / 0% 34%; transition: background-size 0.9s 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .in .mk, .mk.in, .hero .mk { background-size: 100% 34%; }
+    .hero .mk { transition-delay: 0.5s; }
+    section { padding: 96px 0; }
 
-    section { padding: 96px 0; border-top: 1px solid var(--line); }
-    h2 { margin: 0 0 14px; font: 400 clamp(32px, 4.4vw, 48px)/1.1 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
-    .section-lede { margin: 0 0 48px; max-width: 36em; color: var(--muted); font: 400 17px/1.65 var(--sans); }
-    .label { display: flex; align-items: center; margin: 0 0 16px; font: 600 11px/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
-    .label .dot { width: 6px; height: 6px; }
-    .band p.label { color: inherit; opacity: 0.6; font-size: 11px; margin: 0 0 16px; }
-
-    /* features: an editorial numbered list */
-    .features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); counter-reset: f; }
-    .features li:nth-last-child(-n + 3) { border-bottom: 0 !important; }
-    #features { padding-bottom: 64px; }
-    .features li { padding: 32px 32px 36px; border-bottom: 1px solid var(--line); counter-increment: f; }
-    .features li:not(:nth-child(3n)) { border-right: 1px solid var(--line); }
-    .features li::before { content: counter(f, decimal-leading-zero); display: inline-block; margin-bottom: 18px; padding: 4px 9px; border-radius: 999px; font: 600 11px/1 var(--sans); letter-spacing: 0.1em; color: #000; background: var(--c, var(--hl-yellow)); }
-    .features li:nth-child(1) { --c: var(--hl-yellow); } .features li:nth-child(2) { --c: var(--hl-blue); } .features li:nth-child(3) { --c: var(--hl-pink); }
-    .features li:nth-child(4) { --c: var(--hl-green); } .features li:nth-child(5) { --c: var(--hl-orange); } .features li:nth-child(6) { --c: var(--hl-purple); }
-    .features h3 { margin: 0 0 10px; font: 400 23px/1.25 var(--serif); letter-spacing: -0.01em; }
-    .features p { margin: 0; color: var(--muted); font: 400 15px/1.65 var(--sans); }
-
-    /* privacy band */
-    .band { background: var(--button); color: var(--on-button); border-top: 0; }
-    .band h2 { max-width: 18ch; }
-    .band p { max-width: 40em; font-size: 18px; opacity: 0.8; margin: 0; }
-    .facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; padding: 0; list-style: none; }
-    .facts li { padding: 8px 16px; border: 1px solid currentColor; border-radius: 999px; font-size: 14px; opacity: 0.9; }
-
-    /* download */
-    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .card { display: flex; flex-direction: column; gap: 12px; padding: 30px; border: 1px solid var(--line); border-radius: 30px; background: var(--bg); }
-    .card--main { background: var(--soft); }
-    .card h3 { margin: 0; font: 400 25px/1.2 var(--serif); letter-spacing: -0.01em; }
-    .card p { margin: 0; color: var(--muted); font-size: 15px; }
-    .card .btn { margin-top: auto; align-self: flex-start; }
-    .tag { align-self: flex-start; display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--faint); }
-    .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--hl-green); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2); }
-    .tag--later::before { background: var(--hl-orange); }
-    .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-    .steps li { padding: 11px 16px; border-radius: 18px; border: 1px solid var(--line); color: var(--muted); }
-    .steps li strong { color: var(--text); font-weight: 600; }
-    .steps li.here { border-color: var(--text); color: var(--text); box-shadow: inset 4px 0 0 var(--hl-yellow); }
-    .platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-
-    /* source */
-    .repo { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between; padding: 32px 36px; border: 1px solid var(--line); border-radius: 30px; }
-    .repo-name { display: flex; align-items: center; gap: 14px; font: 500 18px/1.3 ui-monospace, "SF Mono", Menlo, monospace; }
-    .repo-name svg { flex: none; }
-    .repo p { margin: 6px 0 0; color: var(--muted); font-size: 15px; font-family: var(--sans); }
-
-    /* faq */
-    .faq { max-width: 760px; }
-    details { border-bottom: 1px solid var(--line); }
-    details:first-of-type { border-top: 1px solid var(--line); }
-    summary { list-style: none; cursor: pointer; padding: 22px 36px 22px 0; position: relative; font: 500 18px/1.4 var(--sans); }
-    summary::-webkit-details-marker { display: none; }
-    summary::after { content: "+"; position: absolute; right: 4px; top: 18px; font: 300 26px/1 var(--sans); color: var(--faint); }
-    details[open] summary::after { content: "−"; }
-    details[open] summary { box-shadow: inset 3px 0 0 var(--hl-blue); padding-left: 12px; transition: padding 0.15s ease; }
-    details p { margin: 0 0 22px; color: var(--muted); max-width: 44em; }
-
-
-
-    @media (max-width: 900px) {
-      .features { grid-template-columns: 1fr 1fr; }
-      .features li { padding: 28px 26px 30px; border-right: 0 !important; }
-      .features li:nth-child(odd) { border-right: 1px solid var(--line) !important; }
-      .cards { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 620px) {
-      .hero { padding-top: 56px; }
-      section { padding: 64px 0; }
-      .features { grid-template-columns: 1fr; }
-      .features li, .features li:nth-child(odd) { padding: 24px 22px 28px; border-right: 0 !important; }
-      .shot { border-radius: 10px; }
-    }
-
-    /* ======================================================================
-       Motion: 3D, springy and calm. Everything below stops with reduced motion.
-       ====================================================================== */
-    a, button, summary, .btn { cursor: pointer; }
-    html { scroll-padding-top: 72px; }
-
-    /* reading progress, in the highlighter colours */
-    .progress { position: fixed; z-index: 30; top: 0; left: 0; height: 3px; width: 100%; transform-origin: left; transform: scaleX(var(--p, 0));
-      background: var(--text); opacity: 0.85; }
-
-    /* the bar shrinks and gains a shadow once you scroll */
-    .nav { transition: box-shadow 0.3s ease, background-color 0.3s ease; }
-    .nav.scrolled { box-shadow: none; }
-    .nav .wrap { transition: height 0.3s ease; }
-    .nav.scrolled .wrap { height: 52px; }
-    .theme-switch { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease; }
-    .theme-switch:hover { background: var(--soft); transform: rotate(-14deg); }
-    .theme-switch:active { transform: scale(0.9); }
-    .theme-switch .moon { display: none !important; }
-    :root[data-theme="dark"] .theme-switch .sun { display: none !important; }
-    :root[data-theme="dark"] .theme-switch .moon { display: block !important; }
-
-    .hero { position: relative; }
-
-    /* the highlighter stroke under "your own" sweeps in */
-    .hl { background-size: 0% 100%; background-repeat: no-repeat; animation: sweep 0.9s 0.35s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; }
-    @keyframes sweep { to { background-size: 100% 100%; } }
-
-    /* the hero lines arrive one after another */
-    .hero > .eyebrow, .hero > h1, .hero > .lede, .hero > .actions, .hero > .note { animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
-    .hero > h1 { animation-delay: 0.08s; } .hero > .lede { animation-delay: 0.16s; } .hero > .actions { animation-delay: 0.24s; } .hero > .note { animation-delay: 0.3s; }
-    @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-
-    /* the screenshot: tilted back in 3D, it rises flat as you scroll, and leans toward the pointer */
-    .stage { perspective: 1800px; perspective-origin: 50% 0%; }
-    .shot { transform-origin: 50% 0%; will-change: transform;
-      transform: rotateX(var(--rx, 22deg)) rotateY(var(--ry, 0deg)) scale(var(--s, 0.9)) translateY(var(--ty, 0px)); transition: transform 0.12s linear; }
-    .shot { position: relative; }
-
-    /* buttons: a lift, a sheen that slides across, and a springy press */
-    .btn { position: relative; overflow: hidden; isolation: isolate; transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.2s ease; }
-    .btn::after { content: ""; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%) skewX(-18deg);
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); transition: transform 0.6s ease; }
-    .btn--line::after { background: linear-gradient(90deg, transparent, var(--hl-yellow), transparent); opacity: 0.7; }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14); }
-    .btn:hover::after { transform: translateX(120%) skewX(-18deg); }
-    .btn:active { transform: translateY(0) scale(0.95); box-shadow: none; }
-    .btn[aria-disabled="true"]:hover { transform: none; box-shadow: none; }
-    .btn[aria-disabled="true"]::after { display: none; }
-
-    /* sections and items rise into place in 3D as they scroll into view */
-    .js .reveal { opacity: 0; transform: perspective(900px) translateY(36px) rotateX(10deg); transform-origin: 50% 100%;
-      transition: opacity 0.7s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1); transition-delay: calc(var(--i, 0) * 70ms); }
-    .js .reveal.in { opacity: 1; transform: none; }
-
-    /* features and cards lean toward the pointer */
-    [data-tilt] { transform-style: preserve-3d; }
-    .features li, .card { transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 0.35s ease, background-color 0.3s ease; position: relative; }
-    .features li:hover { background: color-mix(in srgb, var(--c, var(--hl-yellow)) 18%, transparent); }
-    .features li:hover::before { animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    @keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
-    .card.tilting { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12); }
-    .card > * { position: relative; z-index: 1; }
-
-    /* the privacy chips bounce in */
-    .js .facts li { opacity: 0; transform: scale(0.6); transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--i, 0) * 90ms); }
-    .js .facts.in li { opacity: 1; transform: none; }
-
-    /* FAQ answers glide open */
-    details p { animation: none; }
-    details[open] p { animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
-    summary { transition: color 0.2s ease, padding 0.2s ease; }
-    summary:hover { color: var(--muted); }
-    summary::after { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    details[open] summary::after { transform: rotate(180deg); }
-
-    /* top bar: the logo, a small light/dark switch and a menu */
-    .nav .wrap { justify-content: space-between; }
+    /* ---------- top bar ---------- */
+    .nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 9px; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .brand:hover img { transform: rotate(-8deg); }
+    :root[data-theme="dark"] .brand img { box-shadow: 0 0 0 1px var(--line); }
+    .wordmark { display: block; height: 24px; aspect-ratio: 262 / 112; background: currentColor; -webkit-mask: url(wordmark.svg) center / contain no-repeat; mask: url(wordmark.svg) center / contain no-repeat; }
+    .nav-links { display: flex; align-items: center; gap: 2px; margin-right: auto; }
+    .nav-link { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 400 14.5px/1 var(--sans); text-decoration: none; transition: color 0.15s ease, background-color 0.15s ease; }
+    .nav-link:hover, .nav-link[aria-expanded="true"] { color: var(--text); background: var(--soft); }
+    .chev { width: 14px; height: 14px; transition: transform 0.25s ease; }
+    .nav-link[aria-expanded="true"] .chev { transform: rotate(180deg); }
     .nav-end { position: relative; display: flex; align-items: center; gap: 8px; }
-    .theme-switch, .menu-button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); line-height: 0; }
-    .theme-switch svg, .menu-button svg { display: block; width: 15px; height: 15px; margin: 0; }
-    .menu-button { transition: background-color 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .menu-button:hover { background: var(--soft); }
-    .menu-button:active { transform: scale(0.9); }
+    .round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); line-height: 0; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease; }
+    .round:hover { border-color: var(--text); }
+    .round:active { transform: scale(0.9); }
+    .round .i { width: 16px; height: 16px; }
+    .theme-switch .moon { display: none; } :root[data-theme="dark"] .theme-switch .sun { display: none; } :root[data-theme="dark"] .theme-switch .moon { display: block; }
+    .menu-button { display: none; }
     .menu-button path { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 12px 12px; }
     .menu-button[aria-expanded="true"] .l1 { transform: translateY(4px) rotate(45deg); }
     .menu-button[aria-expanded="true"] .l2 { transform: translateY(-4px) rotate(-45deg); }
-    .menu { position: absolute; top: calc(100% + 10px); right: 0; min-width: 220px; display: flex; flex-direction: column; gap: 2px; padding: 8px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14); transform-origin: top right; animation: menu-in 0.28s cubic-bezier(0.34, 1.4, 0.64, 1); }
-    .menu[hidden] { display: none; }
-    .menu a:not(.btn) { display: flex; align-items: center; padding: 10px 14px; border-radius: 999px; text-decoration: none; font-size: 15px; color: var(--text); transition: background-color 0.18s ease, padding 0.2s ease; }
-    .menu a:not(.btn):hover, .menu a:not(.btn):focus-visible { background: var(--soft); padding-left: 18px; }
-    .menu .btn { margin-top: 6px; }
-    @keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.94); } to { opacity: 1; transform: none; } }
-
-    /* highlighter details: key words in headings get a stroke that sweeps in when they appear */
-    .mk { background: linear-gradient(transparent 58%, var(--m, var(--hl-yellow)) 58%, var(--m, var(--hl-yellow)) 92%, transparent 92%) no-repeat; background-size: 0% 100%;
-      transition: background-size 0.9s 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-    :root[data-theme="dark"] .mk { --m: rgba(252, 233, 166, 0.32); }
-    .in .mk, .mk.in { background-size: 100% 100%; }
-    .mk--band { --m: var(--hl-green) !important; background-image: linear-gradient(transparent 84%, var(--m) 84%, var(--m) 96%, transparent 96%); transition: background-size 0.9s 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), background-image 0.3s ease; }
-    /* links: a small highlighter stroke slides under them on hover */
-
-    .faq summary:hover { color: var(--text); padding-left: 8px; }
-    .features li:hover { background: color-mix(in srgb, var(--c, var(--hl-yellow)) 22%, transparent); }
-    :root[data-theme="dark"] .features li:hover { background: color-mix(in srgb, var(--c, var(--hl-yellow)) 10%, transparent); }
-    .features li h3, .features li p { transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1); }
-    .features li:hover h3 { transform: translateX(4px); }
-
-    /* privacy band: chips fill with their color and lift; the heading's stroke deepens */
-    .band .facts li { transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease; cursor: default; }
-    .js .facts.in li:hover, .facts li:hover { background: var(--c); color: #000; border-color: var(--c); opacity: 1; transform: translateY(-3px) scale(1.04); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25); }
-    .facts li:hover .dot { background: #000 !important; }
-    .band p { transition: opacity 0.3s ease; }
-    .band:hover p { opacity: 0.95; }
-    .band:hover .mk--band { --m: var(--hl-yellow) !important; }
-    .band h2 .mk--band { border-radius: 4px; }
-
-    /* brand: the bookplate R and the letterpress wordmark */
-    .brand { gap: 12px; color: var(--text); }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .brand:hover img { transform: rotate(-8deg) scale(1.06); }
-    .wordmark { display: block; height: 18px; aspect-ratio: 475 / 96; background: currentColor; -webkit-mask: url(wordmark.svg) center / contain no-repeat; mask: url(wordmark.svg) center / contain no-repeat; }
-    .wordmark--small { height: 13px; }
-    .foot-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); }
-    .foot-brand > span { color: var(--faint); margin-left: 6px; }
-
-    /* emoji on each feature: they bob when you point at the box */
-    .features li { position: relative; }
-    .emoji { position: absolute; top: 26px; right: 26px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; font-size: 24px; line-height: 1;
-      background: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 100%, #000 8%); transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    :root[data-theme="dark"] .emoji { background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); }
-    .features li:hover .emoji { transform: translateY(-4px) rotate(-10deg) scale(1.12); }
-
-    /* text + drawing side by side */
-    .split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 56px; align-items: center; }
-    .split--faq { align-items: start; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); }
-    .split--faq .faq { max-width: none; }
-    .doodle { width: 100%; height: auto; color: currentColor; overflow: visible; }
-    .doodle--device { max-width: 460px; justify-self: end; }
-    .doodle-card { position: sticky; top: 90px; margin: 0; padding: 28px; border: 1px solid var(--line); border-radius: 30px; background: var(--soft); }
-    .doodle-card figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); }
-    /* lines draw themselves in; highlighter strokes sweep; the lock and the question mark pop in; stars twinkle */
-    .js .doodle .draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 1.8s cubic-bezier(0.4, 0, 0.2, 1); }
-    .js .doodle .hlstroke { stroke-dasharray: 300; stroke-dashoffset: 300; opacity: 0.95; transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) calc(0.9s + var(--d, 0s)); }
-    .js .doodle .pop { opacity: 0; transform: scale(0.6); transform-box: fill-box; transform-origin: center; transition: opacity 0.4s ease calc(1s + var(--d, 0s)), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) calc(1s + var(--d, 0s)); }
-    .js .doodle.in .draw, .js .doodle.in .hlstroke { stroke-dashoffset: 0; }
-    .js .doodle.in .pop { opacity: 1; transform: none; }
-    .js .doodle.reveal { opacity: 1; transform: none; }
-    .doodle .twinkle path { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
-    @keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
-    .doodle .pencil { transform-box: fill-box; transform-origin: 10% 90%; animation: scribble 3.2s ease-in-out infinite; }
-    @keyframes scribble { 0%, 100% { transform: rotate(0deg) translate(0, 0); } 30% { transform: rotate(-6deg) translate(-6px, 2px); } 60% { transform: rotate(3deg) translate(4px, -2px); } }
-    .band:hover .doodle .pop { transform: translateY(-4px) rotate(-4deg); transition-delay: 0s; }
-
-    @media (max-width: 900px) {
-      .split, .split--faq { grid-template-columns: 1fr; gap: 36px; }
-      .doodle--device { max-width: 360px; justify-self: start; }
-      .doodle-card { position: static; max-width: 420px; }
-    }
-    @media (max-width: 620px) { .emoji { top: 20px; right: 18px; width: 42px; height: 42px; font-size: 21px; } }
-
-    /* ---------- top bar, after vercel.com: logo · links with soft pill hovers · actions on the right ---------- */
-    .nav .wrap { gap: 28px; }
-    .nav-links { display: flex; align-items: center; gap: 2px; margin-right: auto; }
-    .nav-link { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 400 14px/1 var(--sans); text-decoration: none; transition: color 0.15s ease, background-color 0.15s ease; }
-    .nav-link:hover, .nav-link[aria-expanded="true"] { color: var(--text); background: var(--soft); }
-    .chev { width: 13px; height: 13px; transition: transform 0.25s ease; }
-    .nav-link[aria-expanded="true"] .chev { transform: rotate(180deg); }
-    .btn--nav { min-height: 32px; padding: 0 14px; font-size: 14px; }
-    .btn--nav.btn--line { border-color: var(--line); }
-    .btn--nav.btn--line:hover { border-color: var(--text); }
+    .pop, .mega { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); animation: pop-in 0.25s cubic-bezier(0.34, 1.3, 0.64, 1); }
+    @keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
     .has-mega { position: relative; }
-    .mega { position: absolute; top: calc(100% + 12px); left: -12px; z-index: 20; display: grid; grid-template-columns: 1fr 230px; gap: 8px; width: min(760px, calc(100vw - 32px)); padding: 10px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14); animation: menu-in 0.25s cubic-bezier(0.34, 1.3, 0.64, 1); transform-origin: top left; }
-    .mega[hidden] { display: none; }
+    .mega { position: absolute; top: calc(100% + 12px); left: -12px; z-index: 20; display: grid; grid-template-columns: 1fr 220px; gap: 8px; width: min(740px, calc(100vw - 32px)); padding: 10px; border-radius: 22px; transform-origin: top left; }
+    .mega[hidden], .menu[hidden] { display: none; }
     .mega::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; }
     .mega-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
     .mega-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; text-decoration: none; color: var(--text); transition: background-color 0.15s ease; }
     .mega-item:hover, .mega-item:focus-visible { background: var(--soft); }
+    .mega-item .tile { width: 38px; height: 38px; border-radius: 12px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .mega-item:hover .tile { transform: rotate(-6deg) scale(1.06); }
     .mega-item strong { display: block; font: 500 14px/1.3 var(--sans); }
     .mega-item small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--faint); }
-    .mega-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-size: 19px; background: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: inset 0 0 0 1px var(--c); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    :root[data-theme="dark"] .mega-ico { background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); }
-    .mega-item:hover .mega-ico { transform: rotate(-8deg) scale(1.08); }
-    .mega-promo { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 16px; background: var(--soft); text-decoration: none; color: var(--text); transition: transform 0.25s ease; }
-    .mega-promo:hover { transform: translateY(-2px); }
-    .mega-promo img { width: 100%; height: auto; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 0 0 1px var(--line); }
-    .mega-promo strong { font: 500 14px/1.3 var(--sans); }
-    .mega-promo small { font-size: 12.5px; color: var(--faint); }
-    .menu-button { display: none; }
-    @media (max-width: 860px) {
-      .nav-links, .wide-only { display: none !important; }
-      .menu-button { display: grid; }
-      .nav .wrap { justify-content: space-between; }
+    .mega-cta { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding: 16px; border-radius: 16px; background: var(--hl-yellow); color: var(--text); text-decoration: none; transition: transform 0.25s ease; }
+    .mega-cta:hover { transform: translateY(-2px); }
+    .mega-cta strong { display: block; font: 400 22px/1.15 var(--serif); }
+    .mega-cta small { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-yellow); font-weight: 500; }
+    .mega-cta small .i { width: 14px; height: 14px; }
+    .menu { position: absolute; top: calc(100% + 10px); right: 0; min-width: 230px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 22px; }
+    .menu a:not(.btn) { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 999px; text-decoration: none; color: var(--text); font-size: 15px; }
+    .menu a:not(.btn):hover { background: var(--soft); }
+    .menu .tile { width: 28px; height: 28px; border-radius: 9px; } .menu .tile .i { width: 15px; height: 15px; }
+    .menu .btn { margin-top: 6px; }
+    @media (max-width: 880px) { .nav-links, .wide-only { display: none !important; } .menu-button { display: grid; } .nav .wrap { justify-content: space-between; } }
+
+    /* ---------- hero: headline, actions and a drawn reading scene (not a screenshot) ---------- */
+    .hero { padding: 72px 0 56px; text-align: center; }
+    .hero .chip { margin-bottom: 26px; }
+    .hero .lede { margin: 24px auto 0; max-width: 36em; font-size: clamp(17px, 2vw, 20px); text-wrap: pretty; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+    .facts-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 22px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--faint); }
+    .facts-row li { display: inline-flex; align-items: center; gap: 7px; }
+    .facts-row .i { width: 15px; height: 15px; color: var(--ink-green); }
+    .hero > * { animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+    .hero > :nth-child(2) { animation-delay: 0.06s; } .hero > :nth-child(3) { animation-delay: 0.12s; } .hero > :nth-child(4) { animation-delay: 0.18s; } .hero > :nth-child(5) { animation-delay: 0.24s; } .hero > :nth-child(6) { animation-delay: 0.34s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+    .scene { position: relative; margin: 64px auto 0; width: min(1040px, 100%); height: 500px; border-radius: 32px; background: var(--hl-yellow); overflow: hidden; text-align: left; }
+    .paper { position: absolute; left: 50%; top: 56px; width: 470px; height: 520px; margin-left: -300px; padding: 40px 44px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); transform: rotate(-1.2deg); }
+    .paper .kicker { font: 600 10px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+    .paper .title { margin: 12px 0 18px; font: 400 26px/1.15 var(--serif); color: var(--text); }
+    .ln { position: relative; height: 9px; margin: 0 0 13px; border-radius: 5px; background: var(--soft); }
+    .ln.hl::after { content: ""; position: absolute; inset: -5px -4px; border-radius: 4px; background: var(--h); mix-blend-mode: multiply; transform: scaleX(0); transform-origin: left; animation: sweep 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; animation-delay: var(--d, 1s); }
+    :root[data-theme="dark"] .ln.hl::after { mix-blend-mode: normal; opacity: 0.85; }
+    .ln.ul::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2.5px; border-radius: 2px; background: var(--text); transform: scaleX(0); transform-origin: left; animation: sweep 0.6s ease forwards; animation-delay: var(--d, 1.6s); }
+    @keyframes sweep { to { transform: scaleX(1); } }
+    .selbar { position: absolute; left: 112px; top: 168px; display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 10px; border-radius: 999px; background: #141414; color: #FBFAF7; font-size: 12px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25); animation: rise 0.6s 1.2s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+    .selbar .sw { width: 14px; height: 14px; border-radius: 50%; }
+    .selbar .sep { width: 1px; height: 14px; margin: 0 2px; background: rgba(255, 255, 255, 0.25); }
+    .selbar span.t { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 999px; }
+    .selbar span.t .i { width: 13px; height: 13px; }
+    .selbar span.t:first-of-type { background: rgba(255, 255, 255, 0.14); }
+    .notes-card { position: absolute; left: 50%; top: 92px; width: 300px; margin-left: 210px; padding: 18px 20px 22px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); transform: rotate(1.6deg); animation: rise 0.7s 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+    .notes-card header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font: 600 13px/1 var(--sans); }
+    .notes-card header .tile { width: 26px; height: 26px; border-radius: 8px; } .notes-card header .tile .i { width: 14px; height: 14px; }
+    .notes-card header small { margin-left: auto; font-weight: 400; color: var(--ink-green); font-size: 11.5px; }
+    .notes-card p { margin: 0 0 10px; font: 400 14px/1.55 var(--serif); color: var(--text); }
+    .notes-card .q { padding-left: 10px; border-left: 3px solid var(--brand); font-style: italic; color: var(--muted); }
+    .notes-card ul { margin: 0; padding-left: 18px; font: 400 14px/1.6 var(--serif); }
+    .caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 1px; vertical-align: -0.15em; background: var(--text); animation: blink 1s steps(1) infinite; }
+    .float-chip { position: absolute; animation: float 6s ease-in-out infinite; }
+    .float-chip.a { left: 34px; top: 74px; animation-delay: -1s; }
+    .float-chip.b { left: 54px; top: 340px; animation-delay: -3s; }
+    .float-chip.c { right: 40px; bottom: 44px; animation-delay: -2s; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @media (max-width: 980px) {
+      .scene { height: 460px; }
+      .paper { left: 24px; margin-left: 0; width: min(440px, calc(100% - 48px)); }
+      .notes-card { left: auto; right: 20px; margin-left: 0; top: 230px; width: 260px; }
+      .float-chip.a, .float-chip.b { display: none; }
+    }
+    @media (max-width: 620px) {
+      .scene { height: 420px; border-radius: 22px; }
+      .paper { padding: 28px 24px; } .paper .title { font-size: 21px; }
+      .notes-card { width: 220px; top: 236px; right: 14px; padding: 14px 16px 16px; }
+      .notes-card ul { display: none; }
+      .selbar { left: 24px; } .float-chip.c { display: none; }
     }
 
-    /* ---------- footer, after vercel.com: brand and status, link columns, theme switch at the bottom ---------- */
-    .foot { padding: 64px 0 40px; border-top: 1px solid var(--line); font-size: 14px; background: var(--bg); }
-    .foot-grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
-    .foot-about .brand { margin-bottom: 14px; }
-    .foot-about .brand img { width: 26px; height: 26px; border-radius: 7px; }
-    .foot-about p { margin: 0 0 12px; color: var(--muted); }
-    .foot h2 { margin: 0 0 14px; font: 500 14px/1 var(--sans); letter-spacing: 0; color: var(--text); }
-    .foot nav, .foot-col { display: flex; flex-direction: column; gap: 10px; }
-    .foot nav a, .foot-col span { color: var(--faint); text-decoration: none; transition: color 0.15s ease; width: fit-content; }
-    .foot nav a:hover { color: var(--text); }
-    .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted) !important; }
-    .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #3fb87f; }
-    .pulse::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: #3fb87f; opacity: 0.35; animation: pulse 2s ease-out infinite; }
-    @keyframes pulse { from { transform: scale(0.6); opacity: 0.45; } to { transform: scale(1.8); opacity: 0; } }
-    .foot-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 48px; padding-top: 20px; color: var(--faint); font-size: 13px; }
-    .theme-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
-    .theme-seg button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--faint); transition: background-color 0.15s ease, color 0.15s ease; }
-    .theme-seg button svg { width: 14px; height: 14px; display: block; }
-    .theme-seg button:hover { color: var(--text); }
-    .theme-seg button[aria-pressed="true"] { background: var(--soft); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
-    @media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot-about { grid-column: 1 / -1; } }
+    /* formats strip */
+    .formats { padding: 40px 0 0; }
+    .formats p { margin: 0 0 18px; text-align: center; font-size: 13px; color: var(--faint); }
+    .formats ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; margin: 0; padding: 0; list-style: none; }
+    .formats li { display: inline-flex; align-items: center; gap: 9px; font: 500 15px/1 var(--sans); color: var(--muted); transition: color 0.2s ease; }
+    .formats li:hover { color: var(--text); }
+    .formats li .i { width: 19px; height: 19px; color: var(--ink-green); }
 
-    /* ---------- download cards: a soft color each; install steps as friendly rows; "coming later" glows ---------- */
-    .card { position: relative; }
-    .card-ico { position: absolute; top: 24px; right: 24px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; font-size: 21px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgba(0, 0, 0, 0.06); }
-    .card--web { background: color-mix(in srgb, var(--hl-yellow) 30%, var(--bg)); border-color: color-mix(in srgb, var(--hl-yellow) 90%, #000 6%); }
-    .card--install { background: color-mix(in srgb, var(--hl-blue) 38%, var(--bg)); border-color: color-mix(in srgb, var(--hl-blue) 100%, #000 8%); }
-    .card--install .tag::before { background: #3D8BD9; }
-    .checks { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--muted); }
+    /* how it works: three steps */
+    .steps3 { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+    .step { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); counter-increment: s; transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 0.3s ease; }
+    .step:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .step::after { content: counter(s); position: absolute; top: 24px; right: 26px; font: 400 40px/1 var(--serif); color: var(--line); }
+    .step p { margin: 0; color: var(--muted); font-size: 15px; }
+    .step .demo { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+    .kbd { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--soft); font-size: 12.5px; color: var(--muted); }
+    .kbd .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* features: cards with icon tiles */
+    .grid6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .feature { display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 0.3s ease, border-color 0.3s ease; }
+    .feature:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: transparent; }
+    .feature .tile { margin-bottom: 6px; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .feature:hover .tile { transform: rotate(-8deg) scale(1.08); }
+    .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+
+    /* privacy band: solid ink, text and a line drawing */
+    .band { background: #141414; color: #FBFAF7; border-radius: 40px; margin: 0 16px; }
+    :root[data-theme="dark"] .band { background: var(--card); border: 1px solid var(--line); }
+    .band .eyebrow { --k: #8FD6B3; }
+    .band p.copy { max-width: 36em; margin: 0; font-size: 18px; color: rgba(251, 250, 247, 0.78); }
+    :root[data-theme="dark"] .band p.copy { color: var(--muted); }
+    .band .mk { --m: #3E7F62; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 56px; align-items: center; }
+    .split--faq { align-items: start; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); }
+    .facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .facts li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid rgba(251, 250, 247, 0.22); font-size: 14px; transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); cursor: default; }
+    :root[data-theme="dark"] .facts li { border-color: var(--line); }
+    .facts li .tile { width: 26px; height: 26px; border-radius: 999px; } .facts li .tile .i { width: 14px; height: 14px; }
+    .facts li:hover { background: var(--t); color: #141414; border-color: var(--t); transform: translateY(-3px); }
+    :root[data-theme="dark"] .facts li:hover { color: var(--k); }
+    .doodle { width: 100%; height: auto; overflow: visible; }
+    .doodle--device { max-width: 440px; justify-self: end; }
+
+    /* download */
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 30px; border-radius: 28px; background: var(--card); border: 1px solid var(--line); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 0.3s ease; }
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .card > .tile { position: absolute; top: 26px; right: 26px; }
+    .card h3 { font: 400 26px/1.15 var(--serif); letter-spacing: -0.01em; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .card .btn { margin-top: auto; align-self: flex-start; }
+    .card--tint { background: var(--t); border-color: transparent; }
+    .card--tint p { color: color-mix(in srgb, var(--text) 72%, var(--t)); }
+    .checks { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--muted); }
     .checks li { display: flex; align-items: center; gap: 10px; }
-    .checks li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #6b5200; background: var(--hl-yellow); }
-    :root[data-theme="dark"] .checks li::before { color: var(--text); background: color-mix(in srgb, var(--hl-yellow) 25%, transparent); }
-    .card--install .steps li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; border: 1px solid transparent; background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--muted); transition: transform 0.25s ease, box-shadow 0.25s ease; }
-    .card--install .steps li:hover { transform: translateX(3px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
-    .card--install .steps li strong { display: block; margin-bottom: 1px; font-size: 13px; }
-    .card--install .steps li.here { border-color: #3D8BD9; background: var(--bg); color: var(--text); box-shadow: none; }
-    .card--install .steps li.here strong::after { content: "This device"; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--hl-blue); color: #0b3a66; }
-    .step-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; font-size: 17px; background: var(--hl-blue); }
-    .card--soon { background: linear-gradient(135deg, color-mix(in srgb, var(--hl-purple) 45%, var(--bg)), color-mix(in srgb, var(--hl-orange) 35%, var(--bg))); border-color: color-mix(in srgb, var(--hl-purple) 100%, #000 6%); }
-    .card--soon .platforms .btn { opacity: 1 !important; border-style: dashed; border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--muted); }
-    .tag--later { border-color: color-mix(in srgb, var(--hl-orange) 100%, #000 10%); color: var(--muted); background: color-mix(in srgb, var(--bg) 70%, transparent); }
-    .tag--later::before { animation: pulse-dot 1.8s ease-in-out infinite; }
-    @keyframes pulse-dot { 50% { transform: scale(1.35); } }
-    .repo--soon { background: linear-gradient(120deg, color-mix(in srgb, var(--hl-green) 35%, var(--bg)), color-mix(in srgb, var(--hl-purple) 30%, var(--bg))); border-color: color-mix(in srgb, var(--hl-purple) 100%, #000 6%); }
-    .repo--soon #repo-link[aria-disabled="true"] { opacity: 1; border-style: dashed; color: var(--muted); border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--bg) 70%, transparent); }
-    :root[data-theme="dark"] .card--web { background: color-mix(in srgb, var(--hl-yellow) 9%, var(--bg)); border-color: color-mix(in srgb, var(--hl-yellow) 30%, transparent); }
-    :root[data-theme="dark"] .card--install { background: color-mix(in srgb, var(--hl-blue) 10%, var(--bg)); border-color: color-mix(in srgb, var(--hl-blue) 32%, transparent); }
-    :root[data-theme="dark"] .step-ico { background: color-mix(in srgb, var(--hl-blue) 25%, transparent); }
-    :root[data-theme="dark"] .card--install .steps li.here strong::after { background: color-mix(in srgb, var(--hl-blue) 30%, transparent); color: var(--text); }
-    :root[data-theme="dark"] .card--soon { background: linear-gradient(135deg, color-mix(in srgb, var(--hl-purple) 12%, var(--bg)), color-mix(in srgb, var(--hl-orange) 9%, var(--bg))); border-color: color-mix(in srgb, var(--hl-purple) 30%, transparent); }
-    :root[data-theme="dark"] .repo--soon { background: linear-gradient(120deg, color-mix(in srgb, var(--hl-green) 9%, var(--bg)), color-mix(in srgb, var(--hl-purple) 10%, var(--bg))); border-color: color-mix(in srgb, var(--hl-purple) 30%, transparent); }
+    .checks .i { width: 16px; height: 16px; color: var(--ink-green); }
+    .install-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+    .install-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--card); color: var(--muted); border: 1px solid transparent; transition: transform 0.25s ease; }
+    .install-steps li:hover { transform: translateX(3px); }
+    .install-steps li strong { display: block; color: var(--text); font-size: 13.5px; font-weight: 600; }
+    .install-steps li.here { border-color: var(--ink-blue); }
+    .install-steps li.here strong::after { content: "This device"; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--hl-blue); color: var(--ink-blue); }
+    .platforms { display: flex; flex-wrap: wrap; gap: 8px; }
+    .platforms span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--ink-purple) 45%, transparent); font-size: 13.5px; color: var(--ink-purple); background: var(--card); }
+    .platforms .i { width: 15px; height: 15px; }
 
+    /* source */
+    .repo { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between; padding: 30px 32px; border-radius: 28px; background: var(--hl-purple); }
+    .repo-name { display: flex; align-items: center; gap: 14px; font: 500 18px/1.3 ui-monospace, "SF Mono", Menlo, monospace; }
+    .repo-name .tile { background: var(--card); }
+    .repo p { margin: 6px 0 0; color: color-mix(in srgb, var(--text) 72%, var(--hl-purple)); font-size: 15px; font-family: var(--sans); }
+    #repo-link[aria-disabled="true"] { background: var(--card); color: var(--ink-purple); border: 1px dashed color-mix(in srgb, var(--ink-purple) 45%, transparent); }
+
+    /* faq */
+    details { border-bottom: 1px solid var(--line); }
+    details:first-of-type { border-top: 1px solid var(--line); }
+    summary { list-style: none; position: relative; padding: 22px 44px 22px 0; font: 500 18px/1.4 var(--sans); transition: padding 0.2s ease, color 0.2s ease; }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { padding-left: 6px; }
+    summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355534E' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center / 13px no-repeat; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease; }
+    details[open] summary::after { transform: rotate(45deg); background-color: var(--hl-pink); }
+    details p { margin: 0 0 22px; color: var(--muted); max-width: 44em; }
+    details[open] p { animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+    .doodle-card { position: sticky; top: 96px; margin: 0; padding: 26px; border-radius: 28px; background: var(--hl-pink); color: var(--text); }
+    .doodle-card figcaption { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: color-mix(in srgb, var(--text) 75%, var(--hl-pink)); }
+    .doodle-card figcaption .i { margin-top: 2px; color: var(--ink-pink); }
+
+    /* closing call to action */
+    .cta { margin: 0 16px; padding: 96px 0; border-radius: 40px; background: var(--hl-yellow); text-align: center; }
+    .cta h2 { margin-bottom: 12px; }
+    .cta p { margin: 0 auto; max-width: 30em; color: color-mix(in srgb, var(--text) 72%, var(--hl-yellow)); font-size: 18px; }
+
+    /* footer */
+    .foot { padding: 72px 0 40px; font-size: 14px; }
+    .foot-grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
+    .foot-about p { margin: 14px 0 12px; color: var(--muted); }
+    .foot h2 { margin: 0 0 14px; font: 500 14px/1 var(--sans); letter-spacing: 0; }
+    .foot nav, .foot-col { display: flex; flex-direction: column; gap: 10px; }
+    .foot nav a, .foot-col span { color: var(--faint); text-decoration: none; width: fit-content; transition: color 0.15s ease; }
+    .foot nav a:hover { color: var(--text); }
+    .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-green); }
+    .pulse::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: var(--ink-green); opacity: 0.3; animation: ring 2s ease-out infinite; }
+    @keyframes ring { from { transform: scale(0.6); opacity: 0.45; } to { transform: scale(1.8); opacity: 0; } }
+    .foot-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 56px; color: var(--faint); font-size: 13px; }
+    .theme-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+    .theme-seg button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--faint); }
+    .theme-seg button .i { width: 14px; height: 14px; }
+    .theme-seg button:hover { color: var(--text); }
+    .theme-seg button[aria-pressed="true"] { background: var(--soft); color: var(--text); }
+
+    /* reading progress */
+    .progress { position: fixed; z-index: 30; top: 0; left: 0; height: 2px; width: 100%; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--text); }
+
+    /* drawings: lines draw themselves in; highlighter strokes sweep; the lock and the question mark pop in */
+    .js .doodle .draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 1.8s cubic-bezier(0.4, 0, 0.2, 1); }
+    .js .doodle .hlstroke { stroke-dasharray: 300; stroke-dashoffset: 300; transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) calc(0.9s + var(--d, 0s)); }
+    .js .doodle .pop { opacity: 0; transform: scale(0.6); transform-box: fill-box; transform-origin: center; transition: opacity 0.4s ease calc(1s + var(--d, 0s)), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) calc(1s + var(--d, 0s)); }
+    .js .doodle.in .draw, .js .doodle.in .hlstroke { stroke-dashoffset: 0; }
+    .js .doodle.in .pop { opacity: 1; transform: none; }
+    .doodle .twinkle path { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+    @keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+    .doodle .pencil { transform-box: fill-box; transform-origin: 10% 90%; animation: scribble 3.2s ease-in-out infinite; }
+    @keyframes scribble { 0%, 100% { transform: none; } 30% { transform: rotate(-6deg) translate(-6px, 2px); } 60% { transform: rotate(3deg) translate(4px, -2px); } }
+
+    /* things rise into place as they scroll into view */
+    .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.8s cubic-bezier(0.2, 0.9, 0.25, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+    .js .reveal.in { opacity: 1; transform: none; }
+    .js .doodle.reveal { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .steps3, .grid6, .cards { grid-template-columns: 1fr 1fr; }
+      .split, .split--faq { grid-template-columns: 1fr; gap: 36px; }
+      .doodle--device { max-width: 340px; justify-self: start; }
+      .doodle-card { position: static; max-width: 420px; }
+      .foot-grid { grid-template-columns: 1fr 1fr; } .foot-about { grid-column: 1 / -1; }
+    }
+    @media (max-width: 620px) {
+      section { padding: 76px 0; }
+      .steps3, .grid6, .cards { grid-template-columns: 1fr; }
+      .band, .cta { margin: 0 8px; border-radius: 28px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .doodle .draw, .doodle .hlstroke { stroke-dashoffset: 0 !important; }
-      .doodle .pop, .doodle .twinkle path { opacity: 1 !important; transform: none !important; }
-      .mk { background-size: 100% 100% !important; }
+      html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
-      .shot { transform: none !important; }
-      .js .reveal, .js .facts li { opacity: 1 !important; transform: none !important; }
-      .hl { background-size: 100% 100% !important; }
+      .js .reveal { opacity: 1 !important; transform: none !important; }
+      .mk { background-size: 100% 34% !important; }
+      .ln.hl::after, .ln.ul::after { transform: none !important; }
+      .doodle .draw, .doodle .hlstroke { stroke-dashoffset: 0 !important; }
+      .doodle .pop { opacity: 1 !important; transform: none !important; }
       .progress { display: none; }
     }
   </style>
 </head>
-<!-- The reader web app's address: every "Open the reader" link uses it (see the script at the end). -->
+<!-- The reader web app's address: every "Start reading" link uses it (see the script at the end). -->
 <body data-reader="https://prime-reader.engineering-willy-mutesa.workers.dev/">
+  <!-- Icons: Lucide (ISC), one consistent line style. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></symbol>
+    <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.38 5.63a2.12 2.12 0 1 0-3-3l-5.01 5a2 2 0 0 0-.51.86l-.84 2.87a.5.5 0 0 0 .62.62l2.87-.84a2 2 0 0 0 .86-.51z"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="i-monitor-down" viewBox="0 0 24 24"><path d="M12 13V7"/><path d="m15 10-3 3-3-3"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4M8 21h8"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/></symbol>
+    <symbol id="i-tablet" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></symbol>
+    <symbol id="i-file-word" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m8 12 1.5 6 2.5-4 2.5 4 1.5-6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+    <symbol id="i-align" viewBox="0 0 24 24"><path d="M21 6H3M15 12H3M17 18H3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M15 9h.01M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/></symbol>
+  </svg>
+
   <header class="nav">
     <div class="wrap">
-      <a class="brand" href="#top" aria-label="READIE, top of page"><img src="icon.svg" alt="" width="30" height="30" /><span class="wordmark" aria-hidden="true"></span></a>
+      <a class="brand" href="#top" aria-label="Readie, top of page"><img src="icon.svg" alt="" width="30" height="30" /><span class="wordmark" aria-hidden="true"></span></a>
       <nav class="nav-links" aria-label="Main">
         <div class="has-mega">
-          <button class="nav-link" type="button" aria-expanded="false" aria-controls="mega-features">Features<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button class="nav-link" type="button" aria-expanded="false" aria-controls="mega-features">Product<svg class="i chev"><use href="#i-chev"/></svg></button>
           <div id="mega-features" class="mega" hidden>
             <div class="mega-grid">
-              <a class="mega-item" href="#features" style="--c: var(--hl-yellow)"><span class="mega-ico" aria-hidden="true">✏️</span><span><strong>Selection that lands on the letters</strong><small>Exact highlights and quotes</small></span></a>
-              <a class="mega-item" href="#features" style="--c: var(--hl-blue)"><span class="mega-ico" aria-hidden="true">💧</span><span><strong>Marks that sit under the ink</strong><small>Highlight, underline, strike, pen</small></span></a>
-              <a class="mega-item" href="#features" style="--c: var(--hl-pink)"><span class="mega-ico" aria-hidden="true">🌸</span><span><strong>Notes like a page of thoughts</strong><small>A light editor beside the page</small></span></a>
-              <a class="mega-item" href="#features" style="--c: var(--hl-green)"><span class="mega-ico" aria-hidden="true">📗</span><span><strong>Open almost anything</strong><small>PDF, Word, web pages, text</small></span></a>
-              <a class="mega-item" href="#features" style="--c: var(--hl-orange)"><span class="mega-ico" aria-hidden="true">📦</span><span><strong>Take it with you</strong><small>PDF, Word and Google Docs</small></span></a>
-              <a class="mega-item" href="#features" style="--c: var(--hl-purple)"><span class="mega-ico" aria-hidden="true">🔮</span><span><strong>Light, dark — truly black</strong><small>Downloads follow your mode</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-yellow"><svg class="i"><use href="#i-type"/></svg></span><span><strong>Selection that lands on the letters</strong><small>Exact highlights and quotes</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-blue"><svg class="i"><use href="#i-highlighter"/></svg></span><span><strong>Marks that sit under the ink</strong><small>Highlight, underline, strike, pen</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span><span><strong>Notes like a page of thoughts</strong><small>A light editor beside the page</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-green"><svg class="i"><use href="#i-files"/></svg></span><span><strong>Open almost anything</strong><small>PDF, Word, web pages, text</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span><span><strong>Take it with you</strong><small>PDF, Word and Google Docs</small></span></a>
+              <a class="mega-item" href="#features"><span class="tile c-purple"><svg class="i"><use href="#i-contrast"/></svg></span><span><strong>Light, dark — truly black</strong><small>Downloads follow your mode</small></span></a>
             </div>
-            <a class="mega-promo" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>
-              <img src="reader-light.webp" alt="" width="2880" height="1800" loading="lazy" />
-              <strong>Open the reader</strong>
-              <small>Free, no account. Try it on a sample paper. →</small>
+            <a class="mega-cta" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>
+              <strong>Your next reading, beautifully marked.</strong>
+              <small>Start reading — free<svg class="i"><use href="#i-arrow"/></svg></small>
             </a>
           </div>
         </div>
-        <a class="nav-link" href="#download">Download</a>
-        <a class="nav-link" href="#source">Source</a>
+        <a class="nav-link" href="#how">How it works</a>
+        <a class="nav-link" href="#privacy">Privacy</a>
         <a class="nav-link" href="#faq">FAQ</a>
       </nav>
       <div class="nav-end">
-        <button class="theme-switch" type="button" aria-label="Switch to dark mode" title="Light / dark">
-          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <button class="round theme-switch" type="button" aria-label="Switch to dark mode" title="Light / dark"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
+        <a class="btn btn--line btn--sm wide-only" href="#download">Download</a>
+        <a class="btn btn--solid btn--sm wide-only" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading</a>
+        <button class="round menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
+          <svg class="i" viewBox="0 0 24 24"><path class="l1" d="M4 8h16"/><path class="l2" d="M4 16h16"/></svg>
         </button>
-        <a class="btn btn--line btn--nav wide-only" href="#download">Install</a>
-        <a class="btn btn--solid btn--nav wide-only" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a>
-        <button class="menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 8h16"/><path class="l2" d="M4 16h16"/></svg>
-        </button>
-        <nav id="site-menu" class="menu" aria-label="Sections" hidden>
-          <a href="#features"><span class="dot" style="background: var(--hl-yellow)"></span>Features</a>
-          <a href="#download"><span class="dot" style="background: var(--hl-blue)"></span>Download</a>
-          <a href="#source"><span class="dot" style="background: var(--hl-green)"></span>Source</a>
-          <a href="#faq"><span class="dot" style="background: var(--hl-pink)"></span>FAQ</a>
-          <a class="btn btn--solid btn--small" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a>
+        <nav id="site-menu" class="menu pop" aria-label="Sections" hidden>
+          <a href="#features"><span class="tile c-yellow"><svg class="i"><use href="#i-highlighter"/></svg></span>Product</a>
+          <a href="#how"><span class="tile c-blue"><svg class="i"><use href="#i-wand"/></svg></span>How it works</a>
+          <a href="#privacy"><span class="tile c-green"><svg class="i"><use href="#i-shield"/></svg></span>Privacy</a>
+          <a href="#download"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span>Download</a>
+          <a href="#faq"><span class="tile c-pink"><svg class="i"><use href="#i-message"/></svg></span>FAQ</a>
+          <a class="btn btn--solid btn--sm" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading</a>
         </nav>
       </div>
     </div>
@@ -456,59 +433,120 @@
 
   <main id="top">
     <div class="progress" aria-hidden="true"></div>
+
     <div class="hero wrap">
-      <p class="eyebrow"><span class="dot" style="background: var(--hl-yellow)"></span>Free · No account · Private</p>
-      <h1>Read closely. Keep <em class="hl">your own</em> notes.</h1>
-      <p class="lede">READIE opens your PDFs, Word files and web pages in their real layout. Mark up exactly what you mean, write your thoughts beside them as you read, and take everything with you as PDF, Word or Google Docs.</p>
+      <span class="chip"><span class="tile c-green"><svg class="i"><use href="#i-lock"/></svg></span>Free in early access · no account</span>
+      <h1>Read closely. Keep <em class="mk">your own</em> notes.</h1>
+      <p class="lede">Readie opens your PDFs, Word files and web pages in their real layout. Mark up exactly what you mean, write your thoughts beside them as you read, and take everything with you as PDF, Word or Google Docs.</p>
       <div class="actions">
-        <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open in your browser</a>
-        <a class="btn btn--line" href="#download">Install the app</a>
+        <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--line" href="#download"><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
       </div>
-      <p class="note">Works in Safari, Chrome, Edge and Firefox. Nothing to sign up for. A short intro and tour show you around the first time.</p>
-      <div class="stage"><div class="shot" data-tilt="hero">
-        <picture>
-          <source srcset="reader-dark.webp" media="(prefers-color-scheme: dark)" />
-          <img id="shot" src="reader-light.webp" width="2880" height="1800" alt="READIE with a physics paper open: passages highlighted in yellow, blue, green and pink, an equation circled with the pen, a formula marked with the marker, the selection bar with colors, Note, Define and Copy, and a notes column with a written thought and a quoted passage." />
-        </picture>
-      </div></div>
+      <ul class="facts-row">
+        <li><svg class="i"><use href="#i-check"/></svg>Works in your browser</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Files stay on your device</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Exports to Word and Google Docs</li>
+      </ul>
+
+      <!-- A drawn reading scene: a page being marked up and a notes card beside it (an illustration, not a screenshot). -->
+      <div class="scene" role="img" aria-label="Illustration: a document page with passages highlighted in yellow, blue and pink, a small selection bar with colors, Note and Define, and a notes card with a quoted passage and a bullet list.">
+        <span class="chip float-chip a" aria-hidden="true"><span class="tile c-green"><svg class="i"><use href="#i-file-text"/></svg></span>paper.pdf</span>
+        <span class="chip float-chip b" aria-hidden="true"><span class="tile c-blue"><svg class="i"><use href="#i-link"/></svg></span>Any web link</span>
+        <span class="chip float-chip c" aria-hidden="true"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span>Notes.docx</span>
+        <div class="paper" aria-hidden="true">
+          <div class="kicker">Journal of physics · Mechanics</div>
+          <div class="title">Energy loss in a damped pendulum</div>
+          <div class="ln" style="width: 96%"></div>
+          <div class="ln hl" style="width: 88%; --h: var(--hl-yellow); --d: 0.9s"></div>
+          <div class="ln hl" style="width: 72%; --h: var(--hl-yellow); --d: 1.05s"></div>
+          <div class="ln" style="width: 92%"></div>
+          <div class="ln ul" style="width: 64%; --d: 1.7s"></div>
+          <div class="ln" style="width: 90%"></div>
+          <div class="ln hl" style="width: 80%; --h: var(--hl-blue); --d: 2.1s"></div>
+          <div class="ln" style="width: 94%"></div>
+          <div class="ln" style="width: 58%"></div>
+          <div class="ln hl" style="width: 86%; --h: var(--hl-pink); --d: 2.5s"></div>
+          <div class="ln" style="width: 91%"></div>
+          <div class="ln" style="width: 76%"></div>
+          <div class="selbar">
+            <span class="sw" style="background: #F5D76E"></span><span class="sw" style="background: #9CC7F0"></span><span class="sw" style="background: #F2A7BD"></span><span class="sw" style="background: #8FD6B3"></span>
+            <span class="sep"></span>
+            <span class="t"><svg class="i"><use href="#i-notebook"/></svg>Note</span><span class="t"><svg class="i"><use href="#i-book"/></svg>Define</span>
+          </div>
+        </div>
+        <div class="notes-card" aria-hidden="true">
+          <header><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span>Notes<small>Saved</small></header>
+          <p>Main claim: the bob's shape matters more than the pivot.</p>
+          <p class="q">“the amplitude decays exponentially” (p. 1)</p>
+          <ul><li>Check the log plot</li><li>Ask about drag in class<span class="caret"></span></li></ul>
+        </div>
+      </div>
     </div>
 
-    <section id="features">
+    <div class="formats wrap">
+      <p>Opens what you read</p>
+      <ul>
+        <li><svg class="i"><use href="#i-file-text"/></svg>PDF</li>
+        <li><svg class="i"><use href="#i-file-word"/></svg>Word</li>
+        <li><svg class="i"><use href="#i-globe"/></svg>Web pages</li>
+        <li><svg class="i"><use href="#i-link"/></svg>Any link</li>
+        <li><svg class="i"><use href="#i-hash"/></svg>Markdown</li>
+        <li><svg class="i"><use href="#i-align"/></svg>Plain text</li>
+      </ul>
+    </div>
+
+    <section id="how" class="c-blue">
       <div class="wrap">
-        <p class="label"><span class="dot" style="background: var(--hl-yellow)"></span>Features</p>
-        <h2>Everything for <span class="mk">close reading</span>. Nothing in the way.</h2>
-        <p class="section-lede">A calm, Preview-like reader that keeps the original document sharp and puts the tools you use most in the middle.</p>
-        <ol class="features">
-          <li><span class="emoji" aria-hidden="true">✏️</span><h3>Selection that lands on the letters</h3><p>Drag across words, lines or pages and the selection matches what you see, so every highlight and quote is exact.</p></li>
-          <li><span class="emoji" aria-hidden="true">💧</span><h3>Marks that sit under the ink</h3><p>Nine colors in light and strong tones plus white and black, for highlights, underlines, strike-through, pen and marker. Text stays crisp on top.</p></li>
-          <li><span class="emoji" aria-hidden="true">🌸</span><h3>Notes like a page of thoughts</h3><p>One free page per document. Press Note on any passage to quote it with its page number, then keep writing. A short guide shows how to take good notes, with a ready-made format.</p></li>
-          <li><span class="emoji" aria-hidden="true">📗</span><h3>Open almost anything</h3><p>PDFs, Word documents, web pages, text and Markdown — or paste any link. Headings, tables, lists and pictures are kept, neatly typeset and ready to mark up.</p></li>
-          <li><span class="emoji" aria-hidden="true">📦</span><h3>Take it with you</h3><p>Download your notes as PDF, Word or for Google Docs, or the document itself with your marks drawn in.</p></li>
-          <li><span class="emoji" aria-hidden="true">🔮</span><h3>Light, dark — truly black</h3><p>Pure white or pure black. In dark mode the document turns black with white text — and your downloads follow, with white ink.</p></li>
+        <p class="eyebrow"><svg class="i"><use href="#i-wand"/></svg>How it works</p>
+        <h2>Open, mark up, <span class="mk">keep it</span>.</h2>
+        <p class="lede">Three steps, no setup. Everything happens in your browser.</p>
+        <ol class="steps3">
+          <li class="step"><span class="tile c-green"><svg class="i"><use href="#i-files"/></svg></span><h3>Open a document</h3><p>Drop in a PDF or Word file, or paste any link. It opens in its real layout, sharp at any zoom.</p><div class="demo"><span class="kbd">PDF</span><span class="kbd">.docx</span><span class="kbd">https://…</span></div></li>
+          <li class="step"><span class="tile c-blue"><svg class="i"><use href="#i-highlighter"/></svg></span><h3>Mark what matters</h3><p>Select text and highlight, underline or strike it — or draw freely with the pen and marker.</p><div class="demo"><span class="kbd"><span class="dot" style="background: #F5D76E"></span>Highlight</span><span class="kbd"><span class="dot" style="background: #9CC7F0"></span>Underline</span><span class="kbd"><span class="dot" style="background: #F2A7BD"></span>Pen</span></div></li>
+          <li class="step"><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span><h3>Write and take it with you</h3><p>Quote passages into your notes with their page numbers, then download as PDF, Word or for Google Docs.</p><div class="demo"><span class="kbd">PDF</span><span class="kbd">Word</span><span class="kbd">Google Docs</span></div></li>
         </ol>
       </div>
     </section>
 
-    <section class="band" aria-labelledby="privacy-title">
+    <section id="features" class="c-yellow">
+      <div class="wrap">
+        <p class="eyebrow"><svg class="i"><use href="#i-highlighter"/></svg>Product</p>
+        <h2>Everything for <span class="mk">close reading</span>. Nothing in the way.</h2>
+        <p class="lede">A calm reader that keeps the original document sharp and puts the tools you use most in the middle.</p>
+        <div class="grid6">
+          <article class="feature"><span class="tile c-yellow"><svg class="i"><use href="#i-type"/></svg></span><h3>Selection that lands on the letters</h3><p>Drag across words, lines or pages and the selection matches what you see, so every highlight and quote is exact.</p></article>
+          <article class="feature"><span class="tile c-blue"><svg class="i"><use href="#i-highlighter"/></svg></span><h3>Marks that sit under the ink</h3><p>Nine colors in light and strong tones plus white and black, for highlights, underlines, strike-through, pen and marker. Text stays crisp on top.</p></article>
+          <article class="feature"><span class="tile c-pink"><svg class="i"><use href="#i-notebook"/></svg></span><h3>Notes like a page of thoughts</h3><p>One page per document with headings, bullets and boxes. Press Note on any passage to quote it with its page number, then keep writing.</p></article>
+          <article class="feature"><span class="tile c-green"><svg class="i"><use href="#i-files"/></svg></span><h3>Open almost anything</h3><p>PDFs, Word documents, web pages, text and Markdown — or paste any link. Headings, tables, lists and pictures are kept, ready to mark up.</p></article>
+          <article class="feature"><span class="tile c-orange"><svg class="i"><use href="#i-download"/></svg></span><h3>Take it with you</h3><p>Download your notes as PDF, Word or for Google Docs, or the document itself with your marks drawn in.</p></article>
+          <article class="feature"><span class="tile c-purple"><svg class="i"><use href="#i-contrast"/></svg></span><h3>Light, dark — truly black</h3><p>Pure white or pure black. In dark mode the document turns black with white text — and your downloads follow, with white ink.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="band" aria-labelledby="privacy-title">
       <div class="wrap split">
         <div>
-        <p class="label"><span class="dot" style="background: var(--hl-green)"></span>Privacy</p>
-        <h2 id="privacy-title">Your documents <span class="mk mk--band">never leave</span> your device.</h2>
-        <p>Files, highlights and notes are saved in your own browser. There is no account to make, no cloud copy, and no tracking. When you open a web link, READIE's own small server fetches it for you — your reading stays yours.</p>
-        <ul class="facts">
-          <li style="--c: var(--hl-yellow)"><span class="dot" style="background: var(--hl-yellow)"></span>No account</li><li style="--c: var(--hl-blue)"><span class="dot" style="background: var(--hl-blue)"></span>No ads or trackers</li><li style="--c: var(--hl-green)"><span class="dot" style="background: var(--hl-green)"></span>Stored on your device</li><li style="--c: var(--hl-pink)"><span class="dot" style="background: var(--hl-pink)"></span>Dictionary built in</li>
-        </ul>
+          <p class="eyebrow"><svg class="i"><use href="#i-shield"/></svg>Privacy</p>
+          <h2 id="privacy-title">Your documents <span class="mk">never leave</span> your device.</h2>
+          <p class="copy">Files, highlights and notes are saved in your own browser. There is no account to make, no cloud copy, and no tracking. When you open a web link, Readie's own small server fetches it for you — your reading stays yours.</p>
+          <ul class="facts">
+            <li class="c-yellow"><span class="tile"><svg class="i"><use href="#i-user-x"/></svg></span>No account</li>
+            <li class="c-blue"><span class="tile"><svg class="i"><use href="#i-eye-off"/></svg></span>No ads or trackers</li>
+            <li class="c-green"><span class="tile"><svg class="i"><use href="#i-hard-drive"/></svg></span>Stored on your device</li>
+            <li class="c-pink"><span class="tile"><svg class="i"><use href="#i-book"/></svg></span>Dictionary built in</li>
+          </ul>
         </div>
         <svg class="doodle doodle--device" viewBox="0 0 420 320" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <!-- a laptop with a document, a padlock and a little house: your files stay home -->
           <rect class="draw" x="60" y="40" width="250" height="170" rx="16" />
           <path class="draw" d="M30 228h310l-18 26H48z" />
-          <path class="hlstroke" d="M98 92h150" stroke="var(--hl-yellow)" stroke-width="14" />
-          <path class="hlstroke" d="M98 128h110" stroke="var(--hl-blue)" stroke-width="14" style="--d: .25s" />
-          <path class="hlstroke" d="M98 164h130" stroke="var(--hl-pink)" stroke-width="14" style="--d: .5s" />
+          <path class="hlstroke" d="M98 92h150" stroke="#F5D76E" stroke-width="14" />
+          <path class="hlstroke" d="M98 128h110" stroke="#9CC7F0" stroke-width="14" style="--d: .25s" />
+          <path class="hlstroke" d="M98 164h130" stroke="#F2A7BD" stroke-width="14" style="--d: .5s" />
           <path class="draw" d="M98 92h170M98 110h120M98 128h160M98 146h90M98 164h150" stroke-width="2.4" opacity=".75" />
           <g class="pop" style="--d: .9s">
-            <rect x="300" y="130" width="84" height="70" rx="14" fill="var(--hl-green)" stroke="currentColor" />
+            <rect x="300" y="130" width="84" height="70" rx="14" fill="#8FD6B3" stroke="currentColor" />
             <path d="M318 130v-18a24 24 0 0 1 48 0v18" />
             <circle cx="342" cy="160" r="7" fill="currentColor" stroke="none" />
             <path d="M342 166v14" />
@@ -519,48 +557,48 @@
       </div>
     </section>
 
-    <section id="download">
+    <section id="download" class="c-orange">
       <div class="wrap">
-        <p class="label"><span class="dot" style="background: var(--hl-blue)"></span>Download</p>
-        <h2>Get <span class="mk" style="--m: var(--hl-blue)">READIE</span></h2>
-        <p class="section-lede">Use it right in your browser, or install it so it opens in its own window from your Dock, taskbar or Home Screen.</p>
+        <p class="eyebrow"><svg class="i"><use href="#i-download"/></svg>Download</p>
+        <h2>Get <span class="mk">Readie</span></h2>
+        <p class="lede">Use it right in your browser, or install it so it opens in its own window from your Dock, taskbar or Home Screen.</p>
         <div class="cards">
-          <article class="card card--web">
-            <span class="card-ico" aria-hidden="true">🌐</span>
-            <span class="tag">Available now</span>
+          <article class="card card--tint c-yellow">
+            <span class="tile" style="background: var(--card)"><svg class="i"><use href="#i-globe"/></svg></span>
+            <span class="tag tag--live c-green" style="background: var(--card)">Available now</span>
             <h3>Web app</h3>
-            <p>READIE is a web app: nothing to download. Open it and drop in a document.</p>
+            <p>Nothing to download. Open it and drop in a document.</p>
             <ul class="checks">
-              <li>Nothing to install or sign up for</li>
-              <li>PDF, Word, web pages, Markdown and text</li>
-              <li>Notes and marks saved on this device</li>
-              <li>Works in Safari, Chrome, Edge and Firefox</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Nothing to install or sign up for</li>
+              <li><svg class="i"><use href="#i-check"/></svg>PDF, Word, web pages and text</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Notes and marks saved on this device</li>
+              <li><svg class="i"><use href="#i-check"/></svg>Safari, Chrome, Edge and Firefox</li>
             </ul>
-            <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a>
+            <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
           </article>
 
-          <article class="card card--install" aria-labelledby="install-title">
-            <span class="card-ico" aria-hidden="true">⬇️</span>
-            <span class="tag">Available now · free</span>
+          <article class="card card--tint c-blue" aria-labelledby="install-title">
+            <span class="tile" style="background: var(--card)"><svg class="i"><use href="#i-monitor-down"/></svg></span>
+            <span class="tag tag--live c-green" style="background: var(--card)">Available now · free</span>
             <h3 id="install-title">Install as an app</h3>
-            <p>Adds the web app to your computer or iPad with its own icon and window. Open the reader, then:</p>
-            <ul class="steps" id="steps">
-              <li data-platform="mac-safari"><span class="step-ico" aria-hidden="true">🍎</span><span><strong>Mac · Safari</strong>File → Add to Dock.</span></li>
-              <li data-platform="chromium"><span class="step-ico" aria-hidden="true">🧭</span><span><strong>Chrome or Edge</strong>Click the install icon at the right of the address bar.</span></li>
-              <li data-platform="ios"><span class="step-ico" aria-hidden="true">📱</span><span><strong>iPad or iPhone · Safari</strong>Tap Share, then Add to Home Screen.</span></li>
+            <p>Its own icon and window on your computer or iPad. Open the reader, then:</p>
+            <ul class="install-steps" id="steps">
+              <li data-platform="mac-safari"><span class="tile tile--sm c-blue"><svg class="i"><use href="#i-laptop"/></svg></span><span><strong>Mac · Safari</strong>File → Add to Dock.</span></li>
+              <li data-platform="chromium"><span class="tile tile--sm c-blue"><svg class="i"><use href="#i-compass"/></svg></span><span><strong>Chrome or Edge</strong>Click the install icon in the address bar.</span></li>
+              <li data-platform="ios"><span class="tile tile--sm c-blue"><svg class="i"><use href="#i-tablet"/></svg></span><span><strong>iPad or iPhone · Safari</strong>Share, then Add to Home Screen.</span></li>
             </ul>
             <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Open the reader to install</a>
           </article>
 
-          <article class="card card--soon">
-            <span class="card-ico" aria-hidden="true">✨</span>
-            <span class="tag tag--later">Coming later</span>
+          <article class="card card--tint c-purple">
+            <span class="tile" style="background: var(--card)"><svg class="i"><use href="#i-sparkles"/></svg></span>
+            <span class="tag tag--live c-purple" style="background: var(--card)">Coming later</span>
             <h3>Desktop and iPad apps</h3>
             <p>Native downloads for each platform, with Apple Pencil support on iPad.</p>
             <div class="platforms">
-              <span class="btn btn--line btn--small" aria-disabled="true">macOS</span>
-              <span class="btn btn--line btn--small" aria-disabled="true">Windows</span>
-              <span class="btn btn--line btn--small" aria-disabled="true">iPad</span>
+              <span><svg class="i"><use href="#i-laptop"/></svg>macOS</span>
+              <span><svg class="i"><use href="#i-monitor-down"/></svg>Windows</span>
+              <span><svg class="i"><use href="#i-tablet"/></svg>iPad</span>
             </div>
           </article>
         </div>
@@ -568,77 +606,82 @@
     </section>
 
     <!-- To publish the source link: set data-public="true" once the repository is public. -->
-    <section id="source" data-repo="https://github.com/wmutesa/prime-reader" data-public="false">
+    <section id="source" class="c-purple" data-repo="https://github.com/wmutesa/prime-reader" data-public="false" style="padding-top: 0">
       <div class="wrap">
-        <p class="label"><span class="dot" style="background: var(--hl-purple)"></span>Open source</p>
-        <h2>Source code</h2>
-        <p class="section-lede">READIE is built on open-source libraries — PDF.js, pdf-lib, docx, mammoth and WordNet. Its own code will be on GitHub.</p>
-        <div class="repo repo--soon">
+        <div class="repo">
           <div>
-            <div class="repo-name">
-              <svg width="28" height="28" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-              <span>wmutesa / prime-reader</span>
-            </div>
-            <p id="repo-status">The repository is private for now. It will appear here when it goes public.</p>
+            <div class="repo-name"><span class="tile c-purple" style="background: var(--card)"><svg class="i"><use href="#i-github"/></svg></span><span>wmutesa / prime-reader</span></div>
+            <p id="repo-status">Built on open-source libraries — PDF.js, pdf-lib, docx, mammoth and WordNet. The code goes public on GitHub soon.</p>
           </div>
-          <a id="repo-link" class="btn btn--line" aria-disabled="true" tabindex="-1">View on GitHub · soon</a>
+          <a id="repo-link" class="btn" aria-disabled="true" tabindex="-1">View on GitHub · soon</a>
         </div>
       </div>
     </section>
 
-    <section id="faq">
+    <section id="faq" class="c-pink">
       <div class="wrap">
-        <p class="label"><span class="dot" style="background: var(--hl-pink)"></span>FAQ</p>
+        <p class="eyebrow"><svg class="i"><use href="#i-message"/></svg>FAQ</p>
         <h2>Questions</h2>
         <div class="split split--faq">
-        <div class="faq">
-          <details><summary>Is it free?</summary><p>Yes. READIE is free while it is in early access, with no account and no ads.</p></details>
+          <div class="faq">
+          <details><summary>Is it free?</summary><p>Yes. Readie is free while it is in early access, with no account and no ads.</p></details>
           <details><summary>Where are my files and notes kept?</summary><p>In your own browser, on this device. Other browsers, devices and people cannot see them. Clearing the site's data in your browser deletes them, so download your notes as PDF or Word to keep a copy.</p></details>
           <details><summary>What can I open?</summary><p>PDFs, Word (.docx), web pages and HTML files, plain text and Markdown, or any web link. Headings, bold and italic, lists, tables and pictures inside them are kept. Each opens ready to highlight, annotate and take notes on.</p></details>
           <details><summary>Can I use my notes in Word or Google Docs?</summary><p>Yes. Download → Notes as Word gives you a .docx file. For Google Docs, choose Notes for Google Docs, upload the file to Google Drive and open it with Google Docs.</p></details>
           <details><summary>Does it need the internet?</summary><p>It needs a connection to load the reader and to open web links. Your documents and notes are stored on your device.</p></details>
           <details><summary>I'm new — where do I start?</summary><p>Open the reader: the first time, a short intro video plays and a guided tour can show you around on a sample paper. Replay both any time from the ⋯ menu → Intro and tour.</p></details>
           <details><summary>Will there be Mac, Windows and iPad apps?</summary><p>Yes, native apps are planned. Until then, installing the web app gives you an app icon and its own window on all of them.</p></details>
-        </div>
-        <figure class="doodle-card" aria-hidden="true">
+          </div>
+          <figure class="doodle-card" aria-hidden="true">
           <svg class="doodle doodle--notes" viewBox="0 0 360 360" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
             <!-- an open notebook with a quoted line, a question and a pencil -->
             <path class="draw" d="M40 70c40-14 90-14 140 6v220c-50-20-100-20-140-6z" />
             <path class="draw" d="M180 76c50-20 100-20 140-6v220c-40-14-90-14-140 6z" />
-            <path class="hlstroke" d="M66 116h86" stroke="var(--hl-yellow)" stroke-width="13" />
+            <path class="hlstroke" d="M66 116h86" stroke="#F5D76E" stroke-width="13" />
             <path class="draw" d="M66 116h90M66 140h70M66 164h84M66 188h60" stroke-width="2.4" opacity=".75" />
-            <path class="draw" d="M62 112v34" stroke="var(--hl-yellow)" stroke-width="4" />
+            <path class="draw" d="M62 112v34" stroke="#F5D76E" stroke-width="4" />
             <text x="236" y="190" font-family="Georgia, serif" font-size="84" fill="currentColor" stroke="none" class="pop" style="--d: .6s">?</text>
-            <path class="hlstroke" d="M212 226h76" stroke="var(--hl-pink)" stroke-width="13" style="--d: .4s" />
+            <path class="hlstroke" d="M212 226h76" stroke="#F2A7BD" stroke-width="13" style="--d: .4s" />
             <g class="pencil">
-              <path d="M268 300l56-56 18 18-56 56-24 6z" fill="var(--bg)" />
+              <path d="M268 300l56-56 18 18-56 56-24 6z" fill="#FFFFFF" />
               <path d="M312 256l18 18" /><path d="M268 300l18 18" />
             </g>
           </svg>
-          <figcaption><span aria-hidden="true">💬</span> Still curious? The reader's ⋯ menu replays the intro and the tour any time.</figcaption>
-        </figure>
+            <figcaption><svg class="i"><use href="#i-message"/></svg>Still curious? The reader's ⋯ menu replays the intro and the tour any time.</figcaption>
+          </figure>
         </div>
       </div>
     </section>
+
+    <div class="cta">
+      <div class="wrap">
+        <h2>Start reading <span class="mk">in seconds</span>.</h2>
+        <p>Free, private, and nothing to install. Drop in your next paper and keep your own notes.</p>
+        <div class="actions">
+          <a class="btn btn--solid" href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--line" href="#download"><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer class="foot">
     <div class="wrap">
       <div class="foot-grid">
         <div class="foot-about">
-          <a class="brand" href="#top" aria-label="READIE, top of page"><img src="icon.svg" alt="" width="26" height="26" /><span class="wordmark wordmark--small" aria-hidden="true"></span></a>
+          <a class="brand" href="#top" aria-label="Readie, top of page"><img src="icon.svg" alt="" width="28" height="28" /><span class="wordmark" aria-hidden="true"></span></a>
           <p>Read closely. Keep your own notes.</p>
           <p class="status"><span class="pulse" aria-hidden="true"></span>Your files stay on your device</p>
         </div>
-        <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#download">Download</a><a href="#install-title">Install as an app</a><a href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Open the reader</a></nav>
-        <nav aria-label="Resources"><h2>Resources</h2><a href="#faq">FAQ</a><a href="#source">Source code</a><a href="#privacy-title">Privacy</a></nav>
+        <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#how">How it works</a><a href="#install-title">Install as an app</a><a href="https://prime-reader.engineering-willy-mutesa.workers.dev/" data-reader>Start reading</a></nav>
+        <nav aria-label="Resources"><h2>Resources</h2><a href="#faq">FAQ</a><a href="#source">Source code</a><a href="#privacy">Privacy</a></nav>
         <div class="foot-col"><h2>Opens</h2><span>PDF</span><span>Word (.docx)</span><span>Web pages and links</span><span>Markdown and text</span></div>
       </div>
       <div class="foot-bottom">
-        <span>© <span id="year">2026</span> READIE</span>
+        <span>© <span id="year">2026</span> Readie</span>
         <div class="theme-seg" role="group" aria-label="Theme">
-          <button type="button" data-theme-choice="light" aria-label="Light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-          <button type="button" data-theme-choice="dark" aria-label="Dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+          <button type="button" data-theme-choice="light" aria-label="Light mode"><svg class="i"><use href="#i-sun"/></svg></button>
+          <button type="button" data-theme-choice="dark" aria-label="Dark mode"><svg class="i"><use href="#i-moon"/></svg></button>
         </div>
       </div>
     </div>
@@ -647,7 +690,7 @@
   <script>
     document.getElementById("year").textContent = String(new Date().getFullYear());
 
-    // Every "Open the reader" link points at the address on <body data-reader>.
+    // Every link to the reader points at the address on <body data-reader>.
     for (const link of document.querySelectorAll("a[data-reader]")) link.href = document.body.dataset.reader;
 
     // Install: the steps for this device come first.
@@ -671,11 +714,10 @@
       document.getElementById("repo-status").textContent = "Read the code, report a problem or suggest an idea.";
     }
 
-    // ---------------- motion ----------------
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.documentElement.classList.add("js");
 
-    // menu: opens below the button; closes on a choice, a click outside or Escape
+    // Phone menu: opens below the button; closes on a choice, a click outside or Escape.
     const menuButton = document.querySelector(".menu-button");
     const menu = document.getElementById("site-menu");
     const setMenu = (open) => { menu.hidden = !open; menuButton.setAttribute("aria-expanded", String(open)); if (open) menu.querySelector("a")?.focus({ preventScroll: true }); };
@@ -684,13 +726,12 @@
     document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !e.target.closest(".nav-end")) setMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); menuButton.focus(); } });
 
-    // Features mega menu (like a product menu): opens on hover or click; Escape or a click outside closes it
+    // Product menu: opens on hover or click (a click right after hovering keeps it open); Escape or a click outside closes it.
     const megaWrap = document.querySelector(".has-mega");
     const megaButton = megaWrap.querySelector("button");
     const mega = document.getElementById("mega-features");
     let megaTimer = 0, hoverOpened = 0;
     const setMega = (open) => { clearTimeout(megaTimer); mega.hidden = !open; megaButton.setAttribute("aria-expanded", String(open)); };
-    // A click right after hovering keeps the menu open (the hover already opened it); otherwise it toggles.
     megaButton.addEventListener("click", () => setMega(mega.hidden || Date.now() - hoverOpened < 600));
     megaWrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { if (mega.hidden) hoverOpened = Date.now(); setMega(true); } });
     megaWrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") megaTimer = setTimeout(() => setMega(false), 160); });
@@ -698,10 +739,10 @@
     document.addEventListener("pointerdown", (e) => { if (!mega.hidden && !e.target.closest(".has-mega")) setMega(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mega.hidden) { setMega(false); megaButton.focus(); } });
 
-    // theme: the switch in the top bar and the Light / Dark buttons in the footer (light by default)
+    // Theme: the switch in the top bar and the Light / Dark buttons in the footer (light by default).
     const switchButton = document.querySelector(".theme-switch");
     const choices = document.querySelectorAll("[data-theme-choice]");
-    const syncSwitch = () => {
+    const syncTheme = () => {
       const dark = document.documentElement.dataset.theme === "dark";
       switchButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
       choices.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.themeChoice === "dark") === dark)));
@@ -709,77 +750,27 @@
     const setTheme = (dark) => {
       if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
       try { localStorage.setItem("prime-site-theme", dark ? "dark" : "light"); } catch {}
-      if (shotImg) shotImg.src = dark ? "reader-dark.webp" : "reader-light.webp";
-      const promo = document.querySelector(".mega-promo img");
-      if (promo) promo.src = dark ? "reader-dark.webp" : "reader-light.webp";
-      syncSwitch();
+      syncTheme();
     };
-    syncSwitch();
+    syncTheme();
     switchButton.addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
     choices.forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeChoice === "dark")));
-    // the screenshot follows the chosen theme, not the system's
-    const shotImg = document.getElementById("shot");
-    document.querySelector("picture source")?.remove();
-    if (shotImg && document.documentElement.dataset.theme === "dark") shotImg.src = "reader-dark.webp";
 
-    // reveal on scroll, with a small stagger inside each group
-    const groups = [".features li", ".cards .card", ".faq details", "section h2", ".section-lede", ".repo", ".band p"];
+    // Reveal on scroll, with a small stagger inside each group; drawings draw themselves in.
+    const groups = [".step", ".feature", ".card", ".faq details", "section h2", "section .lede", ".repo", ".facts li", ".cta h2"];
     for (const sel of groups) document.querySelectorAll(sel).forEach((el, i) => { el.classList.add("reveal"); el.style.setProperty("--i", String(i % 6)); });
-    document.querySelectorAll(".facts li").forEach((el, i) => el.style.setProperty("--i", String(i)));
+    document.querySelectorAll(".doodle").forEach((el) => el.classList.add("reveal"));
     const seen = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-    document.querySelectorAll(".doodle").forEach((el) => el.classList.add("reveal"));
-    document.querySelectorAll(".reveal, .facts").forEach((el) => seen.observe(el));
+    document.querySelectorAll(".reveal").forEach((el) => seen.observe(el));
 
-    // scroll: progress bar, compact nav, and the screenshot rising flat in 3D
-    const nav = document.querySelector(".nav");
+    // Reading progress along the top.
     const progress = document.querySelector(".progress");
-    const shot = document.querySelector(".shot");
-    let pointerY = 0, pointerX = 0;
-    function onScroll() {
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - innerHeight;
-      progress.style.setProperty("--p", String(max > 0 ? y / max : 0));
-      nav.classList.toggle("scrolled", y > 8);
-      if (still || !shot) return;
-      const t = Math.min(1, y / (innerHeight * 0.65));
-      shot.style.setProperty("--rx", `${(22 * (1 - t) + pointerY * 4).toFixed(2)}deg`);
-      shot.style.setProperty("--ry", `${(pointerX * 5).toFixed(2)}deg`);
-      shot.style.setProperty("--s", (0.9 + 0.1 * t).toFixed(3));
-      shot.style.setProperty("--ty", `${(-24 * t).toFixed(1)}px`);
-    }
     let ticking = false;
-    const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; onScroll(); }); } };
-    addEventListener("scroll", queue, { passive: true });
-    addEventListener("resize", queue);
+    const onScroll = () => { ticking = false; const max = document.documentElement.scrollHeight - innerHeight; progress.style.setProperty("--p", String(max > 0 ? scrollY / max : 0)); };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
     onScroll();
-
-    if (!still) {
-      // the screenshot leans toward the pointer
-      shot?.addEventListener("pointermove", (e) => {
-        const r = shot.getBoundingClientRect();
-        pointerX = (e.clientX - r.left) / r.width - 0.5;
-        pointerY = 0.5 - (e.clientY - r.top) / r.height;
-        shot.style.setProperty("--gx", `${((e.clientX - r.left) / r.width) * 100}%`);
-        shot.style.setProperty("--gy", `${((e.clientY - r.top) / r.height) * 100}%`);
-        queue();
-      });
-      shot?.addEventListener("pointerleave", () => { pointerX = 0; pointerY = 0; queue(); });
-
-      // features and download cards tilt toward the pointer
-      document.querySelectorAll(".card").forEach((el) => {
-        el.addEventListener("pointermove", (e) => {
-          const r = el.getBoundingClientRect();
-          const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-          el.style.transform = `perspective(800px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) translateZ(6px)`;
-          el.style.setProperty("--gx", `${(x + 0.5) * 100}%`);
-          el.style.setProperty("--gy", `${(y + 0.5) * 100}%`);
-          el.classList.add("tilting");
-        });
-        el.addEventListener("pointerleave", () => { el.style.transform = ""; el.classList.remove("tilting"); });
-      });
-    }
   </script>
 </body>
 </html>

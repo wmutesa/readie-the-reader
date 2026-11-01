@@ -1,4 +1,4 @@
-// READIE's Cloudflare Worker: serves the app's files, plus /api/fetch for "Open link".
+// Readie's Cloudflare Worker: serves the app's files, plus /api/fetch for "Open link".
 import { handleFetchProxy } from "./proxy.js";
 
 export default {

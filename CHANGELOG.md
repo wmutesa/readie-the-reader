@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- New logo: a lowercase letterpress "r" with a solid yellow dot on a flat ink tile, and a lowercase
+  "readie" wordmark; the name is written "Readie" in text. Favicons and app icons (with a full-bleed
+  maskable icon) match the new logo.
+- Website rebuilt in a calmer style (references: Granola, Qoder): one palette of solid colors (no
+  gradients), each with one meaning; line icons in tinted tiles everywhere, no emoji; a drawn reading
+  scene instead of a screenshot of the reader; a strip of formats, a "How it works" section, feature
+  cards, a closing call to action; clearer menu names (Product, How it works, Privacy, FAQ · Download,
+  Start reading); no dividing lines between sections; a matching 404 page.
 - Website, after vercel.com: a top bar with links (soft pill hovers), a Features menu with all six
   features and a preview of the reader, and Install / Open the reader buttons (a menu on phones); a footer
   with the brand, a "your files stay on your device" status, link columns and a Light / Dark switch.
@@ -8,9 +16,9 @@
   soft color: a checklist on the web app, install steps as friendly rows ("This device" marked), and a
   gently glowing "coming later" card and source card. No line between the features and the privacy band.
 - The wordmark is its own file (`site/wordmark.svg`), so the page is a third of its former size.
-- **New name and logo: READIE.** The mark is a 17th-century letterpress "R" (IM Fell English, open font
+- **New name and logo: Readie.** The mark is a 17th-century letterpress "R" (IM Fell English, open font
   licence) in a bookplate double frame on a modern flat rounded square, with a highlighter swash; the
-  wordmark is READIE in the same face. New favicons and app icons for the site and the reader. Saved
+  wordmark is Readie in the same face. New favicons and app icons for the site and the reader. Saved
   documents and notes are kept (storage names did not change).
 - Two pages side by side always meet in the middle (Safari had left a wide gap between them).
 - No line under the reader's top bar or the site's top bar: they flow into the page.

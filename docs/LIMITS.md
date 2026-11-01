@@ -1,9 +1,9 @@
 ---
-title: READIE — Limits and performance report
+title: Readie — Limits and performance report
 subtitle: What it can and cannot do today, measured speeds, and the limits of the services it runs on
 ---
 
-# READIE — limits and performance report
+# Readie — limits and performance report
 
 > **Living document.** Re-measure and update it when a change affects speed, size, formats or hosting
 > (see `CLAUDE.md`). PDF copy in `docs/pdf/`.
@@ -47,7 +47,7 @@ Download sizes:
 | Dictionary | 18 MB in 543 small files | One small file per looked-up letter pair |
 | Intro video (with music) | 1.7 MB | Only when the intro is shown |
 
-Total deployed: 700 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per file).
+Total deployed: 701 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per file).
 
 ## 2. Documents
 

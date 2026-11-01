@@ -1,11 +1,11 @@
 # Security policy
 
 ## Reporting a problem
-Please report security issues privately to **engineering.willy.mutesa@gmail.com** with "READIE
+Please report security issues privately to **engineering.willy.mutesa@gmail.com** with "Readie
 security" in the subject. Include steps to reproduce. You will get an answer within a few days.
 Please do not open a public issue for security problems.
 
-## What READIE protects
+## What Readie protects
 - Documents, notes and marks stay in the user's browser (IndexedDB). They are never uploaded.
 - The site only talks to itself. A strict Content-Security-Policy and other headers are sent with every
   response (`apps/reader/public/_headers`).
