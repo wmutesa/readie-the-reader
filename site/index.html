@@ -195,24 +195,20 @@
       .selbar { left: 24px; } .float-chip.c { display: none; }
     }
 
-    /* two small floating cards beside the headline (wide screens only) */
+    /* faint line drawings embedded in the background either side of the headline (wide screens only) */
     .hero { position: relative; }
-    .corner { position: absolute; z-index: 1; width: 214px; padding: 14px 16px 16px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); text-align: left; animation: rise 0.8s 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) both, float 7s 1.4s ease-in-out infinite; }
-    .corner--left { left: 0; top: 28px; rotate: -3deg; }
-    .corner--right { right: 0; top: 52px; rotate: 2.5deg; animation-delay: 0.75s, 2.4s; }
-    .corner-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font: 600 12.5px/1 var(--sans); color: var(--muted); }
-    .corner-head .tile { width: 24px; height: 24px; border-radius: 8px; } .corner-head .tile .i { width: 13px; height: 13px; }
-    .corner-head .count { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--soft); font-weight: 500; font-size: 11.5px; }
-    .corner-word { margin: 0; font: 400 22px/1.1 var(--serif); }
-    .corner-def { margin: 6px 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-    .corner-def em { color: var(--ink-green); }
-    .corner small { font-size: 11px; color: var(--faint); }
-    .corner ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
-    .corner li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 400 14px/1.35 var(--serif); }
-    .corner li span { padding: 0 3px; border-radius: 3px; background: var(--h); }
-    :root[data-theme="dark"] .corner li span { background: color-mix(in srgb, var(--h) 100%, transparent); }
-    .corner li small { flex: none; font-family: var(--sans); }
-    @media (max-width: 1180px) { .corner { display: none; } }
+    .hero > :not(.bg-art) { position: relative; z-index: 1; }
+    .bg-art { position: absolute; z-index: 0; width: 250px; height: auto; color: var(--faint); opacity: 0.55; pointer-events: none; animation: none; }
+    :root[data-theme="dark"] .bg-art { opacity: 0.45; }
+    .bg-art--left { left: -10px; top: 18px; rotate: -4deg; }
+    .bg-art--right { right: -10px; top: 34px; rotate: 3deg; }
+    .bg-art .d { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards; animation-delay: calc(0.4s + var(--o, 0s)); }
+    .bg-art .s { stroke-dasharray: 200; stroke-dashoffset: 200; opacity: 0.9; animation: draw 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; animation-delay: calc(0.4s + var(--o, 0s)); }
+    .bg-art .pop { opacity: 0; animation: fade 0.6s ease forwards; animation-delay: calc(0.4s + var(--o, 0s)); }
+    .bg-art .tw path { transform-box: fill-box; transform-origin: center; animation: twinkle 2.8s ease-in-out infinite; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes fade { to { opacity: 1; } }
+    @media (max-width: 1180px) { .bg-art { display: none; } }
 
     /* formats strip */
     .formats { padding: 40px 0 0; }
@@ -365,6 +361,7 @@
       .ln.hl::after, .ln.ul::after { transform: none !important; }
       .doodle .draw, .doodle .hlstroke { stroke-dashoffset: 0 !important; }
       .doodle .pop { opacity: 1 !important; transform: none !important; }
+      .bg-art .d, .bg-art .s { stroke-dashoffset: 0 !important; } .bg-art .pop { opacity: 1 !important; }
       .progress { display: none; }
     }
   </style>
@@ -500,21 +497,30 @@
           <ul><li>Check the log plot</li><li>Ask about drag in class<span class="caret"></span></li></ul>
         </div>
       </div>
-      <!-- Two small cards in the empty space either side of the headline. -->
-      <div class="corner corner--left" aria-hidden="true">
-        <div class="corner-head"><span class="tile c-green"><svg class="i"><use href="#i-book"/></svg></span>Define</div>
-        <p class="corner-word">damping</p>
-        <p class="corner-def"><em>noun</em> · a gradual decrease in the size of a swing or vibration</p>
-        <small>WordNet, on this device</small>
-      </div>
-      <div class="corner corner--right" aria-hidden="true">
-        <div class="corner-head"><span class="tile c-yellow"><svg class="i"><use href="#i-highlighter"/></svg></span>Highlights<span class="count">3</span></div>
-        <ul>
-          <li style="--h: var(--hl-yellow)"><span>decays exponentially</span><small>p. 1</small></li>
-          <li style="--h: var(--hl-blue)"><span>quality factor Q</span><small>p. 2</small></li>
-          <li style="--h: var(--hl-pink)"><span>shape of the bob</span><small>p. 4</small></li>
-        </ul>
-      </div>
+      <!-- Faint line drawings in the background either side of the headline (decoration only). -->
+      <svg class="bg-art bg-art--left" viewBox="0 0 260 220" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="currentColor" stroke-width="1.6">
+          <path class="d" d="M46 40 l120 -14 l16 128 l-120 14 z" />
+          <path class="d" d="M30 56 l120 -14 l16 128 l-120 14 z" style="--o: .12s" />
+          <path class="d" d="M52 82 l84 -10 M55 104 l70 -8 M58 126 l88 -10 M61 148 l56 -6" stroke-width="1.3" style="--o: .5s" />
+        </g>
+        <path class="s" d="M50 100 l82 -9" stroke="#F5D76E" stroke-width="11" style="--o: 1s" />
+        <path class="d" d="M178 168 c26 10 44 -6 38 -26 c-5 -16 -26 -12 -22 4 c4 14 30 18 46 4" stroke="currentColor" stroke-width="1.6" style="--o: 1.2s" />
+        <path class="d" d="M236 146 l8 6 l-9 4" stroke="currentColor" stroke-width="1.6" style="--o: 1.7s" />
+        <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M20 22v12M14 28h12" /></g>
+      </svg>
+      <svg class="bg-art bg-art--right" viewBox="0 0 260 220" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="currentColor" stroke-width="1.6">
+          <path class="d" d="M40 70 c30 -12 60 -12 86 4 v100 c-26 -16 -56 -16 -86 -4 z" />
+          <path class="d" d="M126 74 c26 -16 56 -16 86 -4 v100 c-30 -12 -60 -12 -86 4 z" style="--o: .15s" />
+          <path class="d" d="M58 96 c18 -5 36 -5 52 1 M58 116 c18 -5 36 -5 52 1 M144 97 c16 -6 34 -6 52 -1 M144 117 c16 -6 34 -6 52 -1 M144 137 c16 -6 30 -6 40 -2" stroke-width="1.3" style="--o: .5s" />
+        </g>
+        <path class="s" d="M146 117 c16 -6 34 -6 50 -1" stroke="#9CC7F0" stroke-width="10" style="--o: 1s" />
+        <path class="d" d="M196 22 l30 30 l-62 62 l-34 6 l6 -34 z M184 34 l30 30" stroke="currentColor" stroke-width="1.6" style="--o: 1.1s" />
+        <path class="d" d="M22 190 c14 -10 24 8 38 -2 s24 8 38 -2" stroke="#F2A7BD" stroke-width="3" style="--o: 1.5s" />
+        <text class="pop" x="18" y="58" font-family="Georgia, serif" font-size="26" fill="currentColor" stroke="none" style="--o: 1.6s">¶</text>
+        <g class="tw" stroke="currentColor" stroke-width="1.5"><path d="M240 160v12M234 166h12" /><path d="M12 128v8M8 132h8" style="animation-delay: -1.2s" /></g>
+      </svg>
     </div>
 
     <div class="formats wrap">

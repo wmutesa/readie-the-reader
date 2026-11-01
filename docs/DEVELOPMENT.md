@@ -100,7 +100,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
-| 2026-11-01 | Website: floating Define and Highlights cards just below the top bar, either side of the hero (wide screens). |
+| 2026-11-01 | Website: faint line drawings in the background either side of the hero (loose pages with a highlight; an open book, pencil and margin mark), drawn in on load; wide screens only. |
 | 2026-11-01 | New logo ("r." mark, lowercase wordmark) and favicons; website rebuilt: solid palette, line icons, no emoji, drawn hero scene, How it works, CTA, renamed menu, no section lines. |
 | 2026-11-01 | Website: Vercel-inspired top bar (links, Features menu, actions) and footer (columns, status, theme switch); colour-matched feature emoji; redesigned download cards; lighter "coming later"; no line above the privacy band. |
 | 2026-11-01 | Renamed to **Readie** with a new logo (letterpress R in a bookplate frame) and icons; storage, repository and web addresses unchanged. Two-page view fixed in Safari (pages meet in the middle). No line under the top bars. Website: wider, emoji on features, animated line drawings. |

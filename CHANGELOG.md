@@ -1,8 +1,9 @@
 # Changelog
 
 ## Unreleased
-- Website: two small floating cards fill the space just below the top bar, either side of the headline, on wide screens (a Define card on
-  the left, a list of highlights with page numbers on the right).
+- Website: faint line drawings in the background either side of the headline (loose pages with a
+  highlight on the left; an open book, a pencil and a margin mark on the right) draw themselves in on
+  load, on wide screens.
 - New logo: a lowercase letterpress "r" with a solid yellow dot on a flat ink tile, and a lowercase
   "readie" wordmark; the name is written "Readie" in text. Favicons and app icons (with a full-bleed
   maskable icon) match the new logo.
