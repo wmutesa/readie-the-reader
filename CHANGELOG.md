@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Fix: two files differing only by letter case (App.tsx, app.ts) broke builds on macOS and Windows;
+  renamed to appConfig.ts, and the release check now refuses such names.
 - **Readie for macOS and Windows**: a Tauri 2 desktop app (universal .dmg; .exe and .msi), built on
   GitHub for each `desktop-v*` tag; download buttons on the website. Web links in the app go through
   the reader's link fetcher, which now answers the desktop apps (and only them) across origins.

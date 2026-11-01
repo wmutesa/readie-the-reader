@@ -9,7 +9,7 @@ import { handleFetchProxy } from "../../worker/proxy.js";
  * /__fixtures/ serving tests/fixtures so browser tests can open a local web page and files.
  */
 function devServer(): Plugin {
-  const fixtures = path.resolve(__dirname, "../../tests/fixtures");
+  const fixtures = path.resolve(import.meta.dirname, "../../tests/fixtures");
   return {
     name: "prime-reader-dev",
     apply: "serve",

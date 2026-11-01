@@ -3,7 +3,7 @@ import { ReaderView } from "@prime/tool-reader";
 import { openPrimeDatabase, type Database, type PrimeSchema } from "@prime/storage";
 import { useMemo } from "react";
 import { Route, Routes } from "react-router";
-import { APP_NAME, appContext } from "./app";
+import { APP_NAME, appContext } from "./appConfig";
 
 function ReaderScreen({ db }: { db: Database<PrimeSchema> }) {
   return (

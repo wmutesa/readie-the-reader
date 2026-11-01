@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
 import { App } from "./App";
-import { appContext } from "./app";
+import { appContext } from "./appConfig";
 
 it("shows the Readie shell", () => {
   render(

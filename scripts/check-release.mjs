@@ -5,6 +5,7 @@
 //                         desktop installers built from apps/desktop on a release tag.
 // Development only:       tests/, e2e/, docs/, scripts/, .github/, source maps, the dev server's
 //                         /__fixtures and local link fetching (vite.config.ts, apply: "serve").
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -58,6 +59,15 @@ checkBundle("website", path.join(root, "site"), {
   allowed: /^(index\.html|404\.html|app\.html|_headers|site\.webmanifest|wordmark\.svg|icon\.svg|favicon\.(ico|svg)|(apple-touch-icon|favicon-32|icon-192|icon-512|icon-maskable-512)\.png)$/,
   mustHave: ["index.html", "404.html", "_headers"],
 });
+
+// macOS and Windows ignore letter case in file names: two files that differ only by case (App.tsx and
+// app.ts) build on Linux but break the desktop builds.
+const seen = new Map();
+for (const file of execSync("git ls-files", { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean)) {
+  const key = file.toLowerCase();
+  if (seen.has(key)) problems.push(`files differ only by letter case: ${seen.get(key)} and ${file}`);
+  else seen.set(key, file);
+}
 
 if (problems.length) {
   console.error(`\nNot ready for production:\n- ${problems.join("\n- ")}`);
