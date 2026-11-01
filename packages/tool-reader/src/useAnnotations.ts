@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Database, HighlightRecord, NoteRecord, PrimeSchema, SummaryRecord } from "@prime/storage";
+import type { Database, DrawingRecord, HighlightRecord, NoteRecord, PrimeSchema, SummaryRecord } from "@prime/storage";
 
 export interface Annotations {
   highlights: HighlightRecord[];
   notes: NoteRecord[];
   summaries: SummaryRecord[];
+  drawings: DrawingRecord[];
   /** False until the saved data of the open file has been read. */
   ready: boolean;
   addHighlights(records: HighlightRecord[]): Promise<void>;
   removeHighlight(id: string): Promise<void>;
   recolorHighlight(id: string, color: HighlightRecord["color"]): Promise<void>;
+  restyleHighlight(id: string, style: NonNullable<HighlightRecord["style"]>): Promise<void>;
   addNote(record: NoteRecord): Promise<void>;
   editNote(id: string, text: string): Promise<void>;
   removeNote(id: string): Promise<void>;
   setResolved(id: string, resolved: boolean): Promise<void>;
   addReply(noteId: string, text: string): Promise<void>;
   saveSummary(record: SummaryRecord): Promise<void>;
+  addDrawing(record: DrawingRecord): Promise<void>;
+  removeDrawing(id: string): Promise<void>;
 }
 
 /** The saved data of one file. `fileId` says which file it belongs to. */
@@ -24,9 +28,10 @@ interface Loaded {
   highlights: HighlightRecord[];
   notes: NoteRecord[];
   summaries: SummaryRecord[];
+  drawings: DrawingRecord[];
 }
 
-const NONE: Pick<Loaded, "highlights" | "notes" | "summaries"> = { highlights: [], notes: [], summaries: [] };
+const NONE: Pick<Loaded, "highlights" | "notes" | "summaries" | "drawings"> = { highlights: [], notes: [], summaries: [], drawings: [] };
 
 /** Everything the reader marked or wrote in one PDF, kept in step with the database. */
 export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null): Annotations {
@@ -43,10 +48,11 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
       db.collection("highlights").where("fileId", fileId),
       db.collection("readerNotes").where("fileId", fileId),
       db.collection("summaries").where("fileId", fileId),
-    ]).then(([highlights, notes, summaries]) => {
+      db.collection("drawings").where("fileId", fileId),
+    ]).then(([highlights, notes, summaries, drawings]) => {
       if (cancelled) return;
       notesRef.current = notes;
-      setLoaded({ fileId, highlights, notes, summaries });
+      setLoaded({ fileId, highlights, notes, summaries, drawings });
     });
     return () => {
       cancelled = true;
@@ -88,15 +94,20 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
     [db, change],
   );
 
-  const recolorHighlight = useCallback(
-    async (id: string, color: HighlightRecord["color"]) => {
+  const changeHighlight = useCallback(
+    async (id: string, patch: Partial<HighlightRecord>) => {
       const existing = (loaded && loaded.fileId === fileId ? loaded.highlights : []).find((h) => h.id === id);
       if (!existing) return;
-      const next = { ...existing, color };
+      const next = { ...existing, ...patch };
       await db.collection("highlights").put(next);
       change((prev) => ({ ...prev, highlights: prev.highlights.map((h) => (h.id === id ? next : h)) }));
     },
     [db, change, loaded, fileId],
+  );
+  const recolorHighlight = useCallback((id: string, color: HighlightRecord["color"]) => changeHighlight(id, { color }), [changeHighlight]);
+  const restyleHighlight = useCallback(
+    (id: string, style: NonNullable<HighlightRecord["style"]>) => changeHighlight(id, { style }),
+    [changeHighlight],
   );
 
   const addNote = useCallback(
@@ -154,11 +165,28 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
     [db, change],
   );
 
+  const addDrawing = useCallback(
+    async (record: DrawingRecord) => {
+      change((prev) => ({ ...prev, drawings: [...prev.drawings, record] }));
+      await db.collection("drawings").put(record);
+    },
+    [db, change],
+  );
+
+  const removeDrawing = useCallback(
+    async (id: string) => {
+      change((prev) => ({ ...prev, drawings: prev.drawings.filter((d) => d.id !== id) }));
+      await db.collection("drawings").delete(id);
+    },
+    [db, change],
+  );
+
   return {
     highlights: data.highlights,
+    drawings: data.drawings,
     notes: data.notes,
     summaries: data.summaries,
     ready: fileId === null || current !== null,
-    addHighlights, removeHighlight, recolorHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary,
+    addHighlights, removeHighlight, recolorHighlight, restyleHighlight, addNote, editNote, removeNote, setResolved, addReply, saveSummary, addDrawing, removeDrawing,
   };
 }

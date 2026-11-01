@@ -63,8 +63,34 @@ export interface PdfPage {
   layout(items: readonly PdfTextItem[], scale: number): ScreenBox[];
 }
 
+/** What the PDF says about itself (all optional: many PDFs leave these empty). */
+export interface PdfInfo {
+  title?: string;
+  author?: string;
+  subject?: string;
+  keywords?: string;
+  creator?: string;
+  producer?: string;
+  created?: Date;
+  modified?: Date;
+  pdfVersion?: string;
+}
+
+/** Reads a PDF date such as "D:20240115093000+01'00'". Returns undefined when it cannot. */
+export function parsePdfDate(value: unknown): Date | undefined {
+  if (typeof value !== "string") return undefined;
+  const m = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(Z|[+-]\d{2}'?\d{2}'?)?/.exec(value.trim());
+  if (!m) return undefined;
+  const [, y, mo = "01", d = "01", h = "00", mi = "00", sec = "00", zone] = m;
+  let offset = "Z";
+  if (zone && zone !== "Z") offset = `${zone.slice(0, 3)}:${zone.replace(/'/g, "").slice(3, 5) || "00"}`;
+  const date = new Date(`${y}-${mo}-${d}T${h}:${mi}:${sec}${offset}`);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 export interface PdfDocument {
   readonly numPages: number;
+  getInfo(): Promise<PdfInfo>;
   getPage(number: number): Promise<PdfPage>;
   destroy(): Promise<void>;
 }
@@ -95,6 +121,21 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
 
   return {
     numPages: doc.numPages,
+    async getInfo() {
+      const info = (await doc.getMetadata()).info as unknown as Record<string, unknown>;
+      const text = (key: string) => (typeof info[key] === "string" && (info[key] as string).trim() ? (info[key] as string).trim() : undefined);
+      return {
+        title: text("Title"),
+        author: text("Author"),
+        subject: text("Subject"),
+        keywords: text("Keywords"),
+        creator: text("Creator"),
+        producer: text("Producer"),
+        created: parsePdfDate(info.CreationDate),
+        modified: parsePdfDate(info.ModDate),
+        pdfVersion: text("PDFFormatVersion"),
+      };
+    },
     async getPage(number) {
       const page = await doc.getPage(number);
       const base = page.getViewport({ scale: 1 });

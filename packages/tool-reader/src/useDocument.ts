@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { openPdf, type PdfDocument } from "@prime/pdf";
+import { openPdf, type PdfDocument, type PdfInfo } from "@prime/pdf";
 import type { Database, PrimeSchema } from "@prime/storage";
 import type { LoadedPage } from "./types";
 
@@ -9,11 +9,18 @@ export interface FileInfo {
   addedAt: number;
 }
 
+/** What the Info panel shows about the open PDF. */
+export interface DocumentInfo extends PdfInfo {
+  fileSize: number;
+  addedAt: number;
+}
+
 export interface ActiveFile {
   id: string;
   name: string;
   lastPage: number;
   pages: LoadedPage[];
+  info: DocumentInfo;
 }
 
 function messageOf(error: unknown): string {
@@ -47,10 +54,11 @@ export function useDocument(db: Database<PrimeSchema>) {
           pages.push({ page, text: await page.getText() });
           if (mine !== requestRef.current) throw new Error("superseded");
         }
+        const info: DocumentInfo = { ...(await opened.getInfo().catch(() => ({}))), fileSize: record.data.byteLength, addedAt: record.addedAt };
         const previous = docRef.current;
         docRef.current = opened;
         void previous?.destroy();
-        setActive({ id, name: record.name, lastPage: record.lastPage, pages });
+        setActive({ id, name: record.name, lastPage: record.lastPage, pages, info });
         opened = null;
       } catch (e) {
         if (mine === requestRef.current) setError(messageOf(e));

@@ -83,7 +83,12 @@ export function selectionToPieces(root: HTMLElement, selection: Selection): Sele
 
 /** Client rectangles that cover [start, end) of one text layer (used to paint highlights). */
 export function rectsForRange(layer: HTMLElement, start: number, end: number): DOMRect[] {
-  const rects: DOMRect[] = [];
+  return rectsWithSpans(layer, start, end).map((r) => r.rect);
+}
+
+/** Like rectsForRange, and also says which text span (by its start offset) each rectangle is in. */
+export function rectsWithSpans(layer: HTMLElement, start: number, end: number): { rect: DOMRect; spanStart: number }[] {
+  const rects: { rect: DOMRect; spanStart: number }[] = [];
   for (const span of spansOf(layer)) {
     const from = Math.max(start, span.start);
     const to = Math.min(end, span.end);
@@ -93,7 +98,7 @@ export function rectsForRange(layer: HTMLElement, start: number, end: number): D
     const range = document.createRange();
     range.setStart(textNode, from - span.start);
     range.setEnd(textNode, to - span.start);
-    rects.push(...Array.from(range.getClientRects()));
+    for (const rect of Array.from(range.getClientRects())) rects.push({ rect, spanStart: span.start });
   }
   return rects;
 }

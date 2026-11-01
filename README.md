@@ -7,25 +7,33 @@ your own device: no account, no server, no tracking.
 ## What it does
 
 - **Sharp pages, like Preview.** Pages are drawn at your screen's full density (twice as sharp on a Retina
-  Mac), and redrawn when you zoom, so a PDF looks as crisp as the original.
+  Mac) and redrawn when you zoom.
 - **Exact selection.** Drag across words, lines or pages; double-click a word. The selection lands on the
   letters you see (see "How accurate is the selection?").
-- **Highlights under the ink.** Four colors (no meanings). The page is drawn on top of the color with a
-  multiply blend, the way a real highlighter works, so the text stays black. Click a highlight to change its
-  color, add a note to it, or remove it.
-- **Notes in a floating panel.** Select text and press **Note**, or press **+** for a note on the whole page.
-  Notes show as "p.4 · l.9" with the quoted text. Drag the panel anywhere by its header (or move it with the
-  arrow keys on its grip), resize it from the corner; it stays where you put it.
+- **Markup tools** (top bar, or keys V H U S P M E; Esc goes back to Select):
+  - **Select** text, then choose from the bar: eight colors, underline, strike-through, note, define, copy.
+  - **Highlight**, **Underline**, **Strike through**: drag over text and it is marked at once.
+  - **Pen** (thin ink on top of the page), **Marker** (broad stroke under the ink), **Eraser** (rubs out strokes).
+  - **Eight colors** in the color menu. Highlights and marker strokes sit under the ink, so text stays black;
+    underline and strike-through lines are placed from the PDF's own baseline.
+  - Click any mark to change its color or style, add a note to it, or remove it.
+- **Notes save as you type.** There is no Save button: select text and press **Note**, or press **+** for a note
+  on the current page, and type. Edit a note in place; delete it with the small trash icon. An empty note
+  about a page is dropped when you leave it.
+- **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
+  anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
+- **Two pages side by side**, or one page at a time (top bar).
+- **Document info** (ⓘ): title, author, pages, page size, file size, dates, PDF version, your notes and marks.
 - **Define** shows dictionary definitions from WordNet, served by this site itself (no outside service), and
   finds regular forms ("jumps" → "jump"). On a Mac you can also Force Click a word, or right-click it and
   choose **Look Up**, for Apple's Dictionary. A web page cannot open Apple's or Windows' dictionaries itself.
 - **Zoom.** Trackpad pinch (or Ctrl + scroll) zooms around the pointer; ⌘+ / ⌘− / ⌘0 (Ctrl on Windows);
-  toolbar buttons; **Fit width** is the default (up to a comfortable 160%).
+  **Fit width** is the default (up to a comfortable 160%).
 - **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
-  `Ctrl/⌘ + F` focuses it.
-- **Pages rail** with a dot on pages that have notes; page box ("1 / 12"); reopens where you stopped.
-- **Summary** (toolbar): write in your own words per page, page range or whole PDF; drafts autosave.
-- **Download notes as Markdown** (notes, highlights and summaries).
+- **Pages rail** with a dot on pages that have notes; page box ("1 of 12"); reopens where you stopped.
+- **Summary**: a paper page (title, scope, date, word count) where you summarise a page, a page range or the
+  whole PDF in your own words. It saves as you type.
+- **Download notes as Markdown** (notes, marks and summaries).
 - **Documents menu** (click the title): switch PDFs, import (or drag a PDF onto the window), remove one with its notes.
 - Light and dark mode follow your system.
 
@@ -68,7 +76,8 @@ In your browser's IndexedDB, under the site `http://localhost:5175`, in the data
 | Table | Holds |
 |---|---|
 | `readerFiles` | each imported PDF (the file itself), its name and the page you were on |
-| `highlights` | color, page, character range and the quoted text |
+| `highlights` | marks: color, style (highlight, underline, strike-through), page, character range, quoted text |
+| `drawings` | pen and marker strokes, in PDF points so they stay put at any zoom |
 | `readerNotes` | your notes (comments from earlier versions are kept and shown as notes) |
 | `summaries` | your summaries, one per page, range or whole PDF |
 

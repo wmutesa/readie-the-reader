@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { resolveAnchor, type ScreenBox } from "@prime/pdf";
-import type { HighlightColor, HighlightRecord, NoteRecord } from "@prime/storage";
-import { HIGHLIGHT_COLORS } from "./colors";
+import type { DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@prime/storage";
+import { HIGHLIGHT_COLORS, INK_COLORS } from "./colors";
+import { pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
 import type { Match } from "./search";
-import { rectsForRange, TEXT_LAYER_CLASS } from "./selection";
+import { rectsForRange, rectsWithSpans, TEXT_LAYER_CLASS } from "./selection";
 import { END_OF_CONTENT_CLASS } from "./selectionHelper";
 import { scaleXFor, TEXT_FONT_STACKS, textFontOf, useTextFontsVersion } from "./textFonts";
+import { isDrawingTool, STROKE_WIDTH, type Tool } from "./tools";
 import type { LoadedPage } from "./types";
 
 interface Box {
@@ -17,12 +19,20 @@ interface Box {
 }
 
 interface Painted {
-  highlights: (Box & { color: HighlightColor; id: string })[];
+  fills: (Box & { color: HighlightColor })[];
+  lines: (Box & { color: HighlightColor; style: MarkupStyle })[];
+  rings: Box[];
   marks: Box[];
   matches: (Box & { current: boolean })[];
 }
 
-const EMPTY: Painted = { highlights: [], marks: [], matches: [] };
+const EMPTY: Painted = { fills: [], lines: [], rings: [], marks: [], matches: [] };
+
+// Where the lines go, measured from each text run's baseline in units of its font size. Taken from
+// the PDF's own geometry (not from browser text boxes, whose height differs between browsers):
+// strike-through crosses the middle of lower-case letters, underline sits just below the baseline.
+const STRIKE_ABOVE_BASELINE = 0.27;
+const UNDERLINE_BELOW_BASELINE = 0.1;
 
 export interface PageViewProps {
   loaded: LoadedPage;
@@ -30,25 +40,48 @@ export interface PageViewProps {
   scale: number;
   highlights: HighlightRecord[];
   notes: NoteRecord[];
+  drawings: DrawingRecord[];
   matches: Match[];
   currentMatch: Match | null;
-  /** The highlight the reader clicked, drawn with a ring. */
+  /** The mark the reader clicked, drawn with a ring. */
   activeHighlightId: string | null;
+  tool: Tool;
+  color: HighlightColor;
+  onStroke(page: number, points: Point[]): void;
+  onErase(ids: string[]): void;
+}
+
+function Stroke({ d, tool, color, width }: { d: string; tool: DrawingRecord["tool"]; color: HighlightColor; width: number }) {
+  return (
+    <path
+      d={d}
+      fill="none"
+      stroke={tool === "pen" ? INK_COLORS[color] : HIGHLIGHT_COLORS[color]}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  );
 }
 
 /**
  * One PDF page. Layers, bottom to top:
  *   1. white paper
- *   2. highlights, notes and search matches (the "ink" goes on top of them, like a real highlighter)
- *   3. the page itself, drawn at the screen's full sharpness and blended with "multiply", so
- *      black text stays black over a highlight instead of being painted over
- *   4. invisible text for selecting (its selection tint is blended the same way)
+ *   2. under the ink: highlights, marker strokes, note marks, search matches
+ *   3. the page itself, drawn at the screen's full sharpness and blended with "multiply", so black
+ *      text stays black over a highlight or marker stroke
+ *   4. over the ink: underline and strike-through lines, pen strokes
+ *   5. invisible text for selecting
+ *   6. while a drawing tool is on: a pad that takes the pen strokes (so drawing never selects text)
  */
-export function PageView({ loaded, number, scale, highlights, notes, matches, currentMatch, activeHighlightId }: PageViewProps) {
+export function PageView(props: PageViewProps) {
+  const { loaded, number, scale, highlights, notes, drawings, matches, currentMatch, activeHighlightId, tool, color, onStroke, onErase } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [painted, setPainted] = useState<Painted>(EMPTY);
+  const [live, setLive] = useState<Point[] | null>(null);
+  const erasing = useRef(false);
   // Pages far from the window are not drawn, so a long PDF stays light.
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
 
@@ -58,7 +91,6 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
   const height = page.height * scale;
   const fontsVersion = useTextFontsVersion();
 
-  // Where and how each piece of text is drawn. Measured again when a font finishes loading.
   const spanStyles = useMemo(
     () =>
       text.spans.map((span): CSSProperties | null => {
@@ -102,13 +134,11 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (!near) {
-      // Free the memory of a page that scrolled far away.
       canvas.width = 0;
       canvas.height = 0;
       return;
     }
     const handle = page.render(canvas, scale);
-    // Drawing again on the same canvas is only allowed after the old drawing is cancelled.
     handle.done.catch(() => undefined);
     return () => handle.cancel();
   }, [page, scale, near]);
@@ -121,13 +151,31 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
     const origin = pageEl.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height });
 
-    const next: Painted = { highlights: [], marks: [], matches: [] };
+    // The page geometry of each text run: its baseline and font size, by the run's start offset.
+    const runs = new Map<number, ScreenBox>();
+    for (const span of text.spans) {
+      const box = boxes[span.item];
+      if (box) runs.set(span.start, box);
+    }
+
+    const next: Painted = { fills: [], lines: [], rings: [], marks: [], matches: [] };
     for (const h of highlights) {
       const where = resolveAnchor(text.text, h);
       if (!where) continue;
-      rectsForRange(layer, where.start, where.end).forEach((r, i) =>
-        next.highlights.push({ key: `${h.id}-${i}`, id: h.id, color: h.color, ...rel(r) }),
-      );
+      const style = h.style ?? "highlight";
+      rectsWithSpans(layer, where.start, where.end).forEach(({ rect, spanStart }, i) => {
+        const box = rel(rect);
+        const key = `${h.id}-${i}`;
+        const run = runs.get(spanStart);
+        if (style === "highlight" || !run) next.fills.push({ key, color: h.color, ...box });
+        else {
+          const baseline = run.top + run.fontSize;
+          const thickness = Math.max(1, run.fontSize * 0.065);
+          const y = style === "strike" ? baseline - run.fontSize * STRIKE_ABOVE_BASELINE : baseline + run.fontSize * UNDERLINE_BELOW_BASELINE;
+          next.lines.push({ key, color: h.color, style, left: box.left, width: box.width, height: thickness, top: y - thickness / 2 });
+        }
+        if (h.id === activeHighlightId) next.rings.push({ key, ...box });
+      });
     }
     for (const n of notes) {
       const where = n.quote ? resolveAnchor(text.text, n) : null;
@@ -139,19 +187,62 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
       rectsForRange(layer, m.start, m.end).forEach((r, j) => next.matches.push({ key: `m${i}-${j}`, current, ...rel(r) }));
     });
     setPainted(next);
-  }, [highlights, notes, matches, currentMatch, text, boxes, scale, spanStyles]);
+  }, [highlights, notes, matches, currentMatch, activeHighlightId, text, boxes, scale, spanStyles]);
+
+  // ---------- pen, marker and eraser ----------
+  const drawing = isDrawingTool(tool);
+  const padActive = drawing || tool === "eraser";
+
+  function toPoint(e: PointerEvent): Point {
+    const r = pageRef.current!.getBoundingClientRect();
+    return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale];
+  }
+  function eraseAt(p: Point) {
+    const hit = drawings.filter((d) => touchesStroke(p, d.points, d.width)).map((d) => d.id);
+    if (hit.length > 0) onErase(hit);
+  }
+  function onPadDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    if (drawing) setLive([toPoint(e)]);
+    else {
+      erasing.current = true;
+      eraseAt(toPoint(e));
+    }
+  }
+  function onPadMove(e: PointerEvent<HTMLDivElement>) {
+    if (live) setLive((points) => (points ? [...points, toPoint(e)] : points));
+    else if (erasing.current) eraseAt(toPoint(e));
+  }
+  function onPadUp() {
+    erasing.current = false;
+    if (live) {
+      const points = thinPoints(live);
+      setLive(null);
+      if (points.length > 0) onStroke(number, points);
+    }
+  }
+
+  const markers = drawings.filter((d) => d.tool === "marker");
+  const pens = drawings.filter((d) => d.tool === "pen");
+  const viewBox = `0 0 ${page.width} ${page.height}`;
+  const liveStroke =
+    live && drawing ? <Stroke d={pathFromPoints(live)} tool={tool} color={color} width={STROKE_WIDTH[tool]} /> : null;
 
   return (
     <div className="rd-sheet" style={{ width, height }}>
       <div className="rd-page" data-page={number} ref={pageRef} style={{ width, height }}>
         <div className="rd-under" aria-hidden="true">
-          {painted.highlights.map((p) => (
-            <div
-              key={p.key}
-              className={p.id === activeHighlightId ? "rd-highlight rd-highlight--active" : "rd-highlight"}
-              style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: HIGHLIGHT_COLORS[p.color] }}
-            />
+          {painted.fills.map((p) => (
+            <div key={p.key} className="rd-highlight" style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: HIGHLIGHT_COLORS[p.color] }} />
           ))}
+          <svg className="rd-ink" viewBox={viewBox} preserveAspectRatio="none">
+            {markers.map((d) => (
+              <Stroke key={d.id} d={pathFromPoints(d.points)} tool="marker" color={d.color} width={d.width} />
+            ))}
+            {tool === "marker" && liveStroke}
+          </svg>
           {painted.marks.map((p) => (
             <div key={p.key} className="rd-mark" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />
           ))}
@@ -165,6 +256,24 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
           ))}
         </div>
         <canvas ref={canvasRef} className="rd-canvas" aria-hidden="true" />
+        <div className="rd-over" aria-hidden="true">
+          {painted.lines.map((p) => (
+            <div
+              key={p.key}
+              className={`rd-line rd-line--${p.style}`}
+              style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: INK_COLORS[p.color] }}
+            />
+          ))}
+          {painted.rings.map((p) => (
+            <div key={p.key} className="rd-ring" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />
+          ))}
+          <svg className="rd-ink" viewBox={viewBox} preserveAspectRatio="none">
+            {pens.map((d) => (
+              <Stroke key={d.id} d={pathFromPoints(d.points)} tool="pen" color={d.color} width={d.width} />
+            ))}
+            {tool === "pen" && liveStroke}
+          </svg>
+        </div>
         <div className={TEXT_LAYER_CLASS} ref={layerRef}>
           {text.spans.map((span, i) => {
             const style = spanStyles[i];
@@ -176,6 +285,16 @@ export function PageView({ loaded, number, scale, highlights, notes, matches, cu
             );
           })}
         </div>
+        {padActive && (
+          <div
+            className={`rd-drawpad rd-drawpad--${tool}`}
+            aria-label={`${tool === "eraser" ? "Erase strokes on" : `Draw on`} page ${number}`}
+            onPointerDown={onPadDown}
+            onPointerMove={onPadMove}
+            onPointerUp={onPadUp}
+            onPointerCancel={onPadUp}
+          />
+        )}
       </div>
     </div>
   );

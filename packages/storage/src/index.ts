@@ -14,8 +14,11 @@ export {
 export {
   PRIME_MIGRATIONS,
   openPrimeDatabase,
+  type DrawingRecord,
+  type DrawingTool,
   type HighlightColor,
   type HighlightRecord,
+  type MarkupStyle,
   type NoteKind,
   type NoteRecord,
   type PrimeSchema,

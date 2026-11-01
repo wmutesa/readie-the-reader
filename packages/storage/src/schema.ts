@@ -4,8 +4,11 @@
 import type { AppId } from "@prime/core";
 import { openDatabase, type Database, type Migration } from "./database";
 
-/** The four highlight colors. They carry no meaning. */
-export type HighlightColor = "yellow" | "blue" | "pink" | "green";
+/** The markup colors. They carry no meaning. (The first four are the original highlight colors.) */
+export type HighlightColor = "yellow" | "blue" | "pink" | "green" | "orange" | "purple" | "red" | "gray";
+
+/** How marked text looks: a highlight behind it, a line under it, or a line through it. */
+export type MarkupStyle = "highlight" | "underline" | "strike";
 
 /** A PDF the Reader has imported. The bytes live in the app's own database. */
 export interface ReaderFileRecord {
@@ -28,9 +31,27 @@ export interface HighlightRecord {
   start: number;
   end: number;
   color: HighlightColor;
+  /** Missing on records saved before underline and strike-through existed: those are highlights. */
+  style?: MarkupStyle;
   quote: string;
   prefix: string;
   suffix: string;
+  createdAt: number;
+}
+
+/** Pen draws thin ink on top of the page; marker draws a broad translucent stroke under the ink. */
+export type DrawingTool = "pen" | "marker";
+
+/** A freehand stroke. Points are in PDF points from the page's top-left, so they stay put at any zoom. */
+export interface DrawingRecord {
+  id: string;
+  fileId: string;
+  page: number;
+  tool: DrawingTool;
+  color: HighlightColor;
+  /** Line width in PDF points. */
+  width: number;
+  points: [number, number][];
   createdAt: number;
 }
 
@@ -90,6 +111,7 @@ export interface PrimeSchema {
   highlights: HighlightRecord;
   readerNotes: NoteRecord;
   summaries: SummaryRecord;
+  drawings: DrawingRecord;
   discussions: RemovedRecord;
   boardItems: RemovedRecord;
   classmateMemory: RemovedRecord;
@@ -119,6 +141,12 @@ export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
       discussions: null,
       boardItems: null,
       classmateMemory: null,
+    },
+  },
+  {
+    version: 4,
+    stores: {
+      drawings: { key: "id", indexes: ["fileId", "page"] },
     },
   },
 ];

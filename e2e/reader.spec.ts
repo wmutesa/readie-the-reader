@@ -57,11 +57,13 @@ async function openSample(page: Page) {
   await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
 }
 
+/** Selects a phrase, opens Note and types: there is no Save button, the note saves itself. */
 async function writeNote(page: Page, phrase: string, text: string) {
   await selectPhrase(page, phrase);
   await page.getByRole("button", { name: "Note", exact: true }).click();
   await page.getByLabel("Your note").fill(text);
-  await page.getByRole("button", { name: "Save note" }).click();
+  await expect.poll(async () => (await stored<{ text: string }>(page, "readerNotes")).some((n) => n.text === text)).toBe(true);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
 }
 
 const notesPanel = (page: Page) => page.getByRole("region", { name: "Notes" });
@@ -181,7 +183,7 @@ test("a highlight sits under the ink: the letters stay black", async ({ page }) 
   expect(stats.yellowShare).toBeGreaterThan(0.3); // and the paper around it is yellow
 });
 
-test("clicking a highlight recolors it, adds a note to it, or removes it", async ({ page }) => {
+test("clicking a mark recolors or restyles it, adds a note to it, or removes it", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "lazy dog");
   await page.getByRole("button", { name: "Highlight green" }).click();
@@ -190,19 +192,23 @@ test("clicking a highlight recolors it, adds a note to it, or removes it", async
   const r = (await phraseRect(page, "lazy"))!;
   const click = () => page.mouse.click(r.left + 4, (r.top + r.bottom) / 2);
   await click();
-  const bar = page.getByRole("toolbar", { name: "Highlight" });
+  const bar = page.getByRole("toolbar", { name: "Mark" });
   await expect(bar).toBeVisible();
   await bar.getByRole("button", { name: "Make it blue" }).click();
   await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("blue");
 
+  await bar.getByRole("button", { name: "Make it an underline" }).click();
+  await expect.poll(async () => (await stored<{ style: string }>(page, "highlights"))[0]?.style).toBe("underline");
+  await expect(page.locator(".rd-line--underline").first()).toBeVisible();
+
   await bar.getByRole("button", { name: "Note" }).click();
   await page.getByLabel("Your note").fill("Classic pangram");
-  await page.getByRole("button", { name: "Save note" }).click();
-  await expect(notesPanel(page)).toContainText("Classic pangram");
+  await expect(notesPanel(page).getByRole("textbox")).toHaveValue("Classic pangram");
   expect((await stored<{ quote: string }>(page, "readerNotes"))[0]?.quote).toBe("lazy dog");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
 
   await click();
-  await page.getByRole("toolbar", { name: "Highlight" }).getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("toolbar", { name: "Mark" }).getByRole("button", { name: "Remove" }).click();
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
   expect(await stored(page, "highlights")).toHaveLength(0);
 });
@@ -283,40 +289,54 @@ test("Fit width fits the page; zoom buttons, keys and pinch change it", async ({
 
 // ---------------------------------------------------------------- notes
 
-test("a note goes to the floating Notes panel with its page and line, and survives a reload", async ({ page }) => {
+test("a note saves as you type, shows its page and line, edits in place, and is deleted with the trash icon", async ({ page }) => {
   await openSample(page);
   await writeNote(page, "friction acts", "Check the friction model");
 
   const panel = notesPanel(page);
   await expect(panel).toContainText("p.1 · l.3");
   await expect(panel).toContainText("“friction acts”");
-  await expect(panel).toContainText("Check the friction model");
+  await expect(panel.getByRole("textbox", { name: "Note at p.1 · l.3" })).toHaveValue("Check the friction model");
   await expect(page.locator(".rd-mark").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
 
+  // Edit in place: no Save button, the change is stored a moment after typing.
   await page.reload();
-  await expect(notesPanel(page)).toContainText("Check the friction model");
-  await page.getByRole("button", { name: "Edit" }).click();
-  await page.getByLabel("Edit note").fill("Friction model: revisit");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(notesPanel(page)).toContainText("Friction model: revisit");
-  await page.getByRole("button", { name: "Delete" }).click();
+  const box = notesPanel(page).getByRole("textbox", { name: "Note at p.1 · l.3" });
+  await box.fill("Friction model: revisit");
+  await expect.poll(async () => (await stored<{ text: string }>(page, "readerNotes"))[0]?.text).toBe("Friction model: revisit");
+  await page.reload();
+  await expect(notesPanel(page).getByRole("textbox", { name: "Note at p.1 · l.3" })).toHaveValue("Friction model: revisit");
+
+  await notesPanel(page).getByRole("button", { name: "Delete note" }).click();
   await expect(page.locator(".rd-note")).toHaveCount(0);
   expect(await stored(page, "readerNotes")).toHaveLength(0);
 });
 
-test("the + button writes a note about the whole page", async ({ page }) => {
+test("the + button starts a page note that saves as you type; an empty one is dropped", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Write a note on this page" }).click();
-  await page.getByLabel(/Write a note on page/).fill("Good overview page");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".rd-note").first()).toContainText("Good overview page");
+  const box = notesPanel(page).getByRole("textbox", { name: "Note at p.1" });
+  await expect(box).toBeFocused();
+  await box.fill("Good overview page");
+  await expect.poll(async () => (await stored<{ text: string }>(page, "readerNotes"))[0]?.text).toBe("Good overview page");
   await expect(page.locator(".rd-note-place").first()).toHaveText("p.1");
+
+  // A second one left empty disappears when you leave it.
+  await page.getByRole("button", { name: "Write a note on this page" }).click();
+  await expect(page.locator(".rd-note")).toHaveCount(2);
+  await page.getByRole("searchbox", { name: "Find in document" }).click();
+  await expect(page.locator(".rd-note")).toHaveCount(1);
+  await expect.poll(async () => (await stored(page, "readerNotes")).length).toBe(1);
 });
 
-test("the Notes panel can be dragged anywhere, stays there after a reload, and can be closed and reopened", async ({ page }) => {
+test("notes dock at the side or pop out; the floating panel drags anywhere and is remembered", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
+  await expect(page.locator(".rd-panel--docked")).toBeVisible();
+  await page.getByRole("button", { name: "Pop out notes" }).click();
   const panel = notesPanel(page);
+  await expect(page.locator(".rd-panel--floating")).toBeVisible();
   const before = (await panel.boundingBox())!;
 
   const head = page.locator(".rd-panel-head h2");
@@ -329,20 +349,132 @@ test("the Notes panel can be dragged anywhere, stays there after a reload, and c
   expect(after.x).toBeLessThan(before.x - 550);
   expect(after.y).toBeGreaterThan(before.y + 200);
 
-  // The arrow keys move it too (for keyboards).
   await page.getByRole("button", { name: /Move notes panel/ }).press("ArrowRight");
   await expect.poll(async () => (await panel.boundingBox())!.x).toBeGreaterThan(after.x + 15);
   const moved = (await panel.boundingBox())!;
 
   await page.reload();
+  await expect(page.locator(".rd-panel--floating")).toBeVisible();
   const restored = (await notesPanel(page).boundingBox())!;
   expect(Math.abs(restored.x - moved.x)).toBeLessThan(2);
   expect(Math.abs(restored.y - moved.y)).toBeLessThan(2);
 
+  await page.getByRole("button", { name: "Dock notes to the side" }).click();
+  await expect(page.locator(".rd-panel--docked")).toBeVisible();
   await page.getByRole("button", { name: "Close notes" }).click();
   await expect(notesPanel(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(notesPanel(page)).toBeVisible();
+});
+
+// ---------------------------------------------------------------- markup tools and drawing
+
+test("Underline and Strike-through tools mark dragged text at once, in the chosen color", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Color: yellow" }).click();
+  await page.getByRole("radio", { name: "purple" }).click();
+  await page.getByRole("button", { name: "Underline", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "Underline", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
+
+  const r = (await phraseRect(page, "isolated system"))!;
+  await page.mouse.move(r.left + 1, (r.top + r.bottom) / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.right - 1, (r.top + r.bottom) / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toHaveCount(0);
+  await expect.poll(async () => (await stored<{ style: string; color: string; quote: string }>(page, "highlights"))[0]).toMatchObject({
+    style: "underline",
+    color: "purple",
+    quote: "isolated system",
+  });
+
+  // The underline sits just below the printed baseline (Helvetica 14pt, baseline at 720pt from the bottom).
+  const pageBox = (await page.locator('[data-page="1"]').boundingBox())!;
+  const scale = pageBox.width / 612;
+  const baseline = pageBox.y + (792 - 720) * scale;
+  const line = (await page.locator(".rd-line--underline").first().boundingBox())!;
+  const middle = line.y + line.height / 2;
+  expect(middle).toBeGreaterThan(baseline);
+  expect(middle).toBeLessThan(baseline + 0.25 * 14 * scale);
+
+  // Strike-through from the selection bar crosses the middle of the letters.
+  await page.getByRole("button", { name: "Select text" }).click();
+  await selectPhrase(page, "not conserved");
+  await page.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Strike through" }).click();
+  const strike = (await page.locator(".rd-line--strike").first().boundingBox())!;
+  const base3 = pageBox.y + (792 - 680) * scale;
+  const strikeMiddle = strike.y + strike.height / 2;
+  expect(strikeMiddle).toBeLessThan(base3 - 0.15 * 14 * scale);
+  expect(strikeMiddle).toBeGreaterThan(base3 - 0.45 * 14 * scale);
+});
+
+test("there are eight markup colors", async ({ page }) => {
+  await openSample(page);
+  await selectPhrase(page, "lazy dog");
+  const bar = page.getByRole("toolbar", { name: "Selected text" });
+  await expect(bar.locator(".rd-swatch")).toHaveCount(8);
+  await bar.getByRole("button", { name: "Highlight orange" }).click();
+  await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("orange");
+});
+
+test("the pen and marker draw strokes that stay after a reload; the eraser rubs them out", async ({ page }) => {
+  await openSample(page);
+  const box = (await page.locator('[data-page="1"]').boundingBox())!;
+  const draw = async (y: number) => {
+    await page.mouse.move(box.x + 100, box.y + y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + 100 + i * 15, box.y + y + (i % 2) * 6);
+    await page.mouse.up();
+  };
+
+  await page.keyboard.press("p");
+  await expect(page.getByRole("button", { name: "Pen", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await draw(300);
+  await page.getByRole("button", { name: "Marker" }).click();
+  await draw(360);
+  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).map((d) => d.tool).sort()).toEqual(["marker", "pen"]);
+  // Drawing never selects text.
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
+
+  await page.reload();
+  await expect(page.locator('[data-page="1"] .rd-ink path')).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Eraser" }).click();
+  await page.mouse.move(box.x + 90, box.y + 300);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 260, box.y + 304, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(async () => (await stored<{ tool: string }>(page, "drawings")).map((d) => d.tool)).toEqual(["marker"]);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Select text" })).toHaveAttribute("aria-pressed", "true");
+});
+
+// ---------------------------------------------------------------- views and info
+
+test("two pages sit side by side", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSample(page);
+  await page.getByRole("button", { name: "Two pages" }).click();
+  const one = (await page.locator('[data-page="1"]').boundingBox())!;
+  const two = (await page.locator('[data-page="2"]').boundingBox())!;
+  expect(Math.abs(one.y - two.y)).toBeLessThan(1);
+  expect(two.x).toBeGreaterThan(one.x + one.width);
+  expect(await page.locator(".rd-pages").evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Two pages" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Document info shows what the PDF says about itself", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Document info" }).click();
+  const info = page.getByRole("dialog", { name: "Document info" });
+  await expect(info).toContainText("sample.pdf");
+  await expect(info).toContainText("US Letter");
+  await expect(info).toContainText("8.50 × 11.00 in");
+  await expect(info).toContainText("PDF version");
+  await page.keyboard.press("Escape");
+  await expect(info).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------- dictionary
@@ -397,24 +529,28 @@ test("page thumbnails jump to a page, show a dot where there are notes, and the 
   await page.getByLabel("Page", { exact: true }).press("Enter");
   await expect(page.locator('[data-page="1"]')).toBeInViewport();
   await page.getByRole("button", { name: "Write a note on this page" }).click();
-  await page.getByLabel(/Write a note on page/).fill("marker");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await notesPanel(page).getByRole("textbox", { name: "Note at p.1" }).fill("marker");
   await expect(page.getByRole("button", { name: "Go to page 1, has notes" })).toBeVisible();
 
   await page.getByRole("button", { name: "Hide pages" }).click();
   await expect(page.getByRole("navigation", { name: "Page thumbnails" })).toHaveCount(0);
 });
 
-test("Add summary saves your own words per scope, and they come back", async ({ page }) => {
+test("the summary is a paper page that saves your own words per scope, and they come back", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Add summary" }).click();
   const dialog = page.getByRole("dialog", { name: "Summary" });
+  const paper = dialog.getByRole("article", { name: "Summary page" });
+  await expect(paper).toContainText("sample");
+  await expect(paper).toContainText("Page 1");
+  await expect(dialog.getByRole("button", { name: /Save/ })).toHaveCount(0);
+
   await dialog.getByRole("textbox", { name: /Your summary/ }).fill("Energy stays constant; friction removes momentum.");
-  await expect(dialog.getByText("6 words")).toBeVisible();
-  await dialog.getByRole("button", { name: "Save draft" }).click();
-  await expect(dialog.getByText("Saved")).toBeVisible();
+  await expect(paper).toContainText("6 words");
+  await expect(dialog.locator(".rd-sum-status")).toHaveText("Saved");
   await dialog.getByRole("button", { name: "Whole document" }).click();
   await expect(dialog.getByRole("textbox", { name: /Your summary/ })).toHaveValue("");
+  await expect(paper).toContainText("Whole document");
   await page.keyboard.press("Escape");
   await page.reload();
   await page.getByRole("button", { name: "Add summary" }).click();
@@ -429,7 +565,7 @@ test("notes download as Markdown with notes, highlights and summaries", async ({
   await expect(page.locator(".rd-highlight").first()).toBeVisible();
   await page.getByRole("button", { name: "Add summary" }).click();
   await page.getByRole("textbox", { name: /Your summary/ }).fill("My summary text.");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.locator(".rd-sum-status")).toHaveText("Saved");
   await page.keyboard.press("Escape");
 
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download notes as Markdown" }).click()]);

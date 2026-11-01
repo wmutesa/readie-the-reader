@@ -1,28 +1,38 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronDown, ChevronUp, NotebookPen, PanelLeft, Search, StickyNote, ZoomIn, ZoomOut } from "lucide-react";
 import { lineOf, makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
-import type { Database, HighlightColor, HighlightRecord, NoteRecord, PrimeSchema } from "@prime/storage";
+import type { Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
+import type { Point } from "./ink";
 import { exportFileName, notesToMarkdown } from "./markdown";
-import { NotesPanel } from "./NotesPanel";
+import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
+import { oneOf, usePref } from "./prefs";
 import { findMatches, stepMatch, type Match } from "./search";
 import { pageAtMiddle, scrollToCurrentMatch, scrollToOffset, scrollToPage } from "./scroll";
 import { offsetFromPoint, selectionToPieces } from "./selection";
-import { HighlightBar, SelectionBar } from "./SelectionBar";
+import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { SummaryOverlay } from "./SummaryOverlay";
 import { Thumbnails } from "./Thumbnails";
-import type { PendingSelection } from "./types";
+import { InfoButton, Toolbar, TOOL_KEYS } from "./Toolbar";
+import { isColor, isDrawingTool, isMarkupTool, isTool, STROKE_WIDTH, type Tool } from "./tools";
+import type { PendingSelection, SelectionPiece } from "./types";
 import { useAnnotations } from "./useAnnotations";
 import type { ActiveFile } from "./useDocument";
 import { fitScale, MAX_SCALE, MIN_SCALE, stepScale } from "./zoom";
 
 const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
+const NO_DRAWINGS: DrawingRecord[] = [];
 const NO_MATCHES: Match[] = [];
+const PAGE_GAP = 20;
+/** Left plus right padding around the pages (see .rd-pages-inner). */
+const PAGES_PADDING = 56;
 const MemoPage = memo(PageView);
 const define = (text: string) => dictionary.define(text);
+const isView = oneOf<"single" | "two">("single", "two");
+const isLayout = oneOf<NotesLayout>("docked", "floating");
+const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
 function groupByPage<T extends { page: number }>(items: readonly T[]): Map<number, T[]> {
   const groups = new Map<number, T[]>();
@@ -30,7 +40,10 @@ function groupByPage<T extends { page: number }>(items: readonly T[]): Map<numbe
   return groups;
 }
 
-interface ActiveHighlight {
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+interface ActiveMark {
   id: string;
   left: number;
   top: number;
@@ -40,10 +53,8 @@ interface ActiveHighlight {
 /** A pinch in progress: the page is scaled with CSS for speed, then drawn again sharply when it ends. */
 interface Pinch {
   factor: number;
-  /** The point under the fingers, in the page column's own coordinates. */
   originX: number;
   originY: number;
-  /** The same point, in the scroll area's visible coordinates. */
   viewX: number;
   viewY: number;
 }
@@ -63,17 +74,21 @@ export interface ViewerProps {
 export function Viewer({ db, active, loading, error, library, onImport, onRememberPage }: ViewerProps) {
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
-  const { highlights, notes, summaries } = annotations;
+  const { highlights, notes, summaries, drawings } = annotations;
 
-  // "fit" keeps the page filling the window; a number is a fixed zoom.
+  const [tool, setTool] = usePref<Tool>("tool", "select", isTool);
+  const [color, setColor] = usePref<HighlightColor>("color", "yellow", isColor);
+  const [view, setView] = usePref<"single" | "two">("view", "single", isView);
+  const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
+  const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
+  const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
+
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
   const [pinch, setPinch] = useState<Pinch | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [startWith, setStartWith] = useState<"bar" | "write">("bar");
-  const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
-  const [thumbsOpen, setThumbsOpen] = useState(true);
-  const [notesOpen, setNotesOpen] = useState(true);
+  const [activeMark, setActiveMark] = useState<ActiveMark | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [jumpValue, setJumpValue] = useState("1");
@@ -88,10 +103,13 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const frameRef = useRef(0);
   const pinchRef = useRef<Pinch | null>(null);
   const pinchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const scrollAfterZoom = useRef<{ x: number; y: number; viewX: number; viewY: number; ratio: number } | null>(null);
+  const scrollAfterZoom = useRef<{ x: number; y: number; viewX: number; viewY: number } | null>(null);
+  // The note being typed in the card by the selection: what it is about, and once created, its id.
+  const noteDraft = useRef<{ piece: SelectionPiece; id: string | null; creating: Promise<string | null> | null } | null>(null);
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
-  const scale = zoom === "fit" ? fitScale(availableWidth, widestPage, 0) : zoom;
+  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING - (view === "two" ? PAGE_GAP : 0), view === "two" ? widestPage * 2 : widestPage, 0) : zoom;
+  const padActive = isDrawingTool(tool) || tool === "eraser";
 
   // ---------- go back to where the reader stopped ----------
   useEffect(() => {
@@ -124,56 +142,67 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     setJumpValue(String(page));
   }
 
-  function jumpToTyped(e: React.FormEvent) {
-    e.preventDefault();
+  function jumpToTyped() {
     const n = Math.round(Number(jumpValue));
     if (n >= 1 && n <= pages.length) showPage(n);
     else setJumpValue(String(currentPage));
   }
 
-  // ---------- zoom: buttons, ⌘+ ⌘− ⌘0, and trackpad pinch around the cursor ----------
+  function chooseTool(next: Tool) {
+    setTool(next);
+    setActiveMark(null);
+    if (next !== "select") setPending(null);
+  }
+
+  // ---------- keys: tools, zoom, search ----------
   function zoomTo(next: number) {
     setZoom(Math.min(MAX_SCALE, Math.max(MIN_SCALE, next)));
   }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (!(e.metaKey || e.ctrlKey) || pages.length === 0) return;
+      if (pages.length === 0) return;
       const key = e.key.toLowerCase();
-      if (key === "f") {
-        e.preventDefault();
-        findRef.current?.focus();
-        findRef.current?.select();
-      } else if (key === "=" || key === "+") {
-        e.preventDefault();
-        zoomTo(stepScale(scale, 1));
-      } else if (key === "-") {
-        e.preventDefault();
-        zoomTo(stepScale(scale, -1));
-      } else if (key === "0") {
-        e.preventDefault();
-        setZoom("fit");
+      if (e.metaKey || e.ctrlKey) {
+        if (key === "f") {
+          e.preventDefault();
+          findRef.current?.focus();
+          findRef.current?.select();
+        } else if (key === "=" || key === "+") {
+          e.preventDefault();
+          zoomTo(stepScale(scale, 1));
+        } else if (key === "-") {
+          e.preventDefault();
+          zoomTo(stepScale(scale, -1));
+        } else if (key === "0") {
+          e.preventDefault();
+          setZoom("fit");
+        }
+        return;
       }
+      if (e.altKey || isTyping(e.target)) return;
+      if (key === "escape") chooseTool("select");
+      else if (TOOL_KEYS[key]) chooseTool(TOOL_KEYS[key]);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pages.length, scale]);
+  });
 
+  // Trackpad pinch (a wheel event with ctrlKey) zooms around the pointer.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     function onWheel(e: WheelEvent) {
-      // Trackpad pinch arrives as a wheel event with ctrlKey set; so does Ctrl + mouse wheel.
       if (!e.ctrlKey || !innerRef.current || !root) return;
       e.preventDefault();
       const inner = innerRef.current.getBoundingClientRect();
-      const view = root.getBoundingClientRect();
+      const viewBox = root.getBoundingClientRect();
       const current = pinchRef.current ?? {
         factor: 1,
         originX: e.clientX - inner.left,
         originY: e.clientY - inner.top,
-        viewX: e.clientX - view.left,
-        viewY: e.clientY - view.top,
+        viewX: e.clientX - viewBox.left,
+        viewY: e.clientY - viewBox.top,
       };
       const factor = Math.min(MAX_SCALE / scale, Math.max(MIN_SCALE / scale, current.factor * Math.exp(-e.deltaY * 0.01)));
       const next = { ...current, factor };
@@ -189,8 +218,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         const ratio = target / scale;
         const innerLeft = innerRef.current ? innerRef.current.offsetLeft : 0;
         const innerTop = innerRef.current ? innerRef.current.offsetTop : 0;
-        // Keep the point under the fingers in the same place once the page is drawn at the new size.
-        scrollAfterZoom.current = { x: innerLeft + done.originX * ratio, y: innerTop + done.originY * ratio, viewX: done.viewX, viewY: done.viewY, ratio };
+        scrollAfterZoom.current = { x: innerLeft + done.originX * ratio, y: innerTop + done.originY * ratio, viewX: done.viewX, viewY: done.viewY };
         setZoom(target);
       }, 180);
     }
@@ -207,7 +235,6 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     root.scrollTop = pendingScroll.y - pendingScroll.viewY;
   }, [scale]);
 
-  // Measure the reading area, so Fit width follows the window and the pages rail.
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -225,11 +252,11 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     if (current) scrollToCurrentMatch(rootRef.current);
   }, [current]);
 
-  // ---------- selection, and clicking a highlight ----------
-  function readSelection() {
+  // ---------- selection, marks ----------
+  function selectedPieces(): { pieces: SelectionPiece[]; rect: DOMRect } | null {
     const root = rootRef.current;
     const selection = window.getSelection();
-    if (!root || !selection) return setPending(null);
+    if (!root || !selection || selection.rangeCount === 0) return null;
     const pieces = selectionToPieces(root, selection).flatMap((piece) => {
       const loaded = pages[piece.page - 1];
       if (!loaded) return [];
@@ -237,19 +264,51 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
       if (trimmed.end <= trimmed.start) return [];
       return [{ ...trimmed, page: piece.page, quote: loaded.text.text.slice(trimmed.start, trimmed.end) }];
     });
-    if (pieces.length === 0 || selection.rangeCount === 0) return setPending(null);
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    setStartWith("bar");
-    setPending({ pieces, left: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom });
+    return pieces.length > 0 ? { pieces, rect: selection.getRangeAt(0).getBoundingClientRect() } : null;
+  }
+
+  function openBar(pieces: SelectionPiece[], left: number, top: number, bottom: number, mode: "bar" | "write") {
+    noteDraft.current = { piece: pieces[0]!, id: null, creating: null };
+    setStartWith(mode);
+    setPending({ pieces, left, top, bottom });
+  }
+
+  function readSelection() {
+    const found = selectedPieces();
+    if (!found) return setPending(null);
+    openBar(found.pieces, found.rect.left + found.rect.width / 2, found.rect.top, found.rect.bottom, "bar");
+  }
+
+  async function mark(pieces: SelectionPiece[], markColor: HighlightColor, style: MarkupStyle) {
+    if (!active) return;
+    const created: HighlightRecord[] = pieces.map((piece) => ({
+      id: crypto.randomUUID(),
+      fileId: active.id,
+      page: piece.page,
+      color: markColor,
+      style,
+      createdAt: Date.now(),
+      ...makeAnchor(pages[piece.page - 1]?.text.text ?? "", piece.start, piece.end),
+    }));
+    window.getSelection()?.removeAllRanges();
+    setPending(null);
+    await annotations.addHighlights(created);
   }
 
   function onPointerUp(e: React.MouseEvent) {
+    if (padActive) return;
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed) {
-      setActiveHighlight(null);
+      setActiveMark(null);
+      if (isMarkupTool(tool)) {
+        // Highlight, underline or strike mode: mark what was dragged over straight away.
+        const found = selectedPieces();
+        if (found) void mark(found.pieces, color, tool);
+        return;
+      }
       return readSelection();
     }
-    setPending(null);
+    closeBar();
     const root = rootRef.current;
     const hit = root ? offsetFromPoint(root, e.clientX, e.clientY) : null;
     const pageText = hit ? pages[hit.page - 1]?.text.text : undefined;
@@ -261,36 +320,39 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
             return where !== null && hit.offset >= where.start && hit.offset < where.end;
           })
         : undefined;
-    setActiveHighlight(clicked ? { id: clicked.id, left: e.clientX, top: e.clientY - 14, bottom: e.clientY + 14 } : null);
+    setActiveMark(clicked ? { id: clicked.id, left: e.clientX, top: e.clientY - 14, bottom: e.clientY + 14 } : null);
   }
 
-  function clearSelection() {
-    window.getSelection()?.removeAllRanges();
+  /** Closes the selection bar. A note typed in its card is already saved; an empty one is dropped. */
+  function closeBar() {
+    const draft = noteDraft.current;
+    noteDraft.current = null;
     setPending(null);
+    if (draft?.id) {
+      const id = draft.id;
+      setTimeout(() => {
+        const note = annotations.notes.find((n) => n.id === id);
+        if (note && note.text.trim() === "") void annotations.removeNote(id);
+      }, 500);
+    }
   }
 
-  async function highlight(color: HighlightColor) {
-    if (!pending || !active) return;
-    const created: HighlightRecord[] = pending.pieces.map((piece) => ({
-      id: crypto.randomUUID(),
-      fileId: active.id,
-      page: piece.page,
-      color,
-      createdAt: Date.now(),
-      ...makeAnchor(pages[piece.page - 1]?.text.text ?? "", piece.start, piece.end),
-    }));
-    clearSelection();
-    await annotations.addHighlights(created);
+  function dismissSelection() {
+    window.getSelection()?.removeAllRanges();
+    closeBar();
   }
 
-  async function saveNote(text: string) {
-    const piece = pending?.pieces[0];
-    if (!piece || !active) return;
+  /** Text typed in the note card: the first non-empty text creates the note, later text updates it. */
+  async function onNoteText(text: string) {
+    const draft = noteDraft.current;
+    if (!draft || !active) return;
+    if (draft.creating) await draft.creating;
+    if (draft.id) return void annotations.editNote(draft.id, text);
+    if (text.trim() === "") return;
+    const { piece } = draft;
     const pageText = pages[piece.page - 1]?.text.text ?? "";
     const now = Date.now();
-    clearSelection();
-    setNotesOpen(true);
-    await annotations.addNote({
+    const record: NoteRecord = {
       id: crypto.randomUUID(),
       fileId: active.id,
       page: piece.page,
@@ -302,37 +364,44 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
       replies: [],
       createdAt: now,
       updatedAt: now,
-    });
+    };
+    draft.creating = annotations.addNote(record).then(() => record.id);
+    draft.id = await draft.creating;
+    draft.creating = null;
+    if (!notesOpen) setNotesOpen(true);
   }
 
-  function noteOnHighlight() {
-    const h = highlights.find((x) => x.id === activeHighlight?.id);
+  function noteOnMark() {
+    const h = highlights.find((x) => x.id === activeMark?.id);
     const pageText = h ? pages[h.page - 1]?.text.text : undefined;
     const where = h && pageText !== undefined ? resolveAnchor(pageText, h) : null;
-    if (!h || !where || !activeHighlight || pageText === undefined) return;
-    setStartWith("write");
-    setPending({
-      pieces: [{ page: h.page, start: where.start, end: where.end, quote: pageText.slice(where.start, where.end) }],
-      left: activeHighlight.left,
-      top: activeHighlight.top,
-      bottom: activeHighlight.bottom,
-    });
-    setActiveHighlight(null);
+    if (!h || !where || !activeMark || pageText === undefined) return;
+    openBar([{ page: h.page, start: where.start, end: where.end, quote: pageText.slice(where.start, where.end) }], activeMark.left, activeMark.top, activeMark.bottom, "write");
+    setActiveMark(null);
   }
 
-  async function addPageNote(text: string) {
-    if (!active) return;
+  async function addPageNote(text: string): Promise<NoteRecord | null> {
+    if (!active) return null;
     const now = Date.now();
-    await annotations.addNote({
+    const record: NoteRecord = {
       id: crypto.randomUUID(), fileId: active.id, page: currentPage, kind: "note", text,
       start: 0, end: 0, quote: "", prefix: "", suffix: "", line: 0, resolved: false, replies: [], createdAt: now, updatedAt: now,
-    });
+    };
+    await annotations.addNote(record);
+    return record;
   }
 
   function copySelection() {
     if (!pending) return;
     void navigator.clipboard?.writeText(pending.pieces.map((p) => p.quote).join("\n"));
-    clearSelection();
+    dismissSelection();
+  }
+
+  function addStroke(page: number, points: Point[]) {
+    if (!active || !isDrawingTool(tool)) return;
+    void annotations.addDrawing({
+      id: crypto.randomUUID(), fileId: active.id, page, tool, color, width: STROKE_WIDTH[tool], points, createdAt: Date.now(),
+    });
   }
 
   function download() {
@@ -349,8 +418,9 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   // ---------- derived data for the pages ----------
   const highlightsByPage = useMemo(() => groupByPage(highlights), [highlights]);
   const notesByPage = useMemo(() => groupByPage(notes), [notes]);
+  const drawingsByPage = useMemo(() => groupByPage(drawings), [drawings]);
   const markedPages = useMemo(() => new Set(notes.map((n) => n.page)), [notes]);
-  const activeColor = highlights.find((h) => h.id === activeHighlight?.id)?.color;
+  const activeHighlight = highlights.find((h) => h.id === activeMark?.id);
   const lostCount = useMemo(() => {
     const lost = (item: { page: number; start: number; end: number; quote: string; prefix: string; suffix: string }) => {
       const page = pages[item.page - 1];
@@ -359,7 +429,6 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     return highlights.filter(lost).length + notes.filter(lost).length;
   }, [highlights, notes, pages]);
 
-  // ---------- drop a PDF anywhere to import it ----------
   function onDragOver(e: DragEvent) {
     if (Array.from(e.dataTransfer.types).includes("Files")) {
       e.preventDefault();
@@ -374,100 +443,85 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   }
 
   const hasPages = pages.length > 0;
+  const docTitle = active?.info.title ?? active?.name.replace(/\.pdf$/i, "") ?? "";
+  const firstPage = pages[0]?.page;
+
+  const notesPanel =
+    notesOpen && hasPages ? (
+      <NotesPanel
+        layout={notesLayout}
+        onLayout={setNotesLayout}
+        notes={notes}
+        currentPage={currentPage}
+        onShow={(page, start) => scrollToOffset(rootRef.current, page, start)}
+        onAddPageNote={addPageNote}
+        onEditNote={(id, text) => void annotations.editNote(id, text)}
+        onRemoveNote={(id) => void annotations.removeNote(id)}
+        onDownload={download}
+        onClose={() => setNotesOpen(false)}
+      />
+    ) : null;
 
   return (
-    <div className="rd-root" onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-      <header className="rd-toolbar">
-        <div className="rd-toolbar-group">
-          {hasPages && (
-            <button type="button" className="rd-icon" aria-label={thumbsOpen ? "Hide pages" : "Show pages"} aria-pressed={thumbsOpen} title="Pages" onClick={() => setThumbsOpen((v) => !v)}>
-              <PanelLeft size={17} aria-hidden="true" />
-            </button>
-          )}
-          {library}
-        </div>
-
-        {hasPages && (
-          <>
-            <form className="rd-jump" onSubmit={jumpToTyped}>
-              <input inputMode="numeric" aria-label="Page" value={jumpValue} onChange={(e) => setJumpValue(e.target.value)} onFocus={(e) => e.target.select()} />
-              <span className="rd-jump-total">/ {pages.length}</span>
-            </form>
-
-            <div className="rd-toolbar-group rd-toolbar-end">
-              <div className="rd-segmented" role="group" aria-label="Zoom">
-                <button type="button" className="rd-icon" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={scale <= MIN_SCALE} onClick={() => zoomTo(stepScale(scale, -1))}>
-                  <ZoomOut size={16} aria-hidden="true" />
-                </button>
-                <span className="rd-zoom-value" aria-live="polite">{Math.round(scale * (pinch?.factor ?? 1) * 100)}%</span>
-                <button type="button" className="rd-icon" aria-label="Zoom in" title="Zoom in (⌘+)" disabled={scale >= MAX_SCALE} onClick={() => zoomTo(stepScale(scale, 1))}>
-                  <ZoomIn size={16} aria-hidden="true" />
-                </button>
-                <button type="button" className="rd-icon" aria-label="Fit width" title="Fit width (⌘0)" aria-pressed={zoom === "fit"} onClick={() => setZoom("fit")}>
-                  <ArrowLeftRight size={16} aria-hidden="true" />
-                </button>
-              </div>
-
-              <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={notesOpen} onClick={() => setNotesOpen((v) => !v)}>
-                <StickyNote size={17} aria-hidden="true" />
-                {notes.length > 0 && <span className="rd-badge" aria-hidden="true">{notes.length}</span>}
-              </button>
-              <button type="button" className="rd-icon" aria-label="Add summary" title="Summary" onClick={() => setSummaryOpen(true)}>
-                <NotebookPen size={17} aria-hidden="true" />
-              </button>
-
-              <form
-                className="rd-search"
-                role="search"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setMatchIndex((i) => stepMatch(i, 1, matches.length));
-                }}
-              >
-                <Search size={14} aria-hidden="true" className="rd-search-icon" />
-                <input
-                  ref={findRef}
-                  type="search"
-                  aria-label="Find in document"
-                  placeholder="Search"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setMatchIndex(0);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setQuery("");
-                    if (e.key === "Enter" && e.shiftKey) {
-                      e.preventDefault();
-                      setMatchIndex((i) => stepMatch(i, -1, matches.length));
-                    }
-                  }}
-                />
-                {query.trim() !== "" && (
-                  <>
-                    <span className="rd-find-count" aria-live="polite">{matches.length === 0 ? "No results" : `${matchIndex + 1} / ${matches.length}`}</span>
-                    <button type="button" className="rd-icon rd-icon--small" aria-label="Previous match" disabled={matches.length === 0} onClick={() => setMatchIndex((i) => stepMatch(i, -1, matches.length))}>
-                      <ChevronUp size={14} aria-hidden="true" />
-                    </button>
-                    <button type="button" className="rd-icon rd-icon--small" aria-label="Next match" disabled={matches.length === 0} onClick={() => setMatchIndex((i) => stepMatch(i, 1, matches.length))}>
-                      <ChevronDown size={14} aria-hidden="true" />
-                    </button>
-                  </>
-                )}
-              </form>
-            </div>
-          </>
-        )}
-      </header>
+    <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+      <Toolbar
+        library={library}
+        hasPages={hasPages}
+        thumbsOpen={thumbsOpen}
+        onThumbs={() => setThumbsOpen(!thumbsOpen)}
+        jumpValue={jumpValue}
+        pageCount={pages.length}
+        onJumpValue={setJumpValue}
+        onJump={jumpToTyped}
+        tool={tool}
+        onTool={chooseTool}
+        color={color}
+        onColor={setColor}
+        view={view}
+        onView={setView}
+        scale={scale * (pinch?.factor ?? 1)}
+        fit={zoom === "fit"}
+        onZoomIn={() => zoomTo(stepScale(scale, 1))}
+        onZoomOut={() => zoomTo(stepScale(scale, -1))}
+        onFit={() => setZoom("fit")}
+        notesOpen={notesOpen}
+        noteCount={notes.length}
+        onNotes={() => setNotesOpen(!notesOpen)}
+        onSummary={() => setSummaryOpen(true)}
+        info={
+          active && firstPage ? (
+            <InfoButton
+              name={active.name}
+              pageCount={pages.length}
+              pageWidth={firstPage.width}
+              pageHeight={firstPage.height}
+              info={active.info}
+              noteCount={notes.length}
+              markCount={highlights.length + drawings.length}
+            />
+          ) : null
+        }
+        search={{
+          query,
+          onQuery: (q) => {
+            setQuery(q);
+            setMatchIndex(0);
+          },
+          count: matches.length,
+          index: matchIndex,
+          onStep: (direction) => setMatchIndex((i) => stepMatch(i, direction, matches.length)),
+        }}
+        searchRef={findRef}
+      />
       {error && <p role="alert" className="rd-error">{error}</p>}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
       <div className="rd-body">
         {thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
 
-        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onMouseUp={onPointerUp} onKeyUp={readSelection} onScroll={onScroll}>
+        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onMouseUp={onPointerUp} onKeyUp={() => tool === "select" && readSelection()} onScroll={onScroll}>
           <div
-            className="rd-pages-inner"
+            className={view === "two" ? "rd-pages-inner rd-pages-inner--two" : "rd-pages-inner"}
             ref={innerRef}
             style={pinch ? { transform: `scale(${pinch.factor})`, transformOrigin: `${pinch.originX}px ${pinch.originY}px` } : undefined}
           >
@@ -485,52 +539,51 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
                 scale={scale}
                 highlights={highlightsByPage.get(i + 1) ?? NO_HIGHLIGHTS}
                 notes={notesByPage.get(i + 1) ?? NO_NOTES}
+                drawings={drawingsByPage.get(i + 1) ?? NO_DRAWINGS}
                 matches={matchesByPage.get(i + 1) ?? NO_MATCHES}
                 currentMatch={current && current.page === i + 1 ? current : null}
-                activeHighlightId={activeHighlight?.id ?? null}
+                activeHighlightId={activeMark?.id ?? null}
+                tool={tool}
+                color={color}
+                onStroke={addStroke}
+                onErase={(ids) => ids.forEach((id) => void annotations.removeDrawing(id))}
               />
             ))}
           </div>
         </main>
+
+        {notesLayout === "docked" && notesPanel}
       </div>
 
-      {notesOpen && hasPages && (
-        <NotesPanel
-          notes={notes}
-          currentPage={currentPage}
-          onShow={(page, start) => scrollToOffset(rootRef.current, page, start)}
-          onAddPageNote={(text) => void addPageNote(text)}
-          onEditNote={(id, text) => void annotations.editNote(id, text)}
-          onRemoveNote={(id) => void annotations.removeNote(id)}
-          onDownload={download}
-          onClose={() => setNotesOpen(false)}
-        />
-      )}
+      {notesLayout === "floating" && notesPanel}
 
       {pending && (
         <SelectionBar
           key={`${startWith}:${pending.pieces.map((p) => `${p.page}:${p.start}`).join("|")}`}
           pending={pending}
+          color={color}
           startWith={startWith}
           define={define}
-          onHighlight={(color) => void highlight(color)}
-          onSaveNote={(text) => void saveNote(text)}
+          onMark={(c, style) => void mark(pending.pieces, c, style)}
+          onNoteText={(text) => void onNoteText(text)}
           onCopy={copySelection}
-          onDismiss={clearSelection}
+          onDismiss={dismissSelection}
         />
       )}
 
-      {activeHighlight && activeColor && !pending && (
-        <HighlightBar
-          color={activeColor}
-          left={activeHighlight.left}
-          top={activeHighlight.top}
-          bottom={activeHighlight.bottom}
-          onColor={(color) => void annotations.recolorHighlight(activeHighlight.id, color)}
-          onNote={noteOnHighlight}
+      {activeMark && activeHighlight && !pending && (
+        <MarkBar
+          color={activeHighlight.color}
+          style={activeHighlight.style ?? "highlight"}
+          left={activeMark.left}
+          top={activeMark.top}
+          bottom={activeMark.bottom}
+          onColor={(c) => void annotations.recolorHighlight(activeMark.id, c)}
+          onStyle={(s) => void annotations.restyleHighlight(activeMark.id, s)}
+          onNote={noteOnMark}
           onRemove={() => {
-            void annotations.removeHighlight(activeHighlight.id);
-            setActiveHighlight(null);
+            void annotations.removeHighlight(activeMark.id);
+            setActiveMark(null);
           }}
         />
       )}
@@ -540,6 +593,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
           open={summaryOpen}
           onClose={() => setSummaryOpen(false)}
           fileId={active.id}
+          docTitle={docTitle}
+          docAuthor={active.info.author}
           pageCount={pages.length}
           currentPage={currentPage}
           summaries={summaries}
