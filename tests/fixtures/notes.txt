@@ -1,0 +1,6 @@
+Lecture notes on entropy
+
+Entropy measures the number of microscopic arrangements.
+It always increases in an isolated system.
+
+The second law forbids perpetual motion machines.

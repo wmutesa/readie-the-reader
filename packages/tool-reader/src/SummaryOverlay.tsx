@@ -86,32 +86,31 @@ function Editor({ fileId, docTitle, docAuthor, pageCount, currentPage, summaries
 
   return (
     <div className="rd-sum">
-      <div className="rd-sum-bar">
-        <Segmented<SummaryScope>
-          label="Summary of"
-          value={scope}
-          onChange={setScope}
-          options={[
-            { value: "page", label: `Page ${currentPage}` },
-            { value: "range", label: "Page range" },
-            { value: "all", label: "Whole document" },
-          ]}
-        />
-        {scope === "range" && (
-          <span className="rd-sum-range">
-            <label>
-              From <input type="number" min={1} max={pageCount} value={from} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label>
-              to <input type="number" min={1} max={pageCount} value={to} onChange={(e) => setTo(e.target.value)} />
-            </label>
-            <span>of {pageCount}</span>
-          </span>
-        )}
-        <span className="rd-sum-status" aria-live="polite">{dirty ? "Saving…" : existing ? "Saved" : "Saves as you type"}</span>
-      </div>
-
       <article className="rd-sum-paper" aria-label="Summary page">
+      <div className="rd-sum-bar">
+          <Segmented<SummaryScope>
+            label="Summary of"
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: "page", label: `Page ${currentPage}` },
+              { value: "range", label: "Page range" },
+              { value: "all", label: "Whole document" },
+            ]}
+          />
+          {scope === "range" && (
+            <span className="rd-sum-range">
+              <label>
+                From <input type="number" min={1} max={pageCount} value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label>
+                to <input type="number" min={1} max={pageCount} value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+              <span>of {pageCount}</span>
+            </span>
+          )}
+          <span className="rd-sum-status" aria-live="polite">{dirty ? "Saving…" : existing ? "Saved" : "Saves as you type"}</span>
+        </div>
         <p className="rd-sum-kicker">Summary</p>
         <h2 className="rd-sum-title">{docTitle}</h2>
         {docAuthor && <p className="rd-sum-author">{docAuthor}</p>}

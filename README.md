@@ -6,6 +6,15 @@ your own device: no account, no server, no tracking.
 
 ## What it does
 
+- **Open more than PDFs.** Word (.docx), web pages and HTML files, text and Markdown, and images (PNG, JPG,
+  WebP, GIF) — or paste a **web link**. Each is turned into a PDF when you open it, so every tool below works
+  on it. Text documents are typeset with standard fonts (selection stays exact); images become pages you can
+  draw on (there is no text to select in an image). Links are fetched by this site's own small server
+  (`worker/proxy.js`, at `/api/fetch`), because browsers do not let one site read another; your browser only
+  ever talks to this site.
+- **Download** (toolbar): the **PDF with your annotations** (highlights, lines, pen and marker drawn into the
+  pages, numbered note markers, and an appendix with your notes, summaries and marked passages), the PDF
+  without annotations, or your notes as Markdown, plain text, or HTML for Word and Pages.
 - **Sharp pages, like Preview.** Pages are drawn at your screen's full density (twice as sharp on a Retina
   Mac) and redrawn when you zoom.
 - **Exact selection.** Drag across words, lines or pages; double-click a word. The selection lands on the
@@ -21,13 +30,12 @@ your own device: no account, no server, no tracking.
     pen. Highlights and marker strokes sit under the ink, so text stays black; underline and strike-through
     lines are placed from the PDF's own baseline.
   - Click any mark to change its color or style, add a note to it, or remove it.
-- **Notes save as you type.** There is no Save button: select text and press **Note**, or press **+** for a note
-  on the current page, and type. Edit a note in place; delete it with the small trash icon. An empty note
-  about a page is dropped when you leave it.
+- **Notes save as you type.** There is no Save button. Type straight into the **Write a note** box at the top
+  of the Notes panel (a note on the current page), or select text and press **Note**. Edit a note in place;
+  delete it with the small trash icon.
 - **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
   anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
-- **Two pages** read like an open book: the cover on its own, then pages 2 | 3, 4 | 5 touching with no gap.
-  Choose it in the zoom menu (click the percentage), next to Fit width and the zoom sizes.
+- **Two pages** side by side, touching with no gap (1 | 2, 3 | 4 …): the two-page button next to zoom.
 - **Documents menu** (folder icon): switch PDFs, import one (or drag a PDF onto the window), **Document info**
   (title, author, pages, page size, file size, dates, PDF version, your notes and marks), download notes, or
   remove a PDF with its notes. The document's name shows in the browser tab.
@@ -41,9 +49,8 @@ your own device: no account, no server, no tracking.
   right; pages and documents on the left.
 - **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
 - **Pages rail** with a dot on pages that have notes; page box ("1 of 12"); reopens where you stopped.
-- **Summary**: a paper page (title, scope, date, word count) where you summarise a page, a page range or the
-  whole PDF in your own words. It saves as you type.
-- **Download notes as Markdown** (notes, marks and summaries).
+- **Summary**: just a paper page on the dimmed screen (title, scope, date, word count) where you summarise a
+  page, a page range or the whole document in your own words. It saves as you type.
 - Light and dark mode follow your system.
 
 ## Run it
@@ -109,7 +116,11 @@ Known limits:
   per run of text. They are close, but a letter in the middle of a long run can be off by a few pixels.
 - Bold and italic are drawn with the regular weight's widths, with the same per-run correction.
 - The dictionary knows regular endings (-s, -ed, -ing, -er) but not irregular forms such as "went".
-- Scanned PDFs have no text, so there is nothing to select (there is no OCR).
+- Scanned PDFs and images have no text, so there is nothing to select (there is no OCR); pen, marker and
+  notes still work on them.
+- Documents made from text, HTML or Word use the standard PDF fonts, which cover Western European
+  languages; other characters show as "?". Pictures inside Word documents and web pages are not kept.
+- Some websites refuse automated readers or need a login; those links cannot be opened.
 - Rotated pages and vertical text are not handled yet.
 - All pages of a PDF are read when it opens, so a very long PDF takes a moment before it shows. Pages far from the window are not drawn.
 

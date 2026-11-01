@@ -39,6 +39,43 @@ function clampFrame(f: Frame): Frame {
 const isFrame = (v: unknown): v is Frame =>
   typeof v === "object" && v !== null && ["x", "y", "width", "height"].every((k) => Number.isFinite((v as Record<string, unknown>)[k]));
 
+/**
+ * The "Write a note…" box at the top of the panel. Typing creates a note on the current page and keeps
+ * saving it; leaving the box (or ⌘/Ctrl+Enter) files it in the list and clears the box for the next one.
+ */
+function Composer({ page, onCreate, onEdit, onComposing }: { page: number; onCreate(text: string): Promise<string | null>; onEdit(id: string, text: string): void; onComposing(id: string | null): void }) {
+  const [round, setRound] = useState(0);
+  const draft = useRef<{ id: string | null; creating: Promise<string | null> | null }>({ id: null, creating: null });
+
+  async function save(text: string) {
+    const d = draft.current;
+    if (d.creating) await d.creating;
+    if (d.id) return onEdit(d.id, text);
+    if (text.trim() === "") return;
+    d.creating = onCreate(text);
+    d.id = await d.creating;
+    d.creating = null;
+    onComposing(d.id);
+  }
+
+  function finish() {
+    draft.current = { id: null, creating: null };
+    onComposing(null);
+    setRound((r) => r + 1);
+  }
+
+  return (
+    <div
+      className="rd-composer"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.target instanceof HTMLElement) e.target.blur();
+      }}
+    >
+      <NoteEditor key={round} value="" label={`New note on page ${page}`} placeholder={`Write a note on page ${page}…`} rows={2} onSave={(text) => void save(text)} onBlur={finish} />
+    </div>
+  );
+}
+
 const byPlace = (a: NoteRecord, b: NoteRecord) => a.page - b.page || a.start - b.start || a.createdAt - b.createdAt;
 
 function NoteItem({ note, onShow, onEdit, onRemove, autoFocus }: { note: NoteRecord; onShow(): void; onEdit(text: string): void; onRemove(): void; autoFocus?: boolean }) {
@@ -88,11 +125,12 @@ export interface NotesPanelProps {
 export function NotesPanel(props: NotesPanelProps) {
   const { layout, onLayout, notes, currentPage, focusNoteId, onShow, onEditNote, onRemoveNote, onDownload, onClose } = props;
   const [frame, setFrame] = useState<Frame>(() => clampFrame(readPref(FRAME_KEY, defaultFrame(), isFrame)));
-  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const [composingId, setComposingId] = useState<string | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const floating = layout === "floating";
-  const sorted = [...notes].sort(byPlace);
+  // The note being typed in the box at the top is shown there, not twice.
+  const sorted = notes.filter((n) => n.id !== composingId).sort(byPlace);
 
   // Remember the size when the reader resizes the floating panel from its corner.
   useEffect(() => {
@@ -147,14 +185,13 @@ export function NotesPanel(props: NotesPanelProps) {
     });
   }
 
-  async function addPageNote() {
-    const created = await props.onAddPageNote("");
-    if (created) setJustAdded(created.id);
+  function focusComposer() {
+    panelRef.current?.querySelector<HTMLTextAreaElement>(".rd-composer textarea")?.focus();
   }
 
   const tools: ReactNode = (
     <div className="rd-panel-tools">
-      <button type="button" className="rd-icon" aria-label="Write a note on this page" title={`New note on page ${currentPage}`} onClick={() => void addPageNote()}>
+      <button type="button" className="rd-icon" aria-label="Write a note on this page" title={`New note on page ${currentPage}`} onClick={focusComposer}>
         <Plus size={16} aria-hidden="true" />
       </button>
       <button type="button" className="rd-icon" aria-label="Download notes as Markdown" title="Download notes as Markdown" onClick={onDownload}>
@@ -195,12 +232,18 @@ export function NotesPanel(props: NotesPanelProps) {
       </header>
 
       <div className="rd-panel-body">
+        <Composer
+          page={currentPage}
+          onCreate={async (text) => (await props.onAddPageNote(text))?.id ?? null}
+          onEdit={onEditNote}
+          onComposing={setComposingId}
+        />
         <ul className="rd-notes">
           {sorted.map((n) => (
             <NoteItem
               key={n.id}
               note={n}
-              autoFocus={n.id === justAdded || n.id === focusNoteId}
+              autoFocus={n.id === focusNoteId}
               onShow={() => onShow(n.page, n.start)}
               onEdit={(text) => onEditNote(n.id, text)}
               onRemove={() => onRemoveNote(n.id)}
@@ -208,7 +251,7 @@ export function NotesPanel(props: NotesPanelProps) {
           ))}
         </ul>
         {sorted.length === 0 && (
-          <p className="rd-panel-empty">No notes yet. Select text and choose Note, or press + to write about this page. Notes save as you type.</p>
+          <p className="rd-panel-empty">Type above to write a note on this page, or select text in the PDF and choose Note. Notes save as you type.</p>
         )}
       </div>
     </section>

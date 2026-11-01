@@ -50,6 +50,8 @@ export interface PdfPage {
   /** Page size in PDF points at scale 1. */
   readonly width: number;
   readonly height: number;
+  /** The visible area in PDF user space: [left, bottom, right, top]. */
+  readonly view: [number, number, number, number];
   getTextItems(): Promise<PdfTextItem[]>;
   /** Text of the page with offsets (what selections and highlights refer to). */
   getText(): Promise<PageText & { items: PdfTextItem[] }>;
@@ -158,6 +160,7 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
         number,
         width: base.width,
         height: base.height,
+        view: page.view as [number, number, number, number],
         getTextItems,
         async getText() {
           const items = await getTextItems();

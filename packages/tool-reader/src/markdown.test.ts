@@ -62,3 +62,26 @@ describe("exportFileName", () => {
     expect(exportFileName("")).toBe("reader-notes.md");
   });
 });
+
+describe("notesToText and notesToHtml", () => {
+  const input = {
+    fileName: "Paper.pdf",
+    notes: [{ id: "a", fileId: "f", page: 1, kind: "note" as const, text: "Early <idea>", start: 3, end: 8, quote: "first", prefix: "", suffix: "", line: 2, resolved: false, replies: [], createdAt: 1, updatedAt: 1 }],
+    highlights: [],
+    summaries: [],
+  };
+  it("writes plain text without Markdown marks", async () => {
+    const { notesToText } = await import("./markdown");
+    const text = notesToText(input);
+    expect(text).toContain("Notes: Paper");
+    expect(text).toContain("• p.1 · l.2 — “first”");
+    expect(text).not.toContain("**");
+  });
+  it("writes a safe HTML document", async () => {
+    const { notesToHtml } = await import("./markdown");
+    const html = notesToHtml(input);
+    expect(html).toContain("<h1>Notes: Paper</h1>");
+    expect(html).toContain("Early &lt;idea&gt;");
+    expect(html).toContain("<ul>");
+  });
+});

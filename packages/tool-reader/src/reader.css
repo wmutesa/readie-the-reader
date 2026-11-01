@@ -261,12 +261,11 @@
 }
 
 /* ---------- two pages side by side ---------- */
-/* A spread: two pages touch, like an open book. The cover (page 1) sits alone on the right. */
+/* Two pages side by side, touching like an open book: 1 | 2, 3 | 4 … */
 .rd-pages-inner--two { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-items: start; column-gap: 0; row-gap: 24px; }
 .rd-pages-inner--two .rd-sheet { margin-inline: 0; }
-.rd-pages-inner--two .rd-sheet:first-of-type { grid-column: 2; }
-.rd-pages-inner--two .rd-sheet:nth-of-type(even) .rd-page { box-shadow: -1px 0 0 rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.08); }
-.rd-pages-inner--two .rd-sheet:nth-of-type(odd):not(:first-of-type) .rd-page { box-shadow: 1px 0 0 rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.08); }
+.rd-pages-inner--two .rd-sheet:nth-of-type(odd) .rd-page { box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.07), 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.08); }
+.rd-pages-inner--two .rd-sheet:nth-of-type(even) .rd-page { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.08); }
 .rd-pages-inner--two .rd-empty { grid-column: 1 / -1; }
 
 /* ---------- notes: editor and cards ---------- */
@@ -286,16 +285,16 @@
 .rd-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--pr-dark-glass), 0 0 0 3.5px #fff !important; }
 
 /* ---------- summary: a paper page on a desk ---------- */
-.rd-sum { height: 100%; overflow: auto; background: #ecebe7; color: #1d1d1f; font-family: var(--pr-font, system-ui); }
-.rd-sum-bar {
-  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
-  padding: 14px 64px 12px 24px; background: rgba(236, 235, 231, 0.92); backdrop-filter: blur(12px); border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
-}
+/* The summary is only the paper page, on the dimmed screen: no box around it. */
+.wr-overlay__panel:has(.rd-sum) { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
+.wr-overlay__panel:has(.rd-sum) .wr-overlay__close { top: 0; right: 0; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); z-index: 3; }
+.rd-sum { height: 100%; overflow: auto; color: #1d1d1f; font-family: var(--pr-font, system-ui); scrollbar-width: thin; }
+.rd-sum-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 36px; padding-bottom: 14px; border-bottom: 0.5px solid rgba(0, 0, 0, 0.1); }
 .rd-sum-range { display: flex; align-items: center; gap: 10px; color: #6e6e73; font-size: 13px; }
 .rd-sum-range input { width: 56px; margin-left: 4px; padding: 3px 6px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, 0.06); font: inherit; }
 .rd-sum-status { margin-left: auto; color: #8e8e93; font-size: 12px; }
 .rd-sum-paper {
-  width: min(780px, calc(100% - 48px)); margin: 32px auto 56px; padding: 76px 88px 56px; min-height: 900px;
+  width: min(780px, calc(100% - 48px)); margin: 0 auto 24px; padding: 28px 88px 56px; min-height: 100%;
   background: #fffefb; color: #1d1d1f; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 40px rgba(0, 0, 0, 0.08);
   font-family: "Source Serif 4", "New York", Georgia, serif; display: flex; flex-direction: column;
 }
@@ -342,3 +341,22 @@
 .rd-tone { font-size: 11.5px !important; padding: 3px 8px !important; border-radius: 999px !important; background: rgba(255, 255, 255, 0.12) !important; }
 .rd-tone[aria-pressed="true"] { background: rgba(255, 255, 255, 0.28) !important; }
 .rd-info--floating { position: fixed; top: 58px; left: 56px; right: auto; }
+
+/* ---------- notes: the "Write a note" box ---------- */
+.rd-composer { padding: 10px 14px 18px; border-bottom: 0.5px solid var(--pr-line); }
+.rd-composer .rd-editor { margin-top: 0; }
+.rd-composer .rd-editor textarea { margin-left: 0; width: 100%; background: var(--pr-surface); box-shadow: inset 0 0 0 0.5px var(--pr-line); padding: 8px 10px; }
+.rd-composer .rd-editor textarea:focus { box-shadow: 0 0 0 3px var(--pr-accent-soft), inset 0 0 0 1px var(--pr-accent); }
+
+/* ---------- download menu, link form ---------- */
+.rd-menu--wide { min-width: 320px; }
+.rd-menu-two { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
+.rd-menu-hint { font-size: 11px; color: var(--pr-faint); }
+.rd-menu button:hover .rd-menu-hint { color: rgba(255, 255, 255, 0.8); }
+.rd-link-form { display: flex; align-items: center; gap: 6px; padding: 6px 8px; color: var(--pr-faint); }
+.rd-link-form input { flex: 1; min-width: 200px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--pr-hover); box-shadow: inset 0 0 0 0.5px var(--pr-line); }
+.rd-link-form input:focus { outline: none; box-shadow: 0 0 0 3px var(--pr-accent-soft), inset 0 0 0 1px var(--pr-accent); }
+.rd-link-form button { height: 28px; }
+.rd-library--start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rd-library--start .rd-open:not(.rd-primary) { background: var(--pr-hover); }
+.rd-library--start .rd-link-form { padding: 0; }

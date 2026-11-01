@@ -17,7 +17,11 @@ export type MarkupStyle = "highlight" | "underline" | "strike";
 export interface ReaderFileRecord {
   id: string;
   name: string;
+  /** Always a PDF: other documents are converted when they are imported. */
   data: ArrayBuffer;
+  /** What it was before conversion (missing means a PDF), and where a web page came from. */
+  sourceType?: "pdf" | "image" | "text" | "markdown" | "html" | "docx" | "web";
+  sourceUrl?: string;
   pageCount: number;
   lastPage: number;
   addedAt: number;

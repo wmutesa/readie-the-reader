@@ -18,6 +18,8 @@
     "@prime/pdf": "*",
     "@prime/storage": "*",
     "lucide-react": "1.61.0",
+    "mammoth": "1.13.0",
+    "pdf-lib": "1.17.1",
     "react": "19.3.1"
   }
 }

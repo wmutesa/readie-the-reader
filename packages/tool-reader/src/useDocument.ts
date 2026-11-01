@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openPdf, type PdfDocument, type PdfInfo } from "@prime/pdf";
 import type { Database, PrimeSchema } from "@prime/storage";
+import { convertFile, convertUrl, type Converted } from "./convert";
 import type { LoadedPage } from "./types";
 
 export interface FileInfo {
@@ -13,6 +14,8 @@ export interface FileInfo {
 export interface DocumentInfo extends PdfInfo {
   fileSize: number;
   addedAt: number;
+  sourceType: NonNullable<import("@prime/storage").ReaderFileRecord["sourceType"]>;
+  sourceUrl?: string;
 }
 
 export interface ActiveFile {
@@ -54,7 +57,13 @@ export function useDocument(db: Database<PrimeSchema>) {
           pages.push({ page, text: await page.getText() });
           if (mine !== requestRef.current) throw new Error("superseded");
         }
-        const info: DocumentInfo = { ...(await opened.getInfo().catch(() => ({}))), fileSize: record.data.byteLength, addedAt: record.addedAt };
+        const info: DocumentInfo = {
+          ...(await opened.getInfo().catch(() => ({}))),
+          fileSize: record.data.byteLength,
+          addedAt: record.addedAt,
+          sourceType: record.sourceType ?? "pdf",
+          sourceUrl: record.sourceUrl,
+        };
         const previous = docRef.current;
         docRef.current = opened;
         void previous?.destroy();
@@ -94,30 +103,55 @@ export function useDocument(db: Database<PrimeSchema>) {
     };
   }, [db, open]);
 
+  /** Saves a converted document (always a PDF by now) and opens it. */
+  const save = useCallback(
+    async (converted: Converted) => {
+      // Read it once first, so a file that is not a readable PDF is never saved.
+      let pageCount: number;
+      try {
+        const probe = await openPdf(converted.data);
+        pageCount = probe.numPages;
+        await probe.destroy();
+      } catch {
+        throw new Error(`“${converted.name}” could not be read as a PDF.`);
+      }
+      const id = crypto.randomUUID();
+      const addedAt = Date.now();
+      await db.collection("readerFiles").put({
+        id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
+        sourceType: converted.sourceType, sourceUrl: converted.sourceUrl,
+      });
+      setFiles((prev) => [{ id, name: converted.name, addedAt }, ...prev]);
+      await open(id);
+    },
+    [db, open],
+  );
+
   const importFile = useCallback(
     async (file: File) => {
       setError(null);
       try {
-        const data = await file.arrayBuffer();
-        // Read it once first, so a file that is not a PDF is never saved.
-        let pageCount: number;
-        try {
-          const probe = await openPdf(data);
-          pageCount = probe.numPages;
-          await probe.destroy();
-        } catch {
-          throw new Error(`“${file.name}” could not be read as a PDF.`);
-        }
-        const id = crypto.randomUUID();
-        const addedAt = Date.now();
-        await db.collection("readerFiles").put({ id, name: file.name, data, pageCount, lastPage: 1, addedAt });
-        setFiles((prev) => [{ id, name: file.name, addedAt }, ...prev]);
-        await open(id);
+        await save(await convertFile(file));
       } catch (e) {
         setError(messageOf(e));
       }
     },
-    [db, open],
+    [save],
+  );
+
+  /** Opens a web link (a page, a PDF or an image on the web). */
+  const importUrl = useCallback(
+    async (url: string) => {
+      setError(null);
+      setLoading(true);
+      try {
+        await save(await convertUrl(url));
+      } catch (e) {
+        setError(messageOf(e));
+        setLoading(false);
+      }
+    },
+    [save],
   );
 
   const removeFile = useCallback(
@@ -161,5 +195,5 @@ export function useDocument(db: Database<PrimeSchema>) {
 
   useEffect(() => () => clearTimeout(pageTimer.current), []);
 
-  return { files, active, loading, error, setError, open, importFile, removeFile, rememberPage };
+  return { files, active, loading, error, setError, open, importFile, importUrl, removeFile, rememberPage };
 }

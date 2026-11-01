@@ -80,3 +80,38 @@ export function notesToMarkdown({ fileName, notes, highlights, summaries }: Expo
   if (out.length === 2) out.push("Nothing saved yet.", "");
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
+
+/** The same notes as plain text (no Markdown marks), for any text editor. */
+export function notesToText(input: ExportInput): string {
+  return notesToMarkdown(input)
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/^- /gm, "• ");
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The same notes as an HTML document: opens in a browser, Word, Pages or Google Docs. */
+export function notesToHtml(input: ExportInput): string {
+  const body = notesToMarkdown(input)
+    .split("\n")
+    .map((line) => {
+      const h = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (h) return `<h${h[1]!.length}>${escapeHtml(h[2]!)}</h${h[1]!.length}>`;
+      if (line.startsWith("- ")) return `<li>${escapeHtml(line.slice(2)).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</li>`;
+      if (line.trim().startsWith("- Reply:")) return `<li class="reply">${escapeHtml(line.trim().slice(2))}</li>`;
+      if (line.trim() === "") return "";
+      return `<p>${escapeHtml(line.trim())}</p>`;
+    })
+    .join("\n");
+  const title = escapeHtml(input.fileName.replace(/\.pdf$/i, "") || "Notes");
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Notes: ${title}</title>
+<style>body{font:16px/1.6 Georgia,"Times New Roman",serif;max-width:720px;margin:48px auto;padding:0 24px;color:#1d1d1f}
+h1{font-size:28px}h2{font-size:20px;margin-top:32px;border-bottom:1px solid #ddd;padding-bottom:4px}h3{font-size:16px}
+li{margin:6px 0}li.reply{list-style:none;color:#555}</style></head>
+<body>
+${body.replace(/(<li[\s\S]*?<\/li>\n?)+/g, (m) => `<ul>\n${m}</ul>\n`)}
+</body></html>
+`;
+}

@@ -3,7 +3,8 @@ import { lineOf, makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
-import { exportFileName, notesToMarkdown } from "./markdown";
+import { annotatedPdf } from "./exportPdf";
+import { exportFileName, notesToHtml, notesToMarkdown, notesToText } from "./markdown";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
 import { oneOf, usePref } from "./prefs";
@@ -14,7 +15,7 @@ import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { SummaryOverlay } from "./SummaryOverlay";
 import { Thumbnails } from "./Thumbnails";
-import { InfoPanel, Toolbar, TOOL_KEYS } from "./Toolbar";
+import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
 import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTone, isTool, STROKE_WIDTH, type EraserSize, type Tool } from "./tools";
 import type { PendingSelection, SelectionPiece } from "./types";
 import { useAnnotations } from "./useAnnotations";
@@ -64,7 +65,7 @@ export interface ViewerProps {
   loading: boolean;
   error: string | null;
   /** The Documents menu (switch, import, remove), given the open document's Info and Download actions. */
-  library(extras: { onInfo(): void; onDownload(): void }): ReactNode;
+  library(extras: { onInfo(): void }): ReactNode;
   onImport(file: File): void;
   onRememberPage(page: number): void;
 }
@@ -92,6 +93,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   const [activeMark, setActiveMark] = useState<ActiveMark | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [jumpValue, setJumpValue] = useState("1");
   const [query, setQuery] = useState("");
@@ -439,15 +442,40 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
     setActiveMark(null);
   }
 
-  function download() {
-    if (!active) return;
-    const markdown = notesToMarkdown({ fileName: active.name, notes, highlights, summaries });
-    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+  function saveFile(data: BlobPart, name: string, type: string) {
+    const url = URL.createObjectURL(new Blob([data], { type }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = exportFileName(active.name);
+    link.download = name;
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function download() {
+    void exportAs("markdown");
+  }
+
+  /** Download: the PDF with annotations drawn in, the PDF as imported, or the notes in several formats. */
+  async function exportAs(format: ExportFormat) {
+    if (!active) return;
+    setExportError(null);
+    const base = active.name.replace(/\.[a-z0-9]{1,5}$/i, "") || "document";
+    const input = { fileName: active.name, notes, highlights, summaries };
+    if (format === "markdown") return saveFile(notesToMarkdown(input), exportFileName(active.name), "text/markdown");
+    if (format === "text") return saveFile(notesToText(input), `${base}-notes.txt`, "text/plain");
+    if (format === "html") return saveFile(notesToHtml(input), `${base}-notes.html`, "text/html");
+    const record = await db.collection("readerFiles").get(active.id);
+    if (!record) return setExportError("The document is no longer saved on this device.");
+    if (format === "original") return saveFile(record.data, `${base}.pdf`, "application/pdf");
+    setExporting(true);
+    try {
+      const bytes = await annotatedPdf({ data: record.data, name: active.name, pages, highlights, drawings, notes, summaries });
+      saveFile(new Uint8Array(bytes), `${base} (annotated).pdf`, "application/pdf");
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setExporting(false);
+    }
   }
 
   // ---------- derived data for the pages ----------
@@ -473,7 +501,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   function onDrop(e: DragEvent) {
     e.preventDefault();
     setDragging(false);
-    const file = Array.from(e.dataTransfer.files).find((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    const file = e.dataTransfer.files[0];
     if (file) onImport(file);
   }
 
@@ -500,7 +528,7 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
   return (
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
-        library={library({ onInfo: () => setInfoOpen(true), onDownload: download })}
+        library={library({ onInfo: () => setInfoOpen(true) })}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
@@ -530,6 +558,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         noteCount={notes.length}
         onNotes={() => setNotesOpen(!notesOpen)}
         onSummary={() => setSummaryOpen(true)}
+        onExport={(format) => void exportAs(format)}
+        exporting={exporting}
         search={{
           query,
           onQuery: (q) => {
@@ -555,6 +585,8 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
         />
       )}
       {error && <p role="alert" className="rd-error">{error}</p>}
+      {exportError && <p role="alert" className="rd-error">{exportError}</p>}
+      {exporting && <p className="rd-warn" aria-live="polite">Preparing your PDF…</p>}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
       <div className="rd-body">
@@ -568,8 +600,12 @@ export function Viewer({ db, active, loading, error, library, onImport, onRememb
           >
             {!hasPages && (
               <div className="rd-empty">
-                <p className="rd-empty-title">{loading ? "Opening…" : "Open a PDF to start reading"}</p>
-                {!loading && <p className="rd-empty-sub">Use Open PDF, or drop a file here. Everything stays on this device.</p>}
+                <p className="rd-empty-title">{loading ? "Opening…" : "Open something to read"}</p>
+                {!loading && (
+                  <p className="rd-empty-sub">
+                    Open a PDF, Word document, web page, text or image — or paste a link, or drop a file here. Everything you mark stays on this device.
+                  </p>
+                )}
               </div>
             )}
             {pages.map((loaded, i) => (

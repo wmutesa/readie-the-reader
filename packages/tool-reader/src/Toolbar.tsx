@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Brush, Check, ChevronDown, ChevronUp, Eraser, Highlighter, MousePointer2, NotebookPen,
-  PanelLeft, PenLine, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
+  Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2, NotebookPen,
+  PanelLeft, PenLine, RectangleVertical, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { ColorTone, HighlightColor } from "@prime/storage";
 import { ALL_COLORS, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
@@ -185,6 +185,47 @@ function ZoomMenu({ scale, fit, view, onZoom, onFit, onView }: { scale: number; 
   );
 }
 
+export type ExportFormat = "annotated" | "original" | "markdown" | "text" | "html";
+
+const EXPORTS: { format: ExportFormat; label: string; hint: string }[] = [
+  { format: "annotated", label: "PDF with my annotations", hint: "Highlights, lines, pen and marker drawn in; notes and summaries at the end" },
+  { format: "original", label: "PDF without annotations", hint: "The document as it was imported" },
+  { format: "markdown", label: "Notes as Markdown (.md)", hint: "Notes, marks and summaries" },
+  { format: "text", label: "Notes as plain text (.txt)", hint: "For any text editor" },
+  { format: "html", label: "Notes for Word or Pages (.html)", hint: "Opens in Word, Pages, Google Docs or a browser" },
+];
+
+function DownloadMenu({ onExport, busy }: { onExport(format: ExportFormat): void; busy: boolean }) {
+  const { open, setOpen, ref } = usePopover();
+  return (
+    <div className="rd-popover-anchor" ref={ref}>
+      <button type="button" className="rd-icon" aria-label="Download" title="Download" aria-haspopup="menu" aria-expanded={open} disabled={busy} onClick={() => setOpen(!open)}>
+        <Download size={17} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="rd-menu rd-menu--right rd-menu--wide" role="menu" aria-label="Download">
+          {EXPORTS.map((x) => (
+            <button
+              key={x.format}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onExport(x.format);
+              }}
+            >
+              <span className="rd-menu-two">
+                <span>{x.label}</span>
+                <span className="rd-menu-hint">{x.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface ToolbarProps {
   library: ReactNode;
   hasPages: boolean;
@@ -216,6 +257,8 @@ export interface ToolbarProps {
   noteCount: number;
   onNotes(): void;
   onSummary(): void;
+  onExport(format: ExportFormat): void;
+  exporting: boolean;
   search: { query: string; onQuery(q: string): void; count: number; index: number; onStep(direction: 1 | -1): void };
   /** The search box, so Ctrl/⌘+F can focus it. */
   searchRef: React.RefObject<HTMLInputElement | null>;
@@ -311,6 +354,15 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
             <button type="button" className="rd-icon" aria-label="Add summary" title="Summary" onClick={p.onSummary}>
               <NotebookPen size={17} aria-hidden="true" />
             </button>
+            <DownloadMenu onExport={p.onExport} busy={p.exporting} />
+            <div className="rd-segmented" role="group" aria-label="Page layout">
+              <button type="button" className="rd-icon" aria-label="Single page" title="Single page" aria-pressed={p.view === "single"} onClick={() => p.onView("single")}>
+                <RectangleVertical size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className="rd-icon" aria-label="Two pages" title="Two pages side by side" aria-pressed={p.view === "two"} onClick={() => p.onView("two")}>
+                <Columns2 size={16} aria-hidden="true" />
+              </button>
+            </div>
             <div className="rd-segmented rd-zoom" role="group" aria-label="Zoom">
               <button type="button" className="rd-icon" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={p.scale <= MIN_SCALE} onClick={p.onZoomOut}>
                 <ZoomOut size={16} aria-hidden="true" />
@@ -373,8 +425,12 @@ export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCo
   const inches = `${(pageWidth / 72).toFixed(2)} × ${(pageHeight / 72).toFixed(2)} in`;
   const mm = `${Math.round((pageWidth / 72) * 25.4)} × ${Math.round((pageHeight / 72) * 25.4)} mm`;
   const paper = paperName(pageWidth, pageHeight);
+  const kinds: Record<DocumentInfo["sourceType"], string> = {
+    pdf: "PDF", image: "Image (made into a PDF page)", text: "Text file", markdown: "Markdown file", html: "HTML file", docx: "Word document", web: "Web page",
+  };
   const rows: [string, string | undefined][] = [
     ["File", name],
+    ["Imported from", info.sourceUrl ? `${kinds[info.sourceType]} · ${info.sourceUrl}` : kinds[info.sourceType]],
     ["Title", info.title],
     ["Author", info.author],
     ["Subject", info.subject],

@@ -14,6 +14,9 @@ Every library and font bundled in PRIME Reader, with its license. Check this lis
 | Cousine (@fontsource/cousine) | 5.3.0 | SIL OFL 1.1 | `@prime/tool-reader` (text layer; same letter widths as Courier New) |
 | WordNet 3.1 (wordnet-db) | 3.1.14 | WordNet License (Princeton, permissive; notice below) | dictionary data built by `scripts/build-dictionary.mjs`, served from `/dict/` |
 | Lucide (lucide-react) | 1.61.0 | ISC | `@prime/tool-reader` (toolbar and panel icons) |
+| pdf-lib | 1.17.1 | MIT | `@prime/tool-reader` (makes PDFs from other documents; draws annotations into downloaded PDFs) |
+| mammoth | 1.13.0 | BSD-2-Clause | `@prime/tool-reader` (reads Word .docx), loaded only when a .docx is opened |
+| mammoth's bundled libraries: JSZip (used under MIT), @xmldom/xmldom, underscore, xmlbuilder, base64-js (MIT); lop, dingbat-to-unicode (BSD-2-Clause) | see package-lock.json | MIT / BSD-2-Clause | inside mammoth |
 | React, React DOM, React Router | see package.json | MIT | apps and packages |
 | Vite, Vitest, Playwright, TypeScript, ESLint | see package.json | MIT / Apache-2.0 | development only, not shipped |
 

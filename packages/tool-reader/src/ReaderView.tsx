@@ -21,7 +21,7 @@ export function ReaderView({ db }: ReaderViewProps) {
       error={library.error}
       onImport={(file) => void library.importFile(file)}
       onRememberPage={library.rememberPage}
-      library={({ onInfo, onDownload }) => (
+      library={({ onInfo }) => (
         <LibraryMenu
           files={library.files}
           activeId={library.active?.id ?? null}
@@ -29,8 +29,8 @@ export function ReaderView({ db }: ReaderViewProps) {
           onOpen={(id) => void library.open(id)}
           onImport={(file) => void library.importFile(file)}
           onRemove={(id) => void library.removeFile(id)}
+          onOpenLink={(url) => void library.importUrl(url)}
           onInfo={onInfo}
-          onDownload={onDownload}
         />
       )}
     />
