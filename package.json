@@ -4,6 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Readie: a private, local-first reader for PDFs, Word files and web pages \u2014 exact markup, notes as a page, exports to PDF, Word and Google Docs.",
+  "homepage": "https://prime-reader-site.engineering-willy-mutesa.workers.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wmutesa/prime-reader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wmutesa/prime-reader/issues"
+  },
+  "keywords": ["pdf-reader", "annotations", "notes", "local-first", "privacy", "react", "typescript", "cloudflare-workers"],
   "engines": {
     "node": ">=24"
   },

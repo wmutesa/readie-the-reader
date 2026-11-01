@@ -12,3 +12,6 @@ packages/voice/models/
 .wrangler
 # Built from WordNet by scripts/build-dictionary.mjs (npm run dev / build)
 apps/reader/public/dict/
+
+# Stray build/download files
+*.whl

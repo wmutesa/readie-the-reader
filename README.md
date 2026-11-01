@@ -1,5 +1,7 @@
 # Readie
 
+[![CI](https://github.com/wmutesa/prime-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/wmutesa/prime-reader/actions/workflows/ci.yml)
+
 A private, local-first reader for PDFs, Word files and web pages. Read the original layout, select text
 exactly, mark it up, write notes as you read, and take everything with you as **PDF, Word or Google
 Docs**. Documents and notes stay on your own device: no account, no cloud copy, no tracking.
@@ -250,6 +252,13 @@ dictionary files; `npm run dev` and `npm run build` run it automatically (it ski
 - The link fetcher (`worker/proxy.js`) is locked down and its responses are sandboxed; a per-visitor
   rate limit can be switched on (`docs/ARCHITECTURE.md` §6).
 - Report problems privately: see [SECURITY.md](SECURITY.md).
+
+## Community
+- **Wiki:** user guide, FAQ and roadmap — [github.com/wmutesa/prime-reader/wiki](https://github.com/wmutesa/prime-reader/wiki)
+  (pages are edited in [`docs/wiki/`](docs/wiki) and published automatically).
+- **Contribute:** [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md)
+- **Report:** bugs, ideas and questions through the issue templates; security problems privately
+  ([SECURITY.md](SECURITY.md)).
 
 ## Documentation
 

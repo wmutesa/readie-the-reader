@@ -1,0 +1,41 @@
+name: Wiki
+
+# Publishes docs/wiki/*.md to the repository's GitHub wiki, so wiki pages are reviewed like code.
+# GitHub creates the wiki's storage only after its first page is saved on github.com (Wiki → Create the
+# first page → Save). Until then this job skips with a notice instead of failing.
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/wiki/**", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${REPO}.wiki.git" wiki 2>/dev/null; then
+            echo "::notice::The wiki is not set up yet. On GitHub open Wiki, create the first page and save it; the next run publishes docs/wiki."
+            exit 0
+          fi
+          rsync -a --delete --exclude .git docs/wiki/ wiki/
+          cd wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Wiki already up to date."; exit 0; fi
+          git commit -m "Publish wiki from ${GITHUB_SHA::7}"
+          git push

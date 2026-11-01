@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Repository ready for contributors: contributing guide, code of conduct, support page, issue templates
+  (bug, feature, question), pull request template, code owners, a CI badge, package links, and a wiki
+  (pages in `docs/wiki/`, published automatically).
 - Maintenance: lucide-react 1.64, docx 9.15, react-router 8.5.1, typescript-eslint 8.72.1, marked 18;
   GitHub Actions checkout, setup-node and upload-artifact v7 (no more Node 20 warnings). TypeScript 7
   waits until typescript-eslint supports it. The text-position test allows 1.5 px so CI passes on

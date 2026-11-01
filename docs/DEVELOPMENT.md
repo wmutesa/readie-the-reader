@@ -91,6 +91,20 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 ## 5. Repository housekeeping
 
+Ready in the repository: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `SECURITY.md`, issue
+templates (bug, feature, question), a pull request template, `CODEOWNERS`, Dependabot, CI, and the wiki
+pages in `docs/wiki/` (published by `.github/workflows/wiki.yml`).
+
+To do on github.com (settings the tools here cannot change):
+- **About:** description, website and topics (text below).
+- **Wiki:** Settings → Features → Wikis on; then Wiki → *Create the first page* → Save, once. The
+  workflow publishes `docs/wiki` from then on.
+- **Discussions** (optional): Settings → Features → Discussions.
+- **Labels:** add `good first issue` and `help wanted` (they exist by default on new repositories).
+- **Licence:** choose one before the repository goes public (no `LICENSE` file yet, so nobody may reuse
+  the code).
+- **Branch protection:** require the CI check on `main`.
+
 - Suggested GitHub description: *"Readie — a private, local-first reader for PDFs, Word files and
   web pages: exact markup, notes as a page, exports to PDF/Word/Google Docs."*
 - Suggested topics: `pdf-reader`, `annotations`, `local-first`, `react`, `typescript`, `cloudflare-workers`.
@@ -100,6 +114,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Community files, issue/PR templates, CODEOWNERS, wiki pages + publishing workflow, package links, CI badge; Dependabot keeps TypeScript and Node types on their current majors. |
 | 2026-11-01 | CI green again: Dependabot updates applied on main (TypeScript 7 deferred), Actions v7, text-position tolerance 1.5 px. |
 | 2026-11-01 | Website: yellow/black/white + light green palette, GitHub mark card, black FAQ card, footer without brand, links in new tabs, install from the site (manifest + app.html), bolder favicon, drawings on smaller windows. |
 | 2026-11-01 | Website: black-and-white GitHub card; hero background drawings rebalanced (left drawing lower, two small drawings beside the buttons). |
