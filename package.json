@@ -1,6 +1,6 @@
 {
   "name": "prime-reader",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "PRIME Reader: a private, local-first reader for PDFs, Word files and web pages \u2014 exact markup, notes as a page, exports to PDF, Word and Google Docs.",

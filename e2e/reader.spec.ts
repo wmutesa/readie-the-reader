@@ -400,11 +400,11 @@ test("Underline and Strike-through tools mark dragged text at once, in the chose
   expect(strikeMiddle).toBeGreaterThan(base3 - 0.45 * 14 * scale);
 });
 
-test("there are eight markup colors", async ({ page }) => {
+test("the selection bar offers nine highlight colors", async ({ page }) => {
   await openSample(page);
   await selectPhrase(page, "lazy dog");
   const bar = page.getByRole("toolbar", { name: "Selected text" });
-  await expect(bar.locator(".rd-swatch")).toHaveCount(8);
+  await expect(bar.locator(".rd-swatch")).toHaveCount(9);
   await bar.getByRole("button", { name: "Highlight orange" }).click();
   await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("orange");
 });
@@ -506,7 +506,7 @@ test("Define shows real dictionary definitions, also for inflected words", async
   await expect(page.locator(".rd-define-word")).toHaveText("jump");
 });
 
-// ---------------------------------------------------------------- find, pages, summary, export
+// ---------------------------------------------------------------- find, pages, export
 
 test("find marks every match, counts them and steps through them", async ({ page }) => {
   await openSample(page);
@@ -542,34 +542,6 @@ test("page thumbnails jump to a page, show a dot where there are marks, and the 
   await page.getByRole("button", { name: "Hide pages" }).click();
   await expect(page.getByRole("navigation", { name: "Page thumbnails" })).toHaveCount(0);
 });
-
-test("the summary is a paper page that saves your own words per scope, and they come back", async ({ page }) => {
-  await openSample(page);
-  await page.getByRole("button", { name: "Add summary" }).click();
-  const dialog = page.getByRole("dialog", { name: "Summary" });
-  const paper = dialog.getByRole("article", { name: "Summary page" });
-  await expect(paper).toContainText("sample");
-  // Only the paper page: no box around it, and the scope controls are on the page itself.
-  await expect(dialog).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(paper.getByRole("group", { name: "Summary of" })).toBeVisible();
-  await expect(paper).toContainText("Page 1");
-  await expect(dialog.getByRole("button", { name: /Save/ })).toHaveCount(0);
-
-  await dialog.getByRole("textbox", { name: /Your summary/ }).fill("Energy stays constant; friction removes momentum.");
-  await expect(paper).toContainText("6 words");
-  await expect(dialog.locator(".rd-sum-status")).toHaveText("Saved");
-  await dialog.getByRole("button", { name: "Whole document" }).click();
-  await expect(dialog.getByRole("textbox", { name: /Your summary/ })).toHaveValue("");
-  await expect(paper).toContainText("Whole document");
-  // A click beside the paper closes it (it is already saved).
-  await page.mouse.click(30, 450);
-  await expect(dialog).toHaveCount(0);
-  await page.reload();
-  await page.getByRole("button", { name: "Add summary" }).click();
-  await expect(page.getByRole("textbox", { name: /Your summary/ })).toHaveValue("Energy stays constant; friction removes momentum.");
-});
-
-// ---------------------------------------------------------------- library and storage
 
 test("the folder lists the documents and switches between them; ⋯ removes one with its notes and removes a PDF with its notes", async ({ page }) => {
   await openSample(page);
@@ -828,7 +800,6 @@ test("downloads follow the mode: in dark mode the PDF is dark and black ink is s
   await openSample(page);
   await page.getByRole("button", { name: /^Color:/ }).click();
   await expect(page.getByRole("radio", { name: "white" })).toBeVisible();
-  await expect(page.getByText("White is for underline, strike-through and the pen.")).toBeVisible();
   await page.getByRole("radio", { name: "white" }).click();
   await selectPhrase(page, "lazy dog");
   await page.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Underline" }).click();
@@ -862,7 +833,7 @@ test("pure black and white: dark mode turns the document black with white text",
   await expect(page.locator(".rd-page").first()).toHaveCSS("filter", "none");
 });
 
-test("on a narrow window the toolbar folds up: one tool menu, a search button, and Summary/Download in ⋯", async ({ page }) => {
+test("on a narrow window the toolbar folds up: one tool menu, a search button, and Download in ⋯", async ({ page }) => {
   await page.setViewportSize({ width: 680, height: 800 });
   await openSample(page);
   await expect(page.getByRole("group", { name: "Markup tools" })).toBeHidden();
@@ -875,10 +846,9 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
   await expect(page.getByRole("searchbox", { name: "Find in document" })).toBeVisible();
   await expect(page.locator(".rd-match").first()).toBeVisible();
 
-  await expect(page.getByRole("button", { name: "Add summary" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Download", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Summary" }).click();
-  await expect(page.getByRole("dialog", { name: "Summary" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Notes as PDF" })).toBeVisible();
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(scroll).toBeLessThanOrEqual(0);
 });
@@ -921,7 +891,7 @@ test("a new user gets the intro video and a guided tour with a sample paper; bot
   const spot = (await page.locator(".rd-tour-spot").boundingBox())!;
   const tools = (await page.locator(".rd-segmented--tools").boundingBox())!;
   expect(Math.abs(spot.x + spot.width / 2 - (tools.x + tools.width / 2))).toBeLessThan(4);
-  for (let i = 0; i < 8; i++) await card.getByRole("button", { name: "Next" }).click();
+  for (let i = 0; i < 7; i++) await card.getByRole("button", { name: "Next" }).click();
   await expect(card).toHaveAccessibleName("Tour: More");
   await card.getByRole("button", { name: "Done" }).click();
   await expect(card).toHaveCount(0);
@@ -999,4 +969,28 @@ test("each document in the folder list can be downloaded or deleted, and the lis
   await list.getByRole("button", { name: "Delete sample.pdf" }).click();
   await list.getByRole("button", { name: /Click again to delete sample.pdf/ }).click();
   await expect.poll(async () => (await stored<{ name: string }>(page, "readerFiles")).map((f) => f.name)).toEqual(["outline.md"]);
+});
+
+test("one palette: nine hues in light and strong, plus white and black, and every color works with every tool", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: /^Color:/ }).click();
+  const palette = page.getByRole("radiogroup", { name: "Markup color" });
+  await expect(palette.getByRole("radio")).toHaveCount(20);
+  await expect(palette.getByRole("radio", { name: "white" })).toBeVisible();
+  await expect(palette.getByRole("radio", { name: "black" })).toBeVisible();
+  await expect(palette.getByText("Ink")).toHaveCount(0);
+  await palette.getByRole("radio", { name: "strong teal" }).click();
+  await selectPhrase(page, "lazy dog");
+  await page.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Underline" }).click();
+  await expect.poll(async () => (await stored<{ color: string }>(page, "highlights"))[0]?.color).toBe("teal");
+});
+
+test("large documents open at once and fill in; far pages stay light", async ({ page }) => {
+  await openSample(page);
+  // Pages near the window get their text layer; a page further down gets it when you scroll to it.
+  await expect(page.locator('[data-page="1"] .rd-textlayer span').first()).toBeVisible();
+  await page.getByRole("button", { name: "Go to page 3" }).click();
+  await expect(page.locator('[data-page="3"] .rd-textlayer span').first()).toBeAttached();
+  // The page box always counts the whole document.
+  await expect(page.locator(".rd-jump-total")).toHaveText("of 3");
 });

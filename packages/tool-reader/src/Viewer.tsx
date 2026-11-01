@@ -1,5 +1,5 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
-import { makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
@@ -12,7 +12,6 @@ import { pageAtMiddle, scrollToCurrentMatch, scrollToPage } from "./scroll";
 import { offsetFromPoint, selectionToPieces } from "./selection";
 import { MarkBar, SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
-import { SummaryOverlay } from "./SummaryOverlay";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
 import type { Theme } from "./MoreMenu";
@@ -116,7 +115,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ caret: number; at: number } | null>(null);
   const [activeMark, setActiveMark] = useState<ActiveMark | null>(null);
-  const [summaryOpen, setSummaryOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -142,16 +140,18 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING, view === "two" ? widestPage * 2 : widestPage, view === "two" ? SPREAD_GAP : 0) : zoom;
   const padActive = isDrawingTool(tool) || tool === "eraser";
 
-  // ---------- go back to where the reader stopped ----------
+  // ---------- go back to where the reader stopped (once; the page may still be a stand-in) ----------
+  const activeId = active?.id ?? null;
+  const lastPageRef = useRef(active?.lastPage ?? 1);
   useEffect(() => {
-    if (!active) return;
-    const lastPage = active.lastPage;
+    if (!activeId) return;
+    const lastPage = lastPageRef.current;
     const frame = requestAnimationFrame(() => {
       scrollToPage(rootRef.current, lastPage);
       restoredRef.current = true;
     });
     return () => cancelAnimationFrame(frame);
-  }, [active]);
+  }, [activeId]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -196,7 +196,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
 
   function jumpToTyped() {
     const n = Math.round(Number(jumpValue));
-    if (n >= 1 && n <= pages.length) showPage(n);
+    if (n >= 1 && n <= pageCount) showPage(n);
     else setJumpValue(String(currentPage));
   }
 
@@ -302,7 +302,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const matchesByPage = useMemo(() => groupByPage(matches), [matches]);
 
   useEffect(() => {
-    if (current) scrollToCurrentMatch(rootRef.current);
+    if (current) scrollToCurrentMatch(rootRef.current, current.page);
   }, [current]);
 
   // ---------- selection, marks ----------
@@ -452,6 +452,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       if (format === "notes-word" || format === "notes-gdocs") {
         return saveFile(await notesDocx(input), `${base} - notes.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
       }
+      if (format === "annotated" && !active.complete) return setExportError("Still reading the document's pages. Try again in a moment.");
       const record = await db.collection("readerFiles").get(active.id);
       if (!record) return setExportError("The document is no longer saved on this device.");
       if (format === "original") return saveFile(record.data, `${base}.pdf`, "application/pdf");
@@ -464,6 +465,15 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       setExporting(false);
     }
   }
+
+  // ---------- stable callbacks for the pages (so a page only redraws when its own data changes) ----------
+  const handlers = useRef({ addStroke, eraseStroke, eraseMarks: (ids: string[]) => void annotations.removeMany({ highlights: ids, drawings: [] }) });
+  useLayoutEffect(() => {
+    handlers.current = { addStroke, eraseStroke, eraseMarks: (ids: string[]) => void annotations.removeMany({ highlights: ids, drawings: [] }) };
+  });
+  const onStroke = useCallback((page: number, points: Point[]) => handlers.current.addStroke(page, points), []);
+  const onEraseStroke = useCallback((id: string, pieces: Point[][]) => handlers.current.eraseStroke(id, pieces), []);
+  const onEraseMarks = useCallback((ids: string[]) => handlers.current.eraseMarks(ids), []);
 
   // ---------- derived data for the pages ----------
   const highlightsByPage = useMemo(() => groupByPage(highlights), [highlights]);
@@ -492,7 +502,9 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   }
 
   const hasPages = pages.length > 0;
-  const docTitle = active?.info.title ?? active?.name.replace(/\.pdf$/i, "") ?? "";
+  const pageCount = active?.pageCount ?? pages.length;
+  const lastLoaded = pages[pages.length - 1]?.page;
+  const standIn = lastLoaded && pageCount > pages.length ? pageBox(lastLoaded.width, lastLoaded.height, scale) : null;
   const firstPage = pages[0]?.page;
 
   const notesPanel =
@@ -530,7 +542,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
         jumpValue={jumpValue}
-        pageCount={pages.length}
+        pageCount={pageCount}
         currentPage={currentPage}
         onJumpValue={setJumpValue}
         onJump={jumpToTyped}
@@ -554,7 +566,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         notesOpen={notesOpen}
         hasNotes={notebook.text.trim() !== ""}
         onNotes={() => setNotesOpen(!notesOpen)}
-        onSummary={() => setSummaryOpen(true)}
         onExport={(format) => void exportAs(format)}
         exporting={exporting}
         search={{
@@ -572,7 +583,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       {infoOpen && active && firstPage && (
         <InfoPanel
           name={active.name}
-          pageCount={pages.length}
+          pageCount={pageCount}
           pageWidth={firstPage.width}
           pageHeight={firstPage.height}
           info={active.info}
@@ -587,6 +598,12 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       {busy && (
         <p className="rd-busy" role="status">
           <span className="rd-spinner" aria-hidden="true" /> {busy}
+        </p>
+      )}
+      {active && !active.complete && (
+        <p className="rd-busy rd-busy--quiet" role="status">
+          <span className="rd-spinner" aria-hidden="true" /> Reading pages… {pages.length.toLocaleString()} of {pageCount.toLocaleString()}
+          {query.trim() ? " · search covers the pages read so far" : ""}
         </p>
       )}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
@@ -632,11 +649,21 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
                 color={color}
                 tone={tone}
                 eraserRadius={ERASER_RADIUS[eraserSize]}
-                onStroke={addStroke}
-                onEraseStroke={eraseStroke}
-                onEraseMarks={(ids) => void annotations.removeMany({ highlights: ids, drawings: [] })}
+                onStroke={onStroke}
+                onEraseStroke={onEraseStroke}
+                onEraseMarks={onEraseMarks}
               />
             ))}
+            {/* Pages not read yet: stand-ins of the right size, so scrolling and page jumps work at once. */}
+            {standIn &&
+              Array.from({ length: pageCount - pages.length }, (_, i) => {
+                const n = pages.length + i + 1;
+                return (
+                  <div key={`wait-${n}`} className="rd-sheet" style={standIn}>
+                    <div className="rd-page rd-page--waiting" data-page={n} style={standIn} />
+                  </div>
+                );
+              })}
           </div>
         </main>
 
@@ -678,19 +705,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         />
       )}
 
-      {active && (
-        <SummaryOverlay
-          open={summaryOpen}
-          onClose={() => setSummaryOpen(false)}
-          fileId={active.id}
-          docTitle={docTitle}
-          docAuthor={active.info.author}
-          pageCount={pages.length}
-          currentPage={currentPage}
-          summaries={summaries}
-          onSave={annotations.saveSummary}
-        />
-      )}
     </div>
   );
 }

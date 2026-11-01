@@ -15,7 +15,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
 | Website | Built in `site/`, **not online yet** (needs a second Cloudflare project — see "Blockers") |
 | Repository | `wmutesa/prime-reader` (private) |
-| Checks | lint, typecheck, 101 unit tests, 45 browser tests — all passing; CI runs them on every push |
+| Checks | lint, typecheck, 101 unit tests, 46 browser tests — all passing; CI runs them on every push |
 
 ## 1. Where things stand
 
@@ -28,7 +28,6 @@ subtitle: What is done, what is open, and what stands between today and public t
   an eraser that cuts strokes where it passes; clear page / clear all.
 - **Notes:** one free-form page per document; *Note* quotes a passage with its page number; autosave;
   docked or floating panel; a first-time **"How to take good notes"** guide with a ready-made format.
-- **Summary:** a paper page per page / range / whole document, autosaved.
 - **Dictionary:** WordNet, served by the site itself (no outside service).
 - **Opening documents:** PDF, Word (.docx), HTML, Markdown, text, and any web link (fetched through the
   site's own Worker). Converted documents keep headings, bold/italic, links, nested lists, quotes,
@@ -42,8 +41,12 @@ subtitle: What is done, what is open, and what stands between today and public t
 - **Install as an app:** web-app manifest and icons (Dock, taskbar, Home Screen).
 - **Security:** strict Content-Security-Policy and other security headers on every response; fetched
   pages are sandboxed; long links refused; optional per-visitor rate limit ready to switch on.
-- **Speed:** main bundle halved by loading the converter and PDF maker only when needed; long PDFs open
-  in parallel batches (see `docs/LIMITS.md` for measurements).
+- **Speed and sharpness:** main bundle halved (converter and PDF maker load only when needed); documents
+  open progressively (first pages at once, the rest in the background — 3,000 pages fine); only pages
+  near the window build text and marks; pages drawn at one canvas pixel per screen pixel, in strips when
+  zoomed far in (see `docs/LIMITS.md`).
+- **One palette:** nine hues × light/strong plus white and black, for every tool. The summary page was
+  removed (old summaries are kept and still exported).
 
 ### Not pushed / not online
 - Everything in the repository is pushed to `main`; the reader auto-deploys.
@@ -64,7 +67,8 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 ## 3. Should fix soon (not blocking)
 
-- **Faster opening of long documents:** show the first pages while the rest load (300 pages ≈ 3.5 s now).
+- **Jump far ahead in very long documents:** read the pages around a jump target first (today a jump
+  past the pages read so far waits for background reading).
 - **Offline:** a service worker so the installed app opens without a connection.
 - **Accessibility pass:** screen-reader labels for marks, focus order in the selection bar, contrast check of greys.
 - **Non-Latin text in converted documents:** Cyrillic, CJK, Arabic, Hebrew show "?" (standard PDF fonts);
@@ -93,6 +97,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Sharp pages at any zoom (whole-pixel sizes, off-screen drawing, strips), progressive opening for 3,000-page PDFs, text layers only near the window, fast page tracking; one palette with white and black; summary removed; matching search boxes; centered tool icons. |
 | 2026-11-01 | Docs created (this tracker, limits, architecture); CI, security policy, security headers, sandboxed link fetcher, lazy-loaded converter, parallel page loading, persistent storage request. |
 | 2026-11-01 | Corner page numbers (lighter), rounded controls, document list actions and search, dark-mode downloads, notes guide, intro video, guided tour, sample paper, website. |
 | 2026-10-31 | Repository created as a standalone app from the WRIDER reader; Cloudflare deploy. |

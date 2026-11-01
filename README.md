@@ -26,10 +26,13 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
   for a site to start answering, then streams the download through. If a link fails you get a short reason.
 - **Download** (toolbar) in the app's main formats — **PDF, Word and Google Docs**:
   - **Notes as PDF**, **Notes as Word (.docx)**, and **Notes for Google Docs** (a .docx: upload it to Google
-    Drive and open it with Google Docs). Each holds your notes, summaries and marked passages.
+    Drive and open it with Google Docs). Each holds your notes and marked passages.
   - The **document as PDF with your marks** (highlights, lines, pen and marker drawn in; notes at the end), or
     **as imported**.
-- **Sharp pages, like Preview.** Pages are drawn at your screen's full density (twice as sharp on a Retina
+- **Sharp pages at any zoom.** Pages are drawn at exactly one canvas pixel per screen pixel (whole-pixel page
+  sizes, drawn off screen and swapped in, so nothing blurs or flashes); zoomed far in, a page is drawn in
+  strips that each stay under the browser's canvas limit, so 300 % on a Retina screen is as sharp as 100 %
+  (twice as sharp on a Retina
   Mac) and redrawn when you zoom.
 - **Exact selection.** Drag across words, lines or pages; double-click a word. The selection lands on the
   letters you see (see "How accurate is the selection?").
@@ -67,20 +70,23 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
 - **Zoom.** Trackpad pinch (or Ctrl + scroll) zooms around the pointer; ⌘+ / ⌘− / ⌘0 (Ctrl on Windows);
   − and + in the top bar; the percentage opens a menu with Fit width (the default, up to a comfortable 160%),
   exact sizes, and single or two pages.
-- **Top bar by priority**: the markup tools and color in the middle; search, notes, summary, download and
+- **Top bar by priority**: the markup tools and color in the middle; search, notes, download and
   zoom on the right; pages and documents on the left. **It folds up as the window narrows**: the tool buttons
   become one tool menu, then the search box becomes a button (⌘F still works), the page-layout and zoom
-  steps hide (the zoom % menu keeps them), and Summary and Download move into the ⋯ menu.
+  steps hide (the zoom % menu keeps them), and Download moves into the ⋯ menu.
 - **Search** the document: case-insensitive, finds phrases across line breaks, steps with Enter / Shift+Enter.
 - **Pages rail** with a dot on pages that have marks; page box ("1 of 12"); reopens where you stopped.
-- **Summary**: just a paper page on the dimmed screen (title, scope, date, word count) where you summarise a
-  page, a page range or the whole document in your own words. It saves as you type. Click beside the paper
-  (or press Esc) to close it.
 - **Intro video and guided tour for new users.** The first time the reader opens, a short intro video
   (`apps/reader/public/intro/intro.mp4`, recorded from the app itself, no sound) plays on a welcome card.
   Then a short tour points at each part (tools,
-  colors, selection, notes, search, summary, download, documents, ⋯ menu) and can open a **sample paper**
+  colors, selection, notes, search, download, documents, ⋯ menu) and can open a **sample paper**
   to try everything on. Replay both from **⋯ → Intro and tour**; the empty screen also offers the sample and the intro.
+- **One palette.** Nine hues (yellow, orange, red, pink, purple, blue, teal, green, gray) in a light and a
+  strong tone, plus white and black — every color works with every tool. In dark mode the swatches show
+  the color you will actually see.
+- **Big documents open at once.** The first pages show straight away; the rest are read in the background
+  (a 3,000-page PDF is fully read in about 11 s while you already read and scroll). Only pages near the
+  window build their text layer and marks, so long documents stay smooth.
 - **Ink follows the mode.** Underline, strike-through and the pen use black on white pages and white in
   dark mode (the color card shows it as white there).
 - **Downloads follow the mode.** In dark mode, "Document as PDF, with my marks", "Notes as PDF" and the Word
@@ -165,7 +171,7 @@ In your browser's IndexedDB, under the site `http://localhost:5175`, in the data
 | `drawings` | pen and marker strokes, in PDF points so they stay put at any zoom |
 | `notebooks` | your notes: one free-form page of text per document |
 | `readerNotes` | notes from earlier versions (moved into `notebooks` the first time a document opens) |
-| `summaries` | your summaries, one per page, range or whole PDF |
+| `summaries` | summaries from earlier versions (kept; the summary page was removed) |
 
 Nothing is sent anywhere. Clearing the site's data in the browser deletes everything. Other browsers and
 profiles do not see it. Use **Download → Notes as PDF** or **Notes as Word** to keep a copy.
@@ -214,7 +220,7 @@ dictionary files; `npm run dev` and `npm run build` run it automatically (it ski
 ## Layout
 
 - `apps/reader`: the app shell (Vite + React).
-- `packages/tool-reader`: the reader: pages, selection, notes, comments, find, sidebar, summary.
+- `packages/tool-reader`: the reader: pages, selection, notes, find, sidebar, tour, converter, exporters.
 - `packages/pdf`: the only code that talks to PDF.js, plus the page-text and anchoring logic.
 - `packages/storage`: the IndexedDB schema and migrations (append new versions, never edit shipped ones).
 - `packages/core`: app context. `packages/design`: base styles, fonts, Overlay and Segmented.

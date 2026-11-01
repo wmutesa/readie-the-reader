@@ -5,7 +5,7 @@ import type { AppId } from "@prime/core";
 import { openDatabase, type Database, type Migration } from "./database";
 
 /** The markup colors. They carry no meaning. (The first four are the original highlight colors.) */
-export type HighlightColor = "yellow" | "blue" | "pink" | "green" | "orange" | "purple" | "red" | "gray" | "black";
+export type HighlightColor = "yellow" | "orange" | "red" | "pink" | "purple" | "blue" | "teal" | "green" | "gray" | "black" | "white";
 
 /** Light (pastel) or strong (saturated) fill for highlights and marker strokes. Lines and pen ink are always strong. */
 export type ColorTone = "light" | "strong";

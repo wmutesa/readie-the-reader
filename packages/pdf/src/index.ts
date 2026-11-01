@@ -61,6 +61,12 @@ export interface PdfPage {
    * with CSS. Call cancel() before drawing again.
    */
   render(canvas: HTMLCanvasElement, scale: number, pixelRatio?: number): RenderHandle;
+  /**
+   * Draws one horizontal strip of the page (from `top`, `height` CSS pixels tall) at full screen
+   * density. Big zooms are drawn as several strips, each under the browser's canvas size limit,
+   * so the page stays sharp at any zoom.
+   */
+  renderStrip(canvas: HTMLCanvasElement, scale: number, top: number, height: number, pixelRatio?: number): RenderHandle;
   /** Screen boxes for every item at `scale`, in the same order as getTextItems(). */
   layout(items: readonly PdfTextItem[], scale: number): ScreenBox[];
 }
@@ -105,6 +111,15 @@ function defaultPixelRatio(): number {
 }
 
 /**
+ * The size a page is shown at, in whole CSS pixels (the width even, so a centred page never sits on a
+ * half pixel). Whole pixels keep the drawing pin-sharp.
+ */
+export function pageBox(width: number, height: number, scale: number): { width: number; height: number } {
+  const w = Math.max(2, Math.round((width * scale) / 2) * 2);
+  return { width: w, height: Math.max(1, Math.round((height * w) / width)) };
+}
+
+/**
  * Device pixels per CSS pixel for a page of `width` × `height` CSS pixels: the screen density,
  * lowered only as far as needed to keep the canvas under MAX_CANVAS_PIXELS.
  */
@@ -112,6 +127,17 @@ export function cappedPixelRatio(width: number, height: number, pixelRatio: numb
   const area = width * height;
   if (area <= 0) return pixelRatio;
   return Math.min(pixelRatio, Math.sqrt(MAX_CANVAS_PIXELS / area));
+}
+
+/** Largest strip drawn at once, in device pixels (well under every browser's canvas limit). */
+export const STRIP_PIXELS = 4_000_000;
+
+/** How a page of `width` × `height` CSS pixels is cut into strips: their tops and heights in CSS pixels. */
+export function stripsFor(width: number, height: number, pixelRatio: number): { top: number; height: number }[] {
+  const rows = Math.max(1, Math.floor(STRIP_PIXELS / Math.max(1, width * pixelRatio * pixelRatio)));
+  const strips: { top: number; height: number }[] = [];
+  for (let top = 0; top < height; top += rows) strips.push({ top, height: Math.min(rows, height - top) });
+  return strips;
 }
 
 export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocument> {
@@ -169,28 +195,71 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
         },
         render(canvas, scale, pixelRatio = defaultPixelRatio()) {
           const viewport = page.getViewport({ scale });
-          const ratio = cappedPixelRatio(viewport.width, viewport.height, pixelRatio);
-          canvas.width = Math.floor(viewport.width * ratio);
-          canvas.height = Math.floor(viewport.height * ratio);
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Canvas is not available");
+          // The page is shown at a whole number of CSS pixels (see pageBox), and the canvas gets exactly
+          // that many device pixels: one canvas pixel per screen pixel, so nothing is resampled or blurred.
+          const box = pageBox(base.width, base.height, scale);
+          const ratio = cappedPixelRatio(box.width, box.height, pixelRatio);
+          const deviceWidth = Math.round(box.width * ratio);
+          const deviceHeight = Math.round(box.height * ratio);
+          // Drawn off screen first, then copied in one step: the page never flashes blank while zooming.
+          const off = document.createElement("canvas");
+          off.width = deviceWidth;
+          off.height = deviceHeight;
+          const offContext = off.getContext("2d", { alpha: false });
+          if (!offContext) throw new Error("Canvas is not available");
+          offContext.fillStyle = "#fff";
+          offContext.fillRect(0, 0, deviceWidth, deviceHeight);
           const task = page.render({
-            canvasContext: context,
+            canvasContext: offContext,
             viewport,
-            canvas,
-            transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+            canvas: off,
+            transform: [deviceWidth / viewport.width, 0, 0, deviceHeight / viewport.height, 0, 0],
           });
-          return { done: task.promise, cancel: () => task.cancel() };
+          const done = task.promise.then(() => {
+            canvas.width = deviceWidth;
+            canvas.height = deviceHeight;
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Canvas is not available");
+            context.drawImage(off, 0, 0);
+            off.width = 0; // free the memory at once
+          });
+          return { done, cancel: () => task.cancel() };
+        },
+        renderStrip(canvas, scale, top, height, pixelRatio = defaultPixelRatio()) {
+          const viewport = page.getViewport({ scale });
+          const box = pageBox(base.width, base.height, scale);
+          const ratio = pixelRatio;
+          const deviceWidth = Math.round(box.width * ratio);
+          const deviceHeight = Math.max(1, Math.round(height * ratio));
+          const sx = deviceWidth / viewport.width;
+          const sy = Math.round(box.height * ratio) / viewport.height;
+          const off = document.createElement("canvas");
+          off.width = deviceWidth;
+          off.height = deviceHeight;
+          const offContext = off.getContext("2d", { alpha: false });
+          if (!offContext) throw new Error("Canvas is not available");
+          offContext.fillStyle = "#fff";
+          offContext.fillRect(0, 0, deviceWidth, deviceHeight);
+          const task = page.render({ canvasContext: offContext, viewport, canvas: off, transform: [sx, 0, 0, sy, 0, -Math.round(top * ratio)] });
+          const done = task.promise.then(() => {
+            canvas.width = deviceWidth;
+            canvas.height = deviceHeight;
+            canvas.getContext("2d")?.drawImage(off, 0, 0);
+            off.width = 0;
+          });
+          return { done, cancel: () => task.cancel() };
         },
         layout(items, scale) {
-          const viewport = page.getViewport({ scale });
+          // The same whole-pixel page size the drawing uses, so text and marks line up exactly.
+          const fit = pageBox(base.width, base.height, scale).width / base.width;
+          const viewport = page.getViewport({ scale: fit });
           return items.map((item) => {
             const m = pdfjs.Util.transform(viewport.transform, item.transform);
             return {
               left: m[4],
               top: m[5] - Math.hypot(m[2], m[3]),
               fontSize: Math.hypot(m[2], m[3]),
-              width: item.width * scale,
+              width: item.width * fit,
               rotation: Math.atan2(m[1], m[0]),
             };
           });

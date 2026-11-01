@@ -576,3 +576,30 @@
 /* A slimmer, lighter frame around the current page's preview. */
 .rd-thumb { padding: 4px !important; border-radius: 9px !important; }
 .rd-thumb--active { background: var(--pr-hover) !important; }
+
+/* ---------- palette: nine hues × light/strong, plus white and black; five a row ---------- */
+.rd-colors-pop .rd-color-row { grid-template-columns: repeat(5, 28px) !important; gap: 12px !important; }
+.rd-swatch--plain { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rd-swatch--plain { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35) !important; } }
+:root[data-theme="dark"] .rd-swatch--plain { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35) !important; }
+
+/* ---------- one search style for Find and for the document list ---------- */
+.rd-root .rd-search, .rd-root .rd-docs-find {
+  height: 34px; border-radius: 999px !important; background: var(--pr-hover); box-shadow: inset 0 0 0 1px var(--pr-line);
+  transition: box-shadow 0.14s ease, background-color 0.14s ease;
+}
+.rd-root .rd-search:focus-within, .rd-root .rd-docs-find:focus-within { background: var(--pr-surface); box-shadow: inset 0 0 0 1.5px var(--pr-text); }
+/* The text box inside is invisible: no square, no ring, no fill while typing. */
+.rd-root .rd-search input, .rd-root .rd-search input:focus, .rd-root .rd-search input:focus-visible,
+.rd-root .rd-docs-find input, .rd-root .rd-docs-find input:focus, .rd-root .rd-docs-find input:focus-visible {
+  outline: none !important; box-shadow: none !important; background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  -webkit-appearance: none; appearance: none;
+}
+.rd-root .rd-search input::-webkit-search-decoration, .rd-root .rd-docs-find input::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* ---------- toolbar icons: exactly centered in every browser (grid, not inline layout) ---------- */
+.rd-segmented .rd-icon, .rd-toolbar-end > .rd-icon, .rd-toolbar-doc .rd-icon, .rd-library > .rd-icon, .rd-toolbar-more .rd-icon { display: grid; place-items: center; }
+.rd-segmented .rd-icon > span:not(.rd-badge) { display: grid; place-items: center; width: auto; height: auto; }
+.rd-page--waiting { background: #fff; }
+.rd-busy--quiet { padding: 5px 16px; font-size: 11.5px; color: var(--pr-muted); }
+.rd-canvas.rd-strip { inset: auto; left: 0; width: 100%; }

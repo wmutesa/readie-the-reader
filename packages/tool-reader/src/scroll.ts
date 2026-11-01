@@ -17,24 +17,31 @@ export function scrollToOffset(root: HTMLElement | null, page: number, offset: n
   setTimeout(() => target.classList.remove("rd-flash"), 1600);
 }
 
-/** Brings the active search match into view. The match is painted a moment after it is chosen, so look for it a few times. */
-export function scrollToCurrentMatch(root: HTMLElement | null, attempts = 12) {
+/**
+ * Brings the active search match into view. Far pages draw their marks only once they come near, so
+ * first bring the match's page into view, then find the painted match.
+ */
+export function scrollToCurrentMatch(root: HTMLElement | null, page?: number, attempts = 30) {
   const el = root?.querySelector<HTMLElement>("[data-current-match]");
   if (el) return el.scrollIntoView({ block: "center" });
-  if (attempts > 0) requestAnimationFrame(() => scrollToCurrentMatch(root, attempts - 1));
+  if (page !== undefined && attempts === 30) scrollToPage(root, page, "center");
+  if (attempts > 0) requestAnimationFrame(() => scrollToCurrentMatch(root, page, attempts - 1));
 }
 
-/** The page under the middle of the window. */
+/**
+ * The page under the middle of the window. Pages are in order, so a binary search over their
+ * positions finds it in a dozen steps even in a 3,000-page document (no measuring every page).
+ */
 export function pageAtMiddle(root: HTMLElement | null, middle: number): number {
-  let best = 1;
-  let bestDistance = Infinity;
-  root?.querySelectorAll<HTMLElement>("[data-page]").forEach((el) => {
-    const r = el.getBoundingClientRect();
-    const distance = r.top <= middle && r.bottom >= middle ? 0 : Math.min(Math.abs(r.top - middle), Math.abs(r.bottom - middle));
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = Number(el.dataset.page);
-    }
-  });
-  return best;
+  if (!root) return 1;
+  const pages = root.querySelectorAll<HTMLElement>("[data-page]");
+  if (pages.length === 0) return 1;
+  let lo = 0;
+  let hi = pages.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pages[mid]!.getBoundingClientRect().bottom < middle) lo = mid + 1;
+    else hi = mid;
+  }
+  return Number(pages[lo]!.dataset.page) || 1;
 }

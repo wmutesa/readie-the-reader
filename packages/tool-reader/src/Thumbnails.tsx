@@ -11,7 +11,7 @@ function Thumb({ loaded, number, active, marked, onSelect }: { loaded: LoadedPag
   useEffect(() => {
     const el = buttonRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), { rootMargin: "400px 0px" });
+    const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), { root: el.closest(".rd-thumbs"), rootMargin: "400px 0px" });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);

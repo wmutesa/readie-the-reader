@@ -25,12 +25,19 @@ export interface ActiveFile {
   id: string;
   name: string;
   lastPage: number;
+  /** The pages read so far, in order (a long document keeps filling in after it opens). */
   pages: LoadedPage[];
+  /** How many pages the document has. */
+  pageCount: number;
+  /** True once every page has been read (search and downloads cover the whole document then). */
+  complete: boolean;
   info: DocumentInfo;
 }
 
-/** How many pages are read at once when a document opens. */
-const PAGE_BATCH = 32;
+/** Pages read before the document is shown: enough to fill the screen. */
+const FIRST_PAGES = 6;
+/** Pages read per step after that, in the background. */
+const PAGE_BATCH = 48;
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -58,32 +65,41 @@ export function useDocument(db: Database<PrimeSchema>) {
         const record = await db.collection("readerFiles").get(id);
         if (!record) throw new Error("That file is no longer saved.");
         opened = await openPdf(record.data);
-        // Pages are read in parallel batches: PDF.js answers many requests at once, so a long
-        // document opens several times faster than reading pages one after another.
+        // The first pages are read straight away and the document is shown; the rest are read in the
+        // background in parallel batches (PDF.js answers many requests at once), filling in as they come.
         const doc = opened;
-        const pages: LoadedPage[] = new Array(doc.numPages);
-        for (let start = 1; start <= doc.numPages; start += PAGE_BATCH) {
-          const numbers = Array.from({ length: Math.min(PAGE_BATCH, doc.numPages - start + 1) }, (_, i) => start + i);
-          await Promise.all(
-            numbers.map(async (n) => {
-              const page = await doc.getPage(n);
-              pages[n - 1] = { page, text: await page.getText() };
+        const total = doc.numPages;
+        const read = (from: number, to: number) =>
+          Promise.all(
+            Array.from({ length: to - from + 1 }, async (_, i) => {
+              const page = await doc.getPage(from + i);
+              return { page, text: await page.getText() } as LoadedPage;
             }),
           );
-          if (mine !== requestRef.current) throw new Error("superseded");
-        }
+        const pages: LoadedPage[] = await read(1, Math.min(FIRST_PAGES, total));
+        if (mine !== requestRef.current) throw new Error("superseded");
         const info: DocumentInfo = {
-          ...(await opened.getInfo().catch(() => ({}))),
+          ...(await doc.getInfo().catch(() => ({}))),
           fileSize: record.data.byteLength,
           addedAt: record.addedAt,
           sourceType: record.sourceType ?? "pdf",
           sourceUrl: record.sourceUrl,
         };
         const previous = docRef.current;
-        docRef.current = opened;
+        docRef.current = doc;
         void previous?.destroy();
-        setActive({ id, name: record.name, lastPage: record.lastPage, pages, info });
+        setActive({ id, name: record.name, lastPage: record.lastPage, pages: [...pages], pageCount: total, complete: pages.length === total, info });
         opened = null;
+        if (mine === requestRef.current) setLoading(false);
+        for (let from = pages.length + 1; from <= total; from += PAGE_BATCH) {
+          // Let the page breathe between steps, so scrolling and drawing stay smooth.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          const more = await read(from, Math.min(from + PAGE_BATCH - 1, total));
+          if (mine !== requestRef.current) return;
+          pages.push(...more);
+          const snapshot = [...pages];
+          setActive((prev) => (prev && prev.id === id ? { ...prev, pages: snapshot, complete: snapshot.length === total } : prev));
+        }
       } catch (e) {
         if (mine === requestRef.current) setError(messageOf(e));
       } finally {

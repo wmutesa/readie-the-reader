@@ -5,7 +5,7 @@ import { usePopover } from "./popover";
 export { usePopover };
 export type { ExportFormat };
 import {
-  Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2, NotebookPen,
+  Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2,
   PanelLeft, PenLine, RectangleVertical, Search, StickyNote, Strikethrough, Underline, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { ColorTone, HighlightColor } from "@prime/storage";
@@ -26,43 +26,55 @@ const TOOL_BUTTONS: { tool: Tool; label: string; icon: ReactNode; key: string }[
 
 export const TOOL_KEYS: Record<string, Tool> = Object.fromEntries(TOOL_BUTTONS.map((b) => [b.key.toLowerCase(), b.tool]));
 
+/**
+ * One palette: nine hues in a light and a strong tone, plus white and black. Every color works with
+ * every tool (highlight, underline, strike-through, pen, marker).
+ * In dark mode the page is inverted, so "white" and "black" swap what is stored, and the swatch always
+ * shows the color you will actually see.
+ */
 function ColorPicker({ color, tone, onColor, dark }: { color: HighlightColor; tone: ColorTone; onColor(color: HighlightColor, tone: ColorTone): void; dark: boolean }) {
   const { open, setOpen, ref } = usePopover();
-  // The ink for lines and the pen is black on white pages, and white in dark mode (where pages are inverted).
-  const inkName = dark ? "white" : "black";
-  const ink = dark ? "#FFFFFF" : INK_COLORS.black;
-  const swatch = (c: HighlightColor, t: ColorTone) => (
-    <button
-      key={`${t}-${c}`}
-      type="button"
-      role="radio"
-      aria-checked={c === color && t === tone}
-      aria-label={c === "black" ? inkName : `${t} ${c}`}
-      title={c === "black" ? `${dark ? "White" : "Black"} (for underline, strike-through and pen)` : `${t === "strong" ? "Strong" : "Light"} ${c}`}
-      className="rd-swatch"
-      style={{ background: c === "black" ? ink : t === "strong" ? STRONG_COLORS[c] : HIGHLIGHT_COLORS[c], boxShadow: c === "black" && dark ? "inset 0 0 0 1px rgba(255,255,255,.5)" : undefined }}
-      onClick={() => {
-        onColor(c, t);
-        setOpen(false);
-      }}
-    />
-  );
-  const shown = color === "black" ? ink : tone === "strong" ? STRONG_COLORS[color] : HIGHLIGHT_COLORS[color];
+  const stored = (c: HighlightColor): HighlightColor => (dark && c === "white" ? "black" : dark && c === "black" ? "white" : c);
+  const seen = stored; // the same swap, the other way round
+  const hex = (c: HighlightColor, t: ColorTone) => (c === "black" ? "#000000" : c === "white" ? "#FFFFFF" : t === "strong" ? STRONG_COLORS[c] : HIGHLIGHT_COLORS[c]);
+  const swatch = (c: HighlightColor, t: ColorTone) => {
+    const s = stored(c);
+    const plain = c === "black" || c === "white";
+    return (
+      <button
+        key={`${t}-${c}`}
+        type="button"
+        role="radio"
+        aria-checked={s === color && (plain || t === tone)}
+        aria-label={plain ? c : `${t} ${c}`}
+        title={plain ? (c === "white" ? "White" : "Black") : `${t === "strong" ? "Strong" : "Light"} ${c}`}
+        className={plain ? "rd-swatch rd-swatch--plain" : "rd-swatch"}
+        style={{ background: hex(c, t) }}
+        onClick={() => {
+          onColor(s, plain ? "strong" : t);
+          setOpen(false);
+        }}
+      />
+    );
+  };
+  const visible = seen(color);
+  const shown = hex(visible, tone);
   return (
     <div className="rd-popover-anchor" ref={ref}>
-      <button type="button" className="rd-color-button" aria-label={`Color: ${color === "black" ? inkName : `${tone} ${color}`}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="rd-color-dot" style={{ background: shown, boxShadow: `inset 0 0 0 1.5px ${color === "black" ? (dark ? "#888" : INK_COLORS.black) : INK_COLORS[color]}` }} />
+      <button type="button" className="rd-color-button" aria-label={`Color: ${visible === "black" || visible === "white" ? visible : `${tone} ${color}`}`} title="Color" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="rd-color-dot" style={{ background: shown, boxShadow: `inset 0 0 0 1.5px ${visible === "white" ? "#C7C7CC" : visible === "black" ? "#000" : INK_COLORS[color]}` }} />
       </button>
       {open && (
         <div className="rd-popover rd-colors-pop" role="radiogroup" aria-label="Markup color">
           <p className="rd-pop-label">Light</p>
-          <div className="rd-color-row">{HIGHLIGHT_COLOR_NAMES.map((c) => swatch(c, "light"))}</div>
-          <p className="rd-pop-label">Strong</p>
-          <div className="rd-color-row">{HIGHLIGHT_COLOR_NAMES.map((c) => swatch(c, "strong"))}</div>
-          <p className="rd-pop-label">Ink</p>
           <div className="rd-color-row">
+            {HIGHLIGHT_COLOR_NAMES.map((c) => swatch(c, "light"))}
+            {swatch("white", "light")}
+          </div>
+          <p className="rd-pop-label">Strong</p>
+          <div className="rd-color-row">
+            {HIGHLIGHT_COLOR_NAMES.map((c) => swatch(c, "strong"))}
             {swatch("black", "strong")}
-            <span className="rd-pop-hint">{dark ? "White" : "Black"} is for underline, strike-through and the pen.</span>
           </div>
         </div>
       )}
@@ -268,7 +280,6 @@ export interface ToolbarProps {
   notesOpen: boolean;
   hasNotes: boolean;
   onNotes(): void;
-  onSummary(): void;
   onExport(format: ExportFormat): void;
   exporting: boolean;
   search: { query: string; onQuery(q: string): void; count: number; index: number; onStep(direction: 1 | -1): void };
@@ -278,9 +289,9 @@ export interface ToolbarProps {
 
 /**
  * The top bar, by priority. As the window narrows, sections fold away: the tool buttons become one
- * tool menu, the search box becomes a button, and Summary and Download move into the ⋯ menu.
+ * tool menu, the search box becomes a button, and Download moves into the ⋯ menu.
  * Left to right: the document and pages, the markup tools (the most used), then reading aids
- * (search, notes, summary, download, zoom) and the ⋯ menu.
+ * (search, notes, download, zoom) and the ⋯ menu.
  */
 export function Toolbar({ searchRef, ...p }: ToolbarProps) {
   const { search } = p;
@@ -374,10 +385,6 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
             </form>
             <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={p.notesOpen} onClick={p.onNotes}>
               <StickyNote size={17} aria-hidden="true" />
-              {p.hasNotes && <span className="rd-badge rd-badge--dot" aria-hidden="true" />}
-            </button>
-            <button type="button" className="rd-icon rd-wide-only" aria-label="Add summary" title="Summary" onClick={p.onSummary}>
-              <NotebookPen size={17} aria-hidden="true" />
             </button>
             <div className="rd-wide-only">
               <DownloadMenu onExport={p.onExport} busy={p.exporting} />
@@ -403,7 +410,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
         </>
       )}
       <div className="rd-toolbar-more">
-        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onSummary={p.hasPages ? p.onSummary : undefined} onExport={p.hasPages ? p.onExport : undefined} />
+        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onExport={p.hasPages ? p.onExport : undefined} />
       </div>
     </header>
   );

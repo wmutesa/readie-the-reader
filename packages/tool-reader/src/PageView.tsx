@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { resolveAnchor, type ScreenBox } from "@prime/pdf";
+import { pageBox, resolveAnchor, stripsFor, type PdfPage, type ScreenBox } from "@prime/pdf";
 import type { ColorTone, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@prime/storage";
 import { fillColor, INK_COLORS } from "./colors";
 import { densify, eraseFromStroke, pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
@@ -26,6 +26,7 @@ interface Painted {
   matches: (Box & { current: boolean })[];
 }
 
+const NO_BOXES: ScreenBox[] = [];
 const EMPTY: Painted = { fills: [], lines: [], rings: [], marks: [], matches: [] };
 
 // Where the lines go, measured from each text run's baseline in units of its font size. Taken from
@@ -81,8 +82,7 @@ function Stroke({ d, tool, color, tone, width }: { d: string; tool: DrawingRecor
  *   6. while a drawing tool is on: a pad that takes the pen strokes (so drawing never selects text)
  */
 export function PageView(props: PageViewProps) {
-  const { loaded, number, scale, highlights, notes, drawings, matches, currentMatch, activeHighlightId, tool, color, tone, eraserRadius, onStroke, onEraseStroke, onEraseMarks } = props;
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { loaded, number, scale: zoom, highlights, notes, drawings, matches, currentMatch, activeHighlightId, tool, color, tone, eraserRadius, onStroke, onEraseStroke, onEraseMarks } = props;
   const pageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [painted, setPainted] = useState<Painted>(EMPTY);
@@ -97,14 +97,20 @@ export function PageView(props: PageViewProps) {
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
 
   const { page, text } = loaded;
-  const boxes: ScreenBox[] = useMemo(() => page.layout(text.items, scale), [page, text, scale]);
-  const width = page.width * scale;
-  const height = page.height * scale;
+  // Only pages near the window get a text layer and marks: a long document stays light and smooth.
+  const boxes: ScreenBox[] = useMemo(() => (near ? page.layout(text.items, zoom) : NO_BOXES), [page, text, zoom, near]);
+  // Whole CSS pixels (see pageBox): the canvas maps one-to-one onto the screen, so pages stay sharp.
+  const { width, height } = pageBox(page.width, page.height, zoom);
+  // CSS pixels per PDF point at this exact size (a hair different from the zoom, after rounding).
+  const scale = width / page.width;
+  // The page is drawn in strips at full screen density (one strip for normal zooms, several when
+  // zoomed far in), so it stays sharp at any zoom.
+  const strips = useMemo(() => stripsFor(width, height, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1), [width, height]);
   const fontsVersion = useTextFontsVersion();
 
   const spanStyles = useMemo(
     () =>
-      text.spans.map((span): CSSProperties | null => {
+      !near ? [] : text.spans.map((span): CSSProperties | null => {
         void fontsVersion; // measurements change when a text font finishes loading
         const box = boxes[span.item];
         const item = text.items[span.item];
@@ -119,13 +125,14 @@ export function PageView(props: PageViewProps) {
           transform: `scaleX(${scaleXFor(str, box.fontSize, box.width, fontStack)})`,
         };
       }),
-    [text, boxes, fontsVersion],
+    [text, boxes, fontsVersion, near],
   );
 
   useEffect(() => {
     const el = pageRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), { rootMargin: "900px 0px" });
+    // Measured against the scrolling page area (not the window), so pages just out of sight count as near.
+    const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), { root: el.closest(".rd-pages"), rootMargin: "1200px 0px" });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -141,24 +148,15 @@ export function PageView(props: PageViewProps) {
     return () => end.remove();
   }, []);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    if (!near) {
-      canvas.width = 0;
-      canvas.height = 0;
-      return;
-    }
-    const handle = page.render(canvas, scale);
-    handle.done.catch(() => undefined);
-    return () => handle.cancel();
-  }, [page, scale, near]);
-
   // Work out where everything goes from the stored offsets. Done after layout so the spans exist.
   useLayoutEffect(() => {
     const pageEl = pageRef.current;
     const layer = layerRef.current;
     if (!pageEl || !layer) return;
+    if (!near) {
+      markBoxes.current = [];
+      return;
+    }
     const origin = pageEl.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height });
 
@@ -202,7 +200,7 @@ export function PageView(props: PageViewProps) {
     markBoxes.current = boxesForEraser;
     erased.current.clear();
     setPainted(next);
-  }, [highlights, notes, matches, currentMatch, activeHighlightId, text, boxes, scale, spanStyles]);
+  }, [highlights, notes, matches, currentMatch, activeHighlightId, text, boxes, scale, spanStyles, near]);
 
   useEffect(() => {
     erased.current.clear();
@@ -270,11 +268,13 @@ export function PageView(props: PageViewProps) {
   const liveStroke =
     live && drawing ? <Stroke d={pathFromPoints(live)} tool={tool} color={color} tone={tone} width={STROKE_WIDTH[tool]} /> : null;
 
+  // Far pages show no marks (they are worked out again when the page comes near).
+  const shown = near ? painted : EMPTY;
   return (
     <div className="rd-sheet" style={{ width, height }}>
       <div className="rd-page" data-page={number} ref={pageRef} style={{ width, height }}>
         <div className="rd-under" aria-hidden="true">
-          {painted.fills.map((p) => (
+          {shown.fills.map((p) => (
             <div key={p.key} className="rd-highlight" style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: fillColor(p.color, p.tone) }} />
           ))}
           <svg className="rd-ink" viewBox={viewBox} preserveAspectRatio="none">
@@ -283,10 +283,10 @@ export function PageView(props: PageViewProps) {
             ))}
             {tool === "marker" && liveStroke}
           </svg>
-          {painted.marks.map((p) => (
+          {shown.marks.map((p) => (
             <div key={p.key} className="rd-mark" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />
           ))}
-          {painted.matches.map((p) => (
+          {shown.matches.map((p) => (
             <div
               key={p.key}
               className={p.current ? "rd-match rd-match--current" : "rd-match"}
@@ -295,16 +295,16 @@ export function PageView(props: PageViewProps) {
             />
           ))}
         </div>
-        <canvas ref={canvasRef} className="rd-canvas" aria-hidden="true" />
+        {near && strips.map((strip) => <Strip key={`${strip.top}-${strip.height}`} page={page} zoom={zoom} top={strip.top} height={strip.height} />)}
         <div className="rd-over" aria-hidden="true">
-          {painted.lines.map((p) => (
+          {shown.lines.map((p) => (
             <div
               key={p.key}
               className={`rd-line rd-line--${p.style}`}
               style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: INK_COLORS[p.color] }}
             />
           ))}
-          {painted.rings.map((p) => (
+          {shown.rings.map((p) => (
             <div key={p.key} className="rd-ring" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />
           ))}
           <svg className="rd-ink" viewBox={viewBox} preserveAspectRatio="none">
@@ -315,7 +315,7 @@ export function PageView(props: PageViewProps) {
           </svg>
         </div>
         <div className={TEXT_LAYER_CLASS} ref={layerRef}>
-          {text.spans.map((span, i) => {
+          {near && text.spans.map((span, i) => {
             const style = spanStyles[i];
             if (!style) return null;
             return (
@@ -346,4 +346,30 @@ export function PageView(props: PageViewProps) {
       </div>
     </div>
   );
+}
+
+/** One strip of a page's drawing. It draws itself when it comes near the window and lets go of its memory when far. */
+function Strip({ page, zoom, top, height }: { page: PdfPage; zoom: number; top: number; height: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false), { root: el.closest(".rd-pages"), rootMargin: "700px 0px" });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    if (!visible) {
+      canvas.width = 0;
+      canvas.height = 0;
+      return;
+    }
+    const handle = page.renderStrip(canvas, zoom, top, height);
+    handle.done.catch(() => undefined);
+    return () => handle.cancel();
+  }, [page, zoom, top, height, visible]);
+  return <canvas ref={ref} className="rd-canvas rd-strip" style={{ top, height }} aria-hidden="true" />;
 }

@@ -21,14 +21,18 @@ first visit over the internet adds download time for the files below.
 | Page loads (DOMContentLoaded) | ≈ 0.13 s (first ever visit ≈ 0.4 s) |
 | Ready to use (start screen shown) | ≈ 0.2 s |
 | Open the 2-page sample paper | ≈ 0.85 s |
-| Open a 300-page PDF | ≈ 3.2–3.8 s (was 5.8 s before parallel loading) |
-| Search a 300-page PDF | ≈ 1.0–1.7 s for the first search |
-| Jump to page 250 of 300 | ≈ 0.55 s |
+| Open a 300-page PDF — first page shown | ≈ 0.9 s (all pages read in the background in ≈ 4 s) |
+| Open a 3,000-page PDF — first page shown | ≈ 1.4 s (all pages read in the background in ≈ 11 s) |
+| Search a 300-page / 3,000-page PDF | ≈ 0.15 s / ≈ 0.7 s |
+| Jump to page 240 of 300 / 2,400 of 3,000 | ≈ 0.1 s / ≈ 0.6 s |
+| Scrolling while a 3,000-page PDF loads | steady (frame gaps p50 33 ms, p95 50 ms in a headless browser) |
+| Text pieces kept in the page at once | ≈ 40–90 (only pages near the window), whatever the document's length |
 | Convert an HTML page (2 pages, table, picture) | ≈ 0.45 s |
 | Convert a Word file | ≈ 0.5 s (first time includes loading the Word reader) |
 | Download "document with my marks" | ≈ 0.35–0.4 s |
 | Download notes as Word | ≈ 0.4 s |
-| Memory in use | ≈ 23 MB (small document), ≈ 50–80 MB (300 pages) |
+| Memory in use | ≈ 23 MB (small document), ≈ 31 MB (300 pages), ≈ 140 MB (3,000 pages) |
+| Page sharpness | One canvas pixel per screen pixel at every zoom (strips of ≤ 4 M pixels, e.g. 5 strips at 300 % on Retina) |
 
 Download sizes:
 
@@ -56,7 +60,7 @@ Total deployed: 698 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per 
 | Word files | Text, headings, bold/italic, lists, tables and pictures come through; page layout, columns, headers/footers, comments, tracked changes and equations do not. |
 | Web links | Pages that need JavaScript, a login or a cookie banner may come out empty or partial. Up to 16 pictures per page are kept (8 MB each). Links to private or local addresses are refused. |
 | Link fetching | The site waits up to 25 s for a site to start answering; files over 50 MB are refused. |
-| Very long documents | All pages' text is read when a document opens (needed for search and for re-finding marks): ≈ 1 s per 100 pages. |
+| Very long documents | Open at once; all pages' text is then read in the background (≈ 11 s for 3,000 pages). Until a page is read, search does not cover it, a jump to it waits for it, and "document with my marks" waits for the whole document. |
 
 ## 3. Storage (on the device)
 

@@ -27,13 +27,13 @@ Last updated: 2026-11-01
  Browser (the user's device)                                Cloudflare
  ┌───────────────────────────────────────────────┐          ┌──────────────────────────────┐
  │ React app (apps/reader → @prime/tool-reader)   │  files   │ Static assets (apps/reader/  │
- │  ├─ Viewer, toolbar, notes, summary, tour      │◀────────▶│ dist): app, PDF.js, fonts,   │
+ │  ├─ Viewer, toolbar, notes, tour               │◀────────▶│ dist): app, PDF.js, fonts,   │
  │  ├─ @prime/pdf  (PDF.js: render + text)        │          │ dictionary, sample, video    │
  │  ├─ converter (pdf-lib, mammoth) — lazy        │          │ + _headers (CSP, security)   │
  │  ├─ exporters (pdf-lib, docx) — lazy           │  /api/   │                              │
  │  └─ @prime/storage (Dexie → IndexedDB)         │  fetch   │ Worker (worker/index.js)     │
  │       documents · marks · drawings · notes ·   │─────────▶│  /api/fetch → fetch the link │──▶ the web
- │       summaries (never leave the device)       │          │  stream back, sandboxed      │
+ │       (never leave the device)                 │          │  stream back, sandboxed      │
  └───────────────────────────────────────────────┘          └──────────────────────────────┘
 ```
 
@@ -42,7 +42,7 @@ Last updated: 2026-11-01
 | Path | What it is |
 |---|---|
 | `apps/reader` | Thin app shell (Vite + React): mounts `ReaderView`, public files (dictionary, sample, intro video, icons, manifest, `_headers`). |
-| `packages/tool-reader` | The reader: viewer, toolbar, menus, notes, summary, tour, converter, exporters. |
+| `packages/tool-reader` | The reader: viewer, toolbar, menus, notes, tour, converter, exporters. |
 | `packages/pdf` | PDF.js wrapper: open, render pages sharply, page text with character offsets, anchors. |
 | `packages/storage` | Dexie wrapper: typed collections and the versioned schema (`PRIME_MIGRATIONS`). |
 | `packages/design` | Shared tokens and small components (Overlay, Segmented…). |
@@ -58,7 +58,19 @@ Last updated: 2026-11-01
 bytes → PDF is kept as is; Word goes through mammoth to HTML; HTML/Markdown/text become blocks →
 the typesetter lays them out with pdf-lib (standard fonts + Symbol, so the text layer's
 metric-compatible fonts keep selection exact) → the PDF bytes are stored in `readerFiles` → PDF.js
-opens it; pages' text is read in parallel batches of 32.
+opens it. **Progressive opening:** the first 6 pages are read and the document is shown at once; the
+rest are read in the background in parallel batches of 48, filling in as they come. Pages not read
+yet are stand-ins of the right size (so the scrollbar, page box and jumps work at once).
+
+**Drawing pages.** Each page is shown at a whole number of CSS pixels (even width, so a centred page
+never sits on a half pixel) and drawn at exactly one canvas pixel per screen pixel, off screen first and
+then swapped in (no blur, no blank flash on zoom). The drawing is cut into horizontal **strips** of at
+most 4 million device pixels; each strip draws itself only when near the window and frees its memory
+when far. So any zoom is drawn at full density without hitting the browser's canvas limit.
+
+**Staying light.** Only pages within ~1,200 px of the window build their text layer and marks
+(nearness is measured against the scrolling page area); page callbacks are stable, so a page redraws
+only when its own data changes; the current page is found by a binary search over page positions.
 
 **Marking up.** The selection is mapped to character offsets in the page text. A mark stores its page,
 offsets **and** the quoted text with a little text before and after (an *anchor*), so it is found again
@@ -74,7 +86,7 @@ inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-l
 | `readerFiles` (v2) | id | PDF bytes, name, page count, last page, source type/URL |
 | `highlights` (v2) | id | fileId, page, color, tone, style (highlight/underline/strike), offsets + anchor |
 | `readerNotes` (v3) | id | Older card notes (moved into `notebooks` on first open) |
-| `summaries` (v3) | `fileId:scope:from-to` | Summary text per page / range / whole document |
+| `summaries` (v3) | `fileId:scope:from-to` | Summaries from earlier versions (kept and still exported; no longer editable) |
 | `drawings` (v4) | id | Pen/marker strokes (points in PDF units) |
 | `notebooks` (v5) | fileId | The notes page (free text) |
 
@@ -152,6 +164,6 @@ What changes in the native apps:
 
 ## 10. Accounts and sync (later)
 
-Optional accounts (passkeys/email), sync of notes, marks and summaries with end-to-end encryption,
+Optional accounts (passkeys/email), sync of notes and marks with end-to-end encryption,
 stored in Cloudflare D1/R2 with Durable Objects for live updates. PDFs stay on the device unless the
 user opts in to syncing files.

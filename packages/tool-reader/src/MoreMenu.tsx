@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, NotebookPen, Sun, Trash2 } from "lucide-react";
+import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { ACCEPTED_FILES } from "./fileTypes";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
@@ -32,12 +32,11 @@ export interface MoreMenuProps {
   onTheme(theme: Theme): void;
   onTour(): void;
   /** Shown in this menu only when the toolbar is too narrow to show them itself. */
-  onSummary?(): void;
   onExport?(format: ExportFormat): void;
 }
 
-/** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, the tools that no longer fit. */
-export function MoreMenu({ file, theme, onTheme, onTour, onSummary, onExport }: MoreMenuProps) {
+/** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, Download. */
+export function MoreMenu({ file, theme, onTheme, onTour, onExport }: MoreMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [linking, setLinking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -111,12 +110,6 @@ export function MoreMenu({ file, theme, onTheme, onTour, onSummary, onExport }: 
                 <span className="rd-menu-check"><Info size={14} aria-hidden="true" /></span>
                 Document info
               </button>
-              {onSummary && (
-                <button type="button" role="menuitem" className="rd-narrow-only" onClick={item(onSummary)}>
-                  <span className="rd-menu-check"><NotebookPen size={14} aria-hidden="true" /></span>
-                  Summary
-                </button>
-              )}
               {onExport && (
                 <div className="rd-narrow-only">
                   {EXPORTS.map((x) => (
