@@ -152,13 +152,21 @@ Your PDFs and notes stay in your browser for that site's address, so they are se
 
 ## Put the website online (once)
 
-1. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, and pick
-   `wmutesa/prime-reader` again.
-2. Project name: `prime-reader-site`.
-3. Build command: leave it empty.
-4. Deploy command: `npx wrangler deploy -c wrangler.site.jsonc`. Root directory: `/`.
-5. Save and deploy. The site appears at `https://prime-reader-site.<your-subdomain>.workers.dev`.
-   After that, every push to `main` updates both the reader and the website.
+Everything is ready in the repository (`site/` and `wrangler.site.jsonc`); only the Cloudflare project has
+to be created, once:
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository**.
+2. Choose your GitHub account and the **prime-reader** repository → **Next**.
+3. **Project name:** `prime-reader-site` (it must match the name in `wrangler.site.jsonc`).
+4. **Build command:** leave empty. **Deploy command:** `npx wrangler deploy -c wrangler.site.jsonc`.
+   **Path / root directory:** `/`.
+5. *(Optional, under Advanced)* **Build watch paths:** include `site/*` and `wrangler.site.jsonc`, so the
+   site only rebuilds when it changes.
+6. **Save and Deploy.** The site appears at `https://prime-reader-site.engineering-willy-mutesa.workers.dev`.
+
+From then on every push to `main` updates both the reader and the website. Every "Open the reader"
+button on the site goes to the reader's address, set once on `<body data-reader="…">` in
+`site/index.html` (change it there if the reader gets its own domain).
 
 ## Where data is saved
 

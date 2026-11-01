@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Website: up-to-date screenshots, a "page not found" page, and step-by-step setup to put it online.
+
 ## 0.9.1 — 2026-11-01
 - Pages are pin-sharp at every zoom (one canvas pixel per screen pixel; strips when zoomed far in) and
   never flash blank while zooming.
