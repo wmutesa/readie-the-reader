@@ -10,6 +10,6 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "pdfjs-dist": "5.4.394"
+    "pdfjs-dist": "6.4.299"
   }
 }
