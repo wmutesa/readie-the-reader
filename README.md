@@ -1,8 +1,17 @@
 # PRIME Reader
 
-A private reader for PDFs and other documents. Read the original layout, select text exactly, mark it
-up, write notes as you read, search, and write a summary in your own words. Everything stays on
-your own device: no account, no server, no tracking.
+A private, local-first reader for PDFs, Word files and web pages. Read the original layout, select text
+exactly, mark it up, write notes as you read, and take everything with you as **PDF, Word or Google
+Docs**. Documents and notes stay on your own device: no account, no cloud copy, no tracking.
+
+**Live:** https://prime-reader.engineering-willy-mutesa.workers.dev · **Status:** private alpha → public beta
+
+| Document | What it covers |
+|---|---|
+| [Development tracker](docs/DEVELOPMENT.md) ([PDF](docs/pdf/DEVELOPMENT.pdf)) | What is done, blockers before public testing, roadmap, update log |
+| [Limits and performance](docs/LIMITS.md) ([PDF](docs/pdf/LIMITS.pdf)) | Measured speeds and sizes, format limits, storage, browsers, whether Cloudflare is enough |
+| [Architecture](docs/ARCHITECTURE.md) ([PDF](docs/pdf/ARCHITECTURE.pdf)) | Packages, data flow, data model, security, scalability, desktop and iPad plan |
+| [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) | Reporting problems, how to work on it, what changed |
 
 ## What it does
 
@@ -193,7 +202,11 @@ npm run typecheck
 npm run lint
 npm run build
 npm run e2e        # browser tests (Playwright): real mouse drags, highlight pixels, notes panel, dictionary, zoom
+npm run check      # lint + typecheck + unit tests in one go
+npm run docs:pdf   # rebuild the PDF copies of docs/
 ```
+
+CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request.
 
 `tests/fixtures/make-sample-pdf.py` rebuilds the sample PDF. `scripts/build-dictionary.mjs` builds the
 dictionary files; `npm run dev` and `npm run build` run it automatically (it skips itself when up to date).
@@ -205,6 +218,19 @@ dictionary files; `npm run dev` and `npm run build` run it automatically (it ski
 - `packages/pdf`: the only code that talks to PDF.js, plus the page-text and anchoring logic.
 - `packages/storage`: the IndexedDB schema and migrations (append new versions, never edit shipped ones).
 - `packages/core`: app context. `packages/design`: base styles, fonts, Overlay and Segmented.
+
+## Security
+
+- Strict Content-Security-Policy and security headers on every response (`apps/reader/public/_headers`).
+- The site only talks to itself; fonts, dictionary and libraries are self-hosted.
+- The link fetcher (`worker/proxy.js`) is locked down and its responses are sandboxed; a per-visitor
+  rate limit can be switched on (`docs/ARCHITECTURE.md` §6).
+- Report problems privately: see [SECURITY.md](SECURITY.md).
+
+## Documentation
+
+The three documents in `docs/` are kept up to date with every change, and `npm run docs:pdf` rebuilds
+their PDF copies in `docs/pdf/`. CI builds them too and attaches them to each run.
 
 ## Licenses
 

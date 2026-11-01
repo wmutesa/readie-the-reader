@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openPdf, type PdfDocument, type PdfInfo } from "@prime/pdf";
 import type { Database, PrimeSchema } from "@prime/storage";
-import { convertFile, convertUrl, type Converted } from "./convert";
+import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 
 export interface FileInfo {
@@ -29,6 +29,9 @@ export interface ActiveFile {
   info: DocumentInfo;
 }
 
+/** How many pages are read at once when a document opens. */
+const PAGE_BATCH = 32;
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -55,10 +58,18 @@ export function useDocument(db: Database<PrimeSchema>) {
         const record = await db.collection("readerFiles").get(id);
         if (!record) throw new Error("That file is no longer saved.");
         opened = await openPdf(record.data);
-        const pages: LoadedPage[] = [];
-        for (let n = 1; n <= opened.numPages; n++) {
-          const page = await opened.getPage(n);
-          pages.push({ page, text: await page.getText() });
+        // Pages are read in parallel batches: PDF.js answers many requests at once, so a long
+        // document opens several times faster than reading pages one after another.
+        const doc = opened;
+        const pages: LoadedPage[] = new Array(doc.numPages);
+        for (let start = 1; start <= doc.numPages; start += PAGE_BATCH) {
+          const numbers = Array.from({ length: Math.min(PAGE_BATCH, doc.numPages - start + 1) }, (_, i) => start + i);
+          await Promise.all(
+            numbers.map(async (n) => {
+              const page = await doc.getPage(n);
+              pages[n - 1] = { page, text: await page.getText() };
+            }),
+          );
           if (mine !== requestRef.current) throw new Error("superseded");
         }
         const info: DocumentInfo = {
@@ -119,6 +130,8 @@ export function useDocument(db: Database<PrimeSchema>) {
       } catch {
         throw new Error(`“${converted.name}” could not be read as a PDF.`);
       }
+      // Ask the browser to keep this site's data even when the disk gets full (no prompt in most browsers).
+      void navigator.storage?.persist?.().catch(() => false);
       const id = crypto.randomUUID();
       const addedAt = Date.now();
       await db.collection("readerFiles").put({
@@ -136,6 +149,7 @@ export function useDocument(db: Database<PrimeSchema>) {
       setError(null);
       setBusy(`Opening “${file.name}”…`);
       try {
+        const { convertFile } = await import("./convert"); // the converter loads only when a file is opened
         await save(await convertFile(file));
       } catch (e) {
         setError(messageOf(e));
@@ -152,6 +166,7 @@ export function useDocument(db: Database<PrimeSchema>) {
       setError(null);
       setBusy("Opening link…");
       try {
+        const { convertUrl } = await import("./convert");
         await save(await convertUrl(url));
       } catch (e) {
         setError(messageOf(e));

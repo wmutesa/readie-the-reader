@@ -118,7 +118,8 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
   const pdfjs = await loadPdfJs();
   // PDF.js may transfer the buffer to the worker, so give it a private copy.
   const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
-  const task = pdfjs.getDocument({ data: bytes });
+  // No eval: keeps PDF.js working under the strict Content-Security-Policy the site sends.
+  const task = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
   const doc = await task.promise;
 
   return {

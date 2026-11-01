@@ -1,0 +1,157 @@
+---
+title: PRIME Reader — Architecture
+subtitle: How the reader is built, how data flows, how it is secured, and how it grows to desktop and iPad
+---
+
+# PRIME Reader — architecture
+
+> **Living document.** Update it when structure, data model, hosting, security or platform plans
+> change (see `CLAUDE.md`). PDF copy in `docs/pdf/`.
+
+Last updated: 2026-11-01
+
+## 1. Principles
+
+1. **Local-first.** Documents, notes and marks live on the user's device (IndexedDB). No account, no
+   cloud copy, no tracking.
+2. **Everything heavy runs on the device.** Rendering (PDF.js), converting (pdf-lib, mammoth),
+   exporting (pdf-lib, docx). The server only serves files and fetches web links.
+3. **One format inside: PDF.** Every document is turned into a PDF when opened, so every tool works the
+   same on every kind of document.
+4. **Libraries are wrapped.** Only `@prime/pdf` imports PDF.js; only `@prime/storage` imports Dexie.
+5. **Small, tested steps.** Lint, typecheck, unit and browser tests on every push (GitHub Actions).
+
+## 2. The big picture
+
+```
+ Browser (the user's device)                                Cloudflare
+ ┌───────────────────────────────────────────────┐          ┌──────────────────────────────┐
+ │ React app (apps/reader → @prime/tool-reader)   │  files   │ Static assets (apps/reader/  │
+ │  ├─ Viewer, toolbar, notes, summary, tour      │◀────────▶│ dist): app, PDF.js, fonts,   │
+ │  ├─ @prime/pdf  (PDF.js: render + text)        │          │ dictionary, sample, video    │
+ │  ├─ converter (pdf-lib, mammoth) — lazy        │          │ + _headers (CSP, security)   │
+ │  ├─ exporters (pdf-lib, docx) — lazy           │  /api/   │                              │
+ │  └─ @prime/storage (Dexie → IndexedDB)         │  fetch   │ Worker (worker/index.js)     │
+ │       documents · marks · drawings · notes ·   │─────────▶│  /api/fetch → fetch the link │──▶ the web
+ │       summaries (never leave the device)       │          │  stream back, sandboxed      │
+ └───────────────────────────────────────────────┘          └──────────────────────────────┘
+```
+
+## 3. Repository layout
+
+| Path | What it is |
+|---|---|
+| `apps/reader` | Thin app shell (Vite + React): mounts `ReaderView`, public files (dictionary, sample, intro video, icons, manifest, `_headers`). |
+| `packages/tool-reader` | The reader: viewer, toolbar, menus, notes, summary, tour, converter, exporters. |
+| `packages/pdf` | PDF.js wrapper: open, render pages sharply, page text with character offsets, anchors. |
+| `packages/storage` | Dexie wrapper: typed collections and the versioned schema (`PRIME_MIGRATIONS`). |
+| `packages/design` | Shared tokens and small components (Overlay, Segmented…). |
+| `packages/core` | Shared types and app context. |
+| `worker/` | Cloudflare Worker: `/api/fetch` link fetcher (also used by the Vite dev server). |
+| `site/` | Public website (static), deployed as its own Worker (`wrangler.site.jsonc`). |
+| `e2e/`, `tests/fixtures` | Playwright browser tests and their documents. |
+| `docs/` | These documents (Markdown) and their PDFs (`docs/pdf`, built by `npm run docs:pdf`). |
+
+## 4. Data flow
+
+**Opening a document.** File or link → `convert.ts` (lazy-loaded) detects the type by name and first
+bytes → PDF is kept as is; Word goes through mammoth to HTML; HTML/Markdown/text become blocks →
+the typesetter lays them out with pdf-lib (standard fonts + Symbol, so the text layer's
+metric-compatible fonts keep selection exact) → the PDF bytes are stored in `readerFiles` → PDF.js
+opens it; pages' text is read in parallel batches of 32.
+
+**Marking up.** The selection is mapped to character offsets in the page text. A mark stores its page,
+offsets **and** the quoted text with a little text before and after (an *anchor*), so it is found again
+even if offsets drift. Pen and marker strokes are stored in PDF points.
+
+**Exporting.** pdf-lib draws marks into a copy of the PDF (highlights with *multiply*, or *screen* on
+inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-lib) or Word (docx).
+
+## 5. Data model (IndexedDB database `prime-reader`)
+
+| Store (since) | Key | Holds |
+|---|---|---|
+| `readerFiles` (v2) | id | PDF bytes, name, page count, last page, source type/URL |
+| `highlights` (v2) | id | fileId, page, color, tone, style (highlight/underline/strike), offsets + anchor |
+| `readerNotes` (v3) | id | Older card notes (moved into `notebooks` on first open) |
+| `summaries` (v3) | `fileId:scope:from-to` | Summary text per page / range / whole document |
+| `drawings` (v4) | id | Pen/marker strokes (points in PDF units) |
+| `notebooks` (v5) | fileId | The notes page (free text) |
+
+Rules: new versions are **appended** to `PRIME_MIGRATIONS`, never edited; deleting a document deletes
+its rows in every store.
+
+## 6. Security
+
+- **No third parties.** The page only talks to its own site (`connect-src 'self'`); fonts, dictionary
+  and libraries are self-hosted.
+- **Headers** (`apps/reader/public/_headers`): strict Content-Security-Policy (no inline scripts, no
+  eval; `wasm-unsafe-eval` for PDF.js image decoders), `frame-ancestors 'none'`, `nosniff`,
+  `no-referrer`, a locked-down Permissions-Policy, HSTS.
+- **Link fetcher** (`worker/proxy.js`): GET only; requires the `X-Prime-Reader: 1` header (other sites
+  cannot send it without permission); http/https only; refuses private/local addresses and links over
+  4,096 characters; 25 s connect timeout; 50 MB cap while streaming; responses carry
+  `Content-Security-Policy: sandbox`, so fetched pages can never run as part of this site; optional
+  per-visitor rate limit (`LINK_LIMITER` binding). Cloudflare's network cannot reach private networks,
+  which limits server-side request forgery further.
+- **Untrusted documents** are parsed in the browser: HTML via `DOMParser` (scripts never run; only text,
+  structure and image addresses are read); PDFs by PDF.js with eval disabled.
+- **Supply chain:** exact dependency versions, lockfile, Dependabot weekly, `npm audit` in CI for
+  shipped dependencies.
+
+To switch on the rate limit, add to `wrangler.jsonc`:
+
+```jsonc
+"ratelimits": [{ "name": "LINK_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+```
+
+## 7. Build, test and deploy
+
+| Step | Command |
+|---|---|
+| Develop | `npm run dev` (reader, 5175) · `npm run dev:site` (website, 5179) |
+| Check | `npm run lint` · `npm run typecheck` · `npm test` · `npm run e2e` |
+| Build | `npm run build` (also builds the dictionary from WordNet) |
+| Docs | `npm run docs:pdf` (Markdown → PDF in `docs/pdf`) |
+| Deploy reader | push to `main` → Cloudflare Workers Builds (`wrangler.jsonc`) |
+| Deploy website | push to `main` → second Workers project (`wrangler.site.jsonc`) once created |
+| CI | `.github/workflows/ci.yml`: lint, typecheck, unit, build, browser tests, audit, docs PDFs as an artifact |
+
+## 8. Scalability
+
+- **Users:** the server holds no user data and does almost no work per user; static files are served from
+  Cloudflare's edge worldwide. Cost grows only with link openings (Worker requests).
+- **Documents:** pages render only near the viewport; previews render lazily; long documents read text
+  in parallel batches. Next: progressive opening, and a Web Worker for search on very long documents.
+- **Code:** packages with one-way dependencies; heavy libraries split into lazy chunks; strict
+  TypeScript; ESLint rules (React hooks, no cross-package reach-ins).
+- **Data model:** versioned migrations; every record keyed by document, ready for sync (each row has an
+  id and update time).
+
+## 9. Desktop and iPad apps
+
+**Recommendation: Tauri 2** for macOS, Windows and iPadOS from the same code.
+
+| | Tauri 2 (recommended) | Electron | Capacitor |
+|---|---|---|---|
+| Platforms | macOS, Windows, Linux, iOS/iPadOS, Android | Desktop only | iOS/iPadOS, Android (+ desktop via Electron) |
+| App size | ~5–15 MB (system web view) | ~100 MB+ | ~10–20 MB |
+| Web code reuse | Full | Full | Full |
+
+What changes in the native apps:
+- **No link proxy needed:** native HTTP (Tauri plugin) fetches pages directly — no CORS, no Worker.
+- **Files:** native open/save dialogs and drag-and-drop; optional "keep my library in a folder".
+- **Storage:** IndexedDB inside the app's own container keeps working and is not subject to Safari's
+  7-day rule; later, SQLite or files for very large libraries.
+- **Offline:** the whole app ships inside the package.
+- **iPad:** Apple Pencil already draws (pointer events with pressure); add palm rejection, Scribble-safe
+  inputs, Split View and larger touch targets.
+- **Distribution:** Apple Developer Program ($99/year) for the Mac App Store, notarisation and the iPad
+  App Store; a code-signing certificate for Windows; Tauri's updater for desktop updates.
+- Until then, the **installable web app** (Add to Dock / Home Screen) is the desktop and iPad option.
+
+## 10. Accounts and sync (later)
+
+Optional accounts (passkeys/email), sync of notes, marks and summaries with end-to-end encryption,
+stored in Cloudflare D1/R2 with Durable Objects for live updates. PDFs stay on the device unless the
+user opts in to syncing files.

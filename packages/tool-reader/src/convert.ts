@@ -41,9 +41,7 @@ export interface Converted {
   sourceUrl?: string;
 }
 
-export const ACCEPTED_FILES =
-  ".pdf,.txt,.text,.md,.markdown,.html,.htm,.docx," +
-  "application/pdf,text/plain,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export { ACCEPTED_FILES } from "./fileTypes";
 
 /** What kind of document a file is, from its type and name; null when it cannot be read. */
 export function detectType(name: string, mime: string): Exclude<SourceType, "web" | "image"> | null {

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, NotebookPen, Sun, Trash2 } from "lucide-react";
-import { ACCEPTED_FILES } from "./convert";
+import { ACCEPTED_FILES } from "./fileTypes";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
 

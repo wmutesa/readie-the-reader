@@ -107,6 +107,7 @@ export default tseslint.config(
       "playwright-report/**",
       "test-results/**",
       "packages/voice/models/**",
+      ".wrangler/**",
     ],
   },
   js.configs.recommended,

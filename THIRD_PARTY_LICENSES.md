@@ -21,6 +21,7 @@ Every library and font bundled in PRIME Reader, with its license. Check this lis
 | docx's bundled libraries: JSZip (used under MIT), hash.js, nanoid, xml, xml-js | see package-lock.json | MIT | inside docx |
 | DejaVu fonts (subsets embedded in `apps/reader/public/sample/welcome.pdf`, the sample paper) | 2.37 | Bitstream Vera / DejaVu license (free, embedding allowed) | the sample paper only |
 | React, React DOM, React Router | see package.json | MIT | apps and packages |
+| marked | 16.4.1 | MIT | `scripts/build-docs.mjs` (docs to PDF), development only, not shipped |
 | Vite, Vitest, Playwright, TypeScript, ESLint | see package.json | MIT / Apache-2.0 | development only, not shipped |
 
 PDF.js license text: https://github.com/mozilla/pdf.js/blob/master/LICENSE

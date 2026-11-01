@@ -3,7 +3,7 @@
 // plus summaries and marked passages, into the export formats: PDF, Word (.docx) and Google Docs
 // (a .docx file, which Google Docs opens directly).
 import type { HighlightRecord, NoteRecord, SummaryRecord } from "@prime/storage";
-import { blocksToPdf, type Block } from "./convert";
+import type { Block } from "./convert";
 
 export interface NotesInput {
   fileName: string;
@@ -104,6 +104,7 @@ const subtitle = (fileName: string) => `${fileName} · PRIME Reader · ${new Dat
 /** The notes as a PDF. */
 export async function notesPdf(input: NotesInput): Promise<ArrayBuffer> {
   const blocks = notesBlocks(input);
+  const { blocksToPdf } = await import("./convert"); // the PDF maker loads only when needed
   return blocksToPdf(blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." }], { title: `Notes: ${docTitle(input.fileName)}`, subtitle: subtitle(input.fileName) }, { dark: input.dark });
 }
 

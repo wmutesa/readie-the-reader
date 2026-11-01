@@ -68,6 +68,15 @@ describe("handleFetchProxy", () => {
   });
 });
 
+describe("safety", () => {
+  it("marks fetched content as data that cannot run as a page here, and refuses absurdly long links", async () => {
+    const res = await handleFetchProxy(ask("https://example.com/a"), { fetch: site("<script>x</script>", "text/html") });
+    expect(res.headers.get("content-security-policy")).toContain("sandbox");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect((await handleFetchProxy(ask(`https://example.com/${"a".repeat(5000)}`))).status).toBe(414);
+  });
+});
+
 describe("isPrivateHost", () => {
   it("recognises local and private network addresses", () => {
     for (const h of ["localhost", "127.0.0.1", "10.1.2.3", "172.20.0.1", "192.168.0.10", "169.254.1.1", "[::1]"]) expect(isPrivateHost(h)).toBe(true);

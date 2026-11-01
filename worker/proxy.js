@@ -8,7 +8,14 @@ export const MAX_BYTES = 50 * 1024 * 1024;
 /** How long to wait for the site to start answering. Once it does, the download may take as long as it needs. */
 export const CONNECT_TIMEOUT_MS = 25000;
 
-const reply = (status, message) => new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+/** Longest link accepted (real links are far shorter; this stops abuse). */
+export const MAX_URL_LENGTH = 4096;
+
+// Fetched content is data for the reader, never a page of this site: it cannot run scripts here,
+// be sniffed as another type, or be framed.
+const SAFE = { "x-content-type-options": "nosniff", "content-security-policy": "sandbox; default-src 'none'", "referrer-policy": "no-referrer" };
+
+const reply = (status, message) => new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...SAFE } });
 
 // Many sites turn away requests that do not look like a browser.
 const BROWSER_HEADERS = {
@@ -50,6 +57,7 @@ export async function handleFetchProxy(request, options = {}) {
     // Only the reader itself asks: a custom header cannot be sent by another site's page without our permission.
     if (request.headers.get("x-prime-reader") !== "1") return reply(403, "Not allowed.");
     const raw = new URL(request.url).searchParams.get("url");
+    if (raw && raw.length > MAX_URL_LENGTH) return reply(414, "That link is too long.");
     let target;
     try {
       target = new URL(raw ?? "");
@@ -76,7 +84,7 @@ export async function handleFetchProxy(request, options = {}) {
     }
     if (Number(upstream.headers.get("content-length") ?? 0) > MAX_BYTES) return reply(413, "That file is too large to open (over 50 MB).");
 
-    const headers = new Headers({ "cache-control": "no-store", "x-final-url": upstream.url || target.toString() });
+    const headers = new Headers({ "cache-control": "no-store", "x-final-url": upstream.url || target.toString(), ...SAFE });
     headers.set("content-type", upstream.headers.get("content-type") || "application/octet-stream");
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) headers.set("x-file-name", disposition);

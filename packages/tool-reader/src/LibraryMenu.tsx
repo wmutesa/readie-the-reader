@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, FileCode2, FilePlus2, FileText, FileType2, FolderOpen, Globe, NotebookText, Search, Trash2, X } from "lucide-react";
 import { LinkForm } from "./LinkForm";
-import { ACCEPTED_FILES } from "./convert";
+import { ACCEPTED_FILES } from "./fileTypes";
 import type { FileInfo } from "./useDocument";
 
 export interface LibraryMenuProps {

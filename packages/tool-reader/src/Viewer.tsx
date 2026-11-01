@@ -3,7 +3,6 @@ import { makeAnchor, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
-import { annotatedPdf } from "./exportPdf";
 import { docTitle as baseName, insertQuote, notesDocx, notesPdf } from "./notesDoc";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
@@ -456,6 +455,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       const record = await db.collection("readerFiles").get(active.id);
       if (!record) return setExportError("The document is no longer saved on this device.");
       if (format === "original") return saveFile(record.data, `${base}.pdf`, "application/pdf");
+      const { annotatedPdf } = await import("./exportPdf"); // loaded only when downloading
       const bytes = await annotatedPdf({ data: record.data, name: active.name, pages, highlights, drawings, notebook: notebook.text, summaries, dark });
       saveFile(new Uint8Array(bytes), `${base} (annotated).pdf`, "application/pdf");
     } catch (e) {
