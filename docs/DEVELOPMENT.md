@@ -15,7 +15,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
 | Website | https://prime-reader-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
 | Repository | `wmutesa/prime-reader` (private) |
-| Checks | lint, typecheck, 105 unit tests, 50 browser tests — all passing; CI runs them on every push |
+| Checks | lint, typecheck, 105 unit tests, 52 browser tests — all passing; CI runs them on every push |
 
 ## 1. Where things stand
 
@@ -100,6 +100,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Website: logo + small theme switch + drop-down menu, even feature padding, section labels, highlighter details, privacy band hover, no colour glow; favicons for site and reader. Notes: resizable docked panel, one white sheet. |
 | 2026-11-01 | Highlights perfected: one rounded band per line, centred; no click-to-edit or click-to-remove (eraser only); freehand highlighting on empty paper; own upward cursors for highlight, underline and strike. Notes became a light document editor on white paper (bullets, numbering, boxes, headings, dividers). |
 | 2026-11-01 | Website live. Light mode by default (reader and site). Site: 3D scroll and pointer motion, reveal animations, highlighter ribbons, progress bar, light/dark switch. Reader: pointer cursors, springy presses, sliding tool pill, highlight sweep, card for documents that can't be opened, redesigned Document info, centred highlights and selection, new underline/strike icons, working find arrows on small screens, intro video with a music bed and sound switch. |
 | 2026-11-01 | Website ready to go online: fresh screenshots of the current reader, a 404 page, exact Cloudflare steps; its "Open the reader" buttons link to the reader. |

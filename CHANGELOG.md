@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Website: the top bar is just the logo, a smaller light/dark switch (icon exactly centred) and a menu
+  that drops down; even padding in the feature grid; section labels and serif headings set apart from
+  calmer body text; highlighter strokes sweep under key words; the privacy band responds on hover (chips
+  fill with their color, the stroke changes); the blurred colour glow and glare are gone; favicons
+  (ICO, PNG, SVG) for every browser, also in the reader.
+- Notes: the docked panel stretches from its left edge (or with the arrow keys) and remembers its width;
+  header, formatting bar and page are one white sheet.
 - Highlights: one soft rounded band per line (no seams or border lines between words), centred on the
   letters; clicking a mark no longer opens a bar or removes it — only the eraser removes marks; the
   highlighter also draws freely like a marker on empty paper; strike-through sits at the middle of the

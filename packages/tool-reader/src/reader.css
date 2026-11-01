@@ -766,3 +766,20 @@
 :root[data-theme="dark"] .rd-notes-page { background: #161616 !important; color: #f2f2f2 !important; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12) !important; }
 :root[data-theme="dark"] .rd-notes-page blockquote { background: #1c1c1c; border-color: rgba(255, 255, 255, 0.18); }
 :root[data-theme="dark"] .rd-notes-page h3 { color: #f2f2f2; }
+
+/* ---------- notes: one white sheet (header, formatting bar and page), resizable when docked ---------- */
+.rd-panel--docked { position: relative; width: var(--notes-w, 340px); background: var(--pr-surface); }
+.rd-notes-resizer { position: absolute; z-index: 3; top: 0; bottom: 0; left: -4px; width: 9px; cursor: col-resize; touch-action: none; }
+.rd-notes-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: transparent; transition: background-color 0.15s ease, width 0.15s ease; }
+.rd-notes-resizer:hover::after, .rd-notes-resizer:active::after, .rd-notes-resizer:focus-visible::after { left: 3px; width: 3px; background: var(--pr-text); opacity: 0.35; }
+.rd-notes-resizer:focus-visible { outline: none; }
+.rd-root .rd-notes-doc, :root[data-theme="dark"] .rd-notes-doc { background: var(--pr-surface); }
+.rd-notes-toolbar { padding: 6px 12px; border-bottom: 0.5px solid var(--pr-line); }
+.rd-notes-paper { padding: 0; }
+.rd-root .rd-notes-page { border-radius: 0; box-shadow: none; background: var(--pr-surface); padding: 22px 22px 40px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rd-notes-doc { background: var(--pr-surface); }
+  :root:not([data-theme="light"]) .rd-notes-page { background: var(--pr-surface) !important; box-shadow: none !important; }
+}
+:root[data-theme="dark"] .rd-notes-page { background: var(--pr-surface) !important; box-shadow: none !important; }
+@media (max-width: 720px) { .rd-panel--docked { position: absolute; width: min(340px, 100%); } .rd-notes-resizer { display: none; } }

@@ -332,6 +332,25 @@ test("notes are one free page: write your thoughts anywhere, and Note quotes a p
   await expect(page.locator(".rd-note")).toHaveCount(0); // no cards
 });
 
+test("the docked notes panel stretches from its left edge and keeps its width", async ({ page }) => {
+  await openSample(page);
+  const panel = page.locator(".rd-panel--docked");
+  const before = (await panel.boundingBox())!.width;
+  const edge = (await page.getByRole("separator", { name: "Resize notes" }).boundingBox())!;
+  await page.mouse.move(edge.x + 4, edge.y + 300);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 150, edge.y + 300, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(before + 100);
+  const wide = (await panel.boundingBox())!.width;
+  await page.reload();
+  await expect.poll(async () => Math.round((await page.locator(".rd-panel--docked").boundingBox())!.width)).toBe(Math.round(wide));
+  // The arrow keys resize it too.
+  await page.getByRole("separator", { name: "Resize notes" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => Math.round((await page.locator(".rd-panel--docked").boundingBox())!.width)).toBe(Math.round(wide) - 20);
+});
+
 test("notes dock at the side or pop out; the floating panel drags anywhere and is remembered", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
@@ -876,6 +895,29 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
   // Independent of the reader: it has no app manifest and no link back into the reader's files.
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+});
+
+test("the website's top bar is the logo, a small light/dark switch and a menu; favicons for every browser", async ({ page }) => {
+  await page.goto("http://localhost:5179/");
+  const menu = page.getByRole("navigation", { name: "Sections" });
+  await expect(menu).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
+  await menu.getByRole("link", { name: "FAQ" }).click();
+  await expect(menu).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  // The sun sits exactly in the middle of the switch.
+  const sw = (await page.getByRole("button", { name: "Switch to dark mode" }).boundingBox())!;
+  const sun = (await page.locator(".theme-switch .sun").boundingBox())!;
+  expect(Math.abs(sun.x + sun.width / 2 - (sw.x + sw.width / 2))).toBeLessThan(0.6);
+  expect(Math.abs(sun.y + sun.height / 2 - (sw.y + sw.height / 2))).toBeLessThan(0.6);
+  expect(sw.width).toBeLessThanOrEqual(32);
+  for (const [base, file] of [["http://localhost:5179", "favicon.ico"], ["http://localhost:5179", "favicon-32.png"], ["http://localhost:5175", "favicon.ico"]]) {
+    expect((await page.request.get(`${base}/${file}`)).ok()).toBe(true);
+  }
 });
 
 test("the reader itself can be installed as an app", async ({ page }) => {

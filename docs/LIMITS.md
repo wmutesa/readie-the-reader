@@ -47,7 +47,7 @@ Download sizes:
 | Dictionary | 18 MB in 543 small files | One small file per looked-up letter pair |
 | Intro video (with music) | 1.7 MB | Only when the intro is shown |
 
-Total deployed: 698 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per file).
+Total deployed: 700 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per file).
 
 ## 2. Documents
 

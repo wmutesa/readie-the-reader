@@ -58,7 +58,7 @@ Docs**. Documents and notes stay on your own device: no account, no cloud copy, 
   line; Tab indents a bullet). Select
   text and press **Note** to quote it where you are writing — `“the passage” (p. 3)` — and keep typing below
   it. It saves as you type (no Save button). Notes from earlier versions were moved into this page.
-- **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
+- **Notes sidebar or pop-out.** Dock the notes at the side (drag its left edge to make it wider or narrower), or pop them out into a floating panel you can drag
   anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
 - **Two pages** side by side as separate sheets with a gap (1  2, 3  4 …): the two-page button next to zoom.
 - **Folder icon**: your list of documents, each with an icon for its kind, page count and date. Click one to

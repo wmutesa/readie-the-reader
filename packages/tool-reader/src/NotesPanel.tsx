@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { CircleHelp, Download, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
 import { NotesGuide } from "./NotesGuide";
 import { NotesEditor, type QuoteRequest } from "./NotesEditor";
@@ -16,6 +16,12 @@ interface Frame {
 }
 
 const FRAME_KEY = "notes-panel";
+const WIDTH_KEY = "notes-width";
+/** The docked panel stays between a comfortable minimum and most of the window. */
+function clampWidth(w: number) {
+  const max = typeof window === "undefined" ? 760 : Math.max(280, Math.min(760, window.innerWidth * 0.6));
+  return Math.round(Math.min(max, Math.max(260, w)));
+}
 const MIN_WIDTH = 260;
 const MIN_HEIGHT = 220;
 
@@ -73,6 +79,14 @@ export function NotesPanel(props: NotesPanelProps) {
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const floating = layout === "floating";
+  // Docked width: drag the left edge (or use the arrow keys on it) to make the notes wider or narrower.
+  const [width, setWidth] = useState(() => clampWidth(readPref(WIDTH_KEY, 340, (v): v is number => typeof v === "number")));
+  const resize = useRef<{ x: number; width: number } | null>(null);
+  const setWidthSaved = (w: number) => {
+    const next = clampWidth(w);
+    setWidth(next);
+    writePref(WIDTH_KEY, next);
+  };
 
   // Remember the size when the reader resizes the floating panel from its corner.
   useEffect(() => {
@@ -91,7 +105,10 @@ export function NotesPanel(props: NotesPanelProps) {
   }, [floating]);
 
   useEffect(() => {
-    const onResize = () => setFrame((f) => clampFrame(f));
+    const onResize = () => {
+      setFrame((f) => clampFrame(f));
+      setWidth((w) => clampWidth(w));
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -155,8 +172,44 @@ export function NotesPanel(props: NotesPanelProps) {
       ref={panelRef}
       className={floating ? "rd-panel rd-panel--floating" : "rd-panel rd-panel--docked"}
       aria-label="Notes"
-      style={floating ? { left: frame.x, top: frame.y, width: frame.width, height: frame.height } : undefined}
+      style={floating ? { left: frame.x, top: frame.y, width: frame.width, height: frame.height } : ({ "--notes-w": `${width}px` } as CSSProperties)}
     >
+      {!floating && (
+        <div
+          className="rd-notes-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize notes"
+          aria-valuenow={width}
+          aria-valuemin={260}
+          aria-valuemax={760}
+          tabIndex={0}
+          title="Drag to resize"
+          onPointerDown={(e) => {
+            resize.current = { x: e.clientX, width };
+            e.currentTarget.setPointerCapture(e.pointerId);
+            e.preventDefault();
+          }}
+          onPointerMove={(e) => {
+            const r = resize.current;
+            if (r) setWidth(clampWidth(r.width + (r.x - e.clientX)));
+          }}
+          onPointerUp={() => {
+            if (!resize.current) return;
+            resize.current = null;
+            writePref(WIDTH_KEY, width);
+          }}
+          onPointerCancel={() => (resize.current = null)}
+          onDoubleClick={() => setWidthSaved(340)}
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? 60 : 20;
+            if (e.key === "ArrowLeft") setWidthSaved(width + step);
+            else if (e.key === "ArrowRight") setWidthSaved(width - step);
+            else return;
+            e.preventDefault();
+          }}
+        />
+      )}
       <header className="rd-panel-head" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         {floating && (
           <button type="button" className="rd-panel-grip rd-icon" aria-label="Move notes panel (arrow keys)" title="Drag to move" onKeyDown={onGripKey}>
