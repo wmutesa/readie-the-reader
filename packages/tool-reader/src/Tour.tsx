@@ -11,7 +11,7 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     title: "Welcome to PRIME Reader",
-    body: "A private reader for PDFs and documents. In one minute, here is where everything is. Your files and notes stay on this device.",
+    body: "A private reader for PDFs and documents. Watch the short intro, then take the tour to see where everything is. Your files and notes stay on this device.",
   },
   {
     target: ".rd-segmented--tools, .rd-tool-picker",
@@ -150,8 +150,22 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
       ) : (
         <div className="rd-tour-dim" style={{ inset: 0 }} aria-hidden="true" />
       )}
-      <div ref={cardRef} className="rd-tour-card" role="dialog" aria-modal="true" aria-label={`Tour: ${step.title}`} tabIndex={-1} style={cardStyle}>
-        <p className="rd-tour-count">{index === 0 ? "Quick tour" : `${index} of ${steps.length - 1}`}</p>
+      <div ref={cardRef} className={index === 0 ? "rd-tour-card rd-tour-card--welcome" : "rd-tour-card"} role="dialog" aria-modal="true" aria-label={`Tour: ${step.title}`} tabIndex={-1} style={cardStyle}>
+        {index === 0 && (
+          // The intro video, made from the app itself (no sound). It plays here, on the first open.
+          <video
+            className="rd-tour-video"
+            src="/intro/intro.mp4"
+            poster="/intro/intro-poster.webp"
+            autoPlay
+            muted
+            playsInline
+            controls
+            preload="auto"
+            aria-label="Intro video: a short walkthrough of PRIME Reader"
+          />
+        )}
+        <p className="rd-tour-count">{index === 0 ? "Intro" : `${index} of ${steps.length - 1}`}</p>
         <h2>{step.title}</h2>
         <p>{step.body}</p>
         <div className="rd-tour-actions">
@@ -159,7 +173,7 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
             <>
               <button type="button" className="rd-tour-skip" onClick={finish}>Not now</button>
               {hasDocument ? (
-                <button type="button" className="rd-primary" onClick={() => go(1)}>Start the tour</button>
+                <button type="button" className="rd-primary" onClick={() => go(1)}>Take the tour</button>
               ) : (
                 <button
                   type="button"
@@ -169,7 +183,7 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
                     setIndex(1);
                   }}
                 >
-                  Show me with a sample paper
+                  Take the tour with a sample paper
                 </button>
               )}
             </>

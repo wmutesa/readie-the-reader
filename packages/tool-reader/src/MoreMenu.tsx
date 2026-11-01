@@ -154,7 +154,7 @@ export function MoreMenu({ file, theme, onTheme, onTour, onSummary, onExport }: 
           <div className="rd-menu-sep" role="separator" />
           <button type="button" role="menuitem" onClick={item(onTour)}>
             <span className="rd-menu-check"><Compass size={14} aria-hidden="true" /></span>
-            Take the tour
+            Intro and tour
           </button>
         </div>
       )}

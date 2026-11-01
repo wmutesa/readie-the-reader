@@ -859,10 +859,9 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
   await expect(page.getByRole("link", { name: "Open in your browser" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
   await expect(page.getByRole("heading", { name: "Install as an app" })).toBeVisible();
-  // The intro video and screenshots are real files served by the site.
-  await expect(page.locator("video source")).toHaveAttribute("src", "intro.mp4");
-  expect((await page.request.get("http://localhost:5179/intro.mp4")).headers()["content-type"]).toContain("video/mp4");
+  // The screenshots are real files; the intro video lives in the reader, not on the site.
   expect((await page.request.get("http://localhost:5179/reader-light.webp")).ok()).toBe(true);
+  await expect(page.locator("video")).toHaveCount(0);
   await expect(page.getByText("File → Add to Dock")).toBeVisible();
   await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
@@ -876,10 +875,15 @@ test("the reader itself can be installed as an app", async ({ page }) => {
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 });
 
-test("a new user gets a guided tour with a sample paper; it can be replayed from the ⋯ menu", async ({ page }) => {
+test("a new user gets the intro video and a guided tour with a sample paper; both can be replayed from the ⋯ menu", async ({ page }) => {
   const card = page.getByRole("dialog", { name: /^Tour:/ });
   await expect(card).toHaveAccessibleName("Tour: Welcome to PRIME Reader");
-  await card.getByRole("button", { name: "Show me with a sample paper" }).click();
+  // The intro video plays on the first open (muted, from the reader's own files).
+  const video = card.locator("video");
+  await expect(video).toHaveAttribute("src", "/intro/intro.mp4");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted && v.duration > 30)).toBe(true);
+  await card.getByRole("button", { name: "Take the tour with a sample paper" }).click();
   await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
   await expect(page).toHaveTitle(/Damped pendulum/);
   await expect(card).toHaveAccessibleName("Tour: Markup tools");
@@ -898,9 +902,10 @@ test("a new user gets a guided tour with a sample paper; it can be replayed from
   await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
   await expect(card).toHaveCount(0);
   await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Take the tour" }).click();
+  await page.getByRole("menuitem", { name: "Intro and tour" }).click();
   await expect(card).toHaveAccessibleName("Tour: Welcome to PRIME Reader");
-  await card.getByRole("button", { name: "Start the tour" }).click();
+  await expect(card.locator("video")).toBeVisible();
+  await card.getByRole("button", { name: "Take the tour" }).click();
   await expect(card).toHaveAccessibleName("Tour: Markup tools");
   await page.keyboard.press("Escape");
   await expect(card).toHaveCount(0);

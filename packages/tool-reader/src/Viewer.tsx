@@ -596,7 +596,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
                 {!loading && !busy && (
                   <p className="rd-empty-actions">
                     <button type="button" className="rd-open" onClick={onSample}>Try a sample paper</button>
-                    <button type="button" className="rd-open" onClick={onTour}>Take the tour</button>
+                    <button type="button" className="rd-open" onClick={onTour}>Watch the intro</button>
                   </p>
                 )}
               </div>
