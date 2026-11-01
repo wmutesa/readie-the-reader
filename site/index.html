@@ -195,6 +195,25 @@
       .selbar { left: 24px; } .float-chip.c { display: none; }
     }
 
+    /* two small floating cards beside the headline (wide screens only) */
+    .hero { position: relative; }
+    .corner { position: absolute; z-index: 1; width: 214px; padding: 14px 16px 16px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); text-align: left; animation: rise 0.8s 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) both, float 7s 1.4s ease-in-out infinite; }
+    .corner--left { left: 0; top: 268px; rotate: -3deg; }
+    .corner--right { right: 0; top: 300px; rotate: 2.5deg; animation-delay: 0.75s, 2.4s; }
+    .corner-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font: 600 12.5px/1 var(--sans); color: var(--muted); }
+    .corner-head .tile { width: 24px; height: 24px; border-radius: 8px; } .corner-head .tile .i { width: 13px; height: 13px; }
+    .corner-head .count { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--soft); font-weight: 500; font-size: 11.5px; }
+    .corner-word { margin: 0; font: 400 22px/1.1 var(--serif); }
+    .corner-def { margin: 6px 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+    .corner-def em { color: var(--ink-green); }
+    .corner small { font-size: 11px; color: var(--faint); }
+    .corner ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .corner li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 400 14px/1.35 var(--serif); }
+    .corner li span { padding: 0 3px; border-radius: 3px; background: var(--h); }
+    :root[data-theme="dark"] .corner li span { background: color-mix(in srgb, var(--h) 100%, transparent); }
+    .corner li small { flex: none; font-family: var(--sans); }
+    @media (max-width: 1180px) { .corner { display: none; } }
+
     /* formats strip */
     .formats { padding: 40px 0 0; }
     .formats p { margin: 0 0 18px; text-align: center; font-size: 13px; color: var(--faint); }
@@ -480,6 +499,21 @@
           <p class="q">“the amplitude decays exponentially” (p. 1)</p>
           <ul><li>Check the log plot</li><li>Ask about drag in class<span class="caret"></span></li></ul>
         </div>
+      </div>
+      <!-- Two small cards in the empty space either side of the headline. -->
+      <div class="corner corner--left" aria-hidden="true">
+        <div class="corner-head"><span class="tile c-green"><svg class="i"><use href="#i-book"/></svg></span>Define</div>
+        <p class="corner-word">damping</p>
+        <p class="corner-def"><em>noun</em> · a gradual decrease in the size of a swing or vibration</p>
+        <small>WordNet, on this device</small>
+      </div>
+      <div class="corner corner--right" aria-hidden="true">
+        <div class="corner-head"><span class="tile c-yellow"><svg class="i"><use href="#i-highlighter"/></svg></span>Highlights<span class="count">3</span></div>
+        <ul>
+          <li style="--h: var(--hl-yellow)"><span>decays exponentially</span><small>p. 1</small></li>
+          <li style="--h: var(--hl-blue)"><span>quality factor Q</span><small>p. 2</small></li>
+          <li style="--h: var(--hl-pink)"><span>shape of the bob</span><small>p. 4</small></li>
+        </ul>
       </div>
     </div>
 
