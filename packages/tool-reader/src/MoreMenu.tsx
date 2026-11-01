@@ -87,7 +87,7 @@ export function MoreMenu({ file, theme, onTheme, onTour, onSummary, onExport }: 
           <p className="rd-pop-label">Open</p>
           <button type="button" role="menuitem" onClick={() => inputRef.current?.click()}>
             <span className="rd-menu-check"><FilePlus2 size={14} aria-hidden="true" /></span>
-            Open file… <span className="rd-menu-hint rd-menu-hint--inline">PDF, Word, HTML, text, image</span>
+            Open file… <span className="rd-menu-hint rd-menu-hint--inline">PDF, Word, HTML, text</span>
           </button>
           <button type="button" role="menuitem" aria-expanded={linking} onClick={() => setLinking((v) => !v)}>
             <span className="rd-menu-check"><Globe size={14} aria-hidden="true" /></span>

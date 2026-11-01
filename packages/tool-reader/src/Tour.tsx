@@ -27,7 +27,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: '.rd-toolbar-end button[aria-label="Notes"]',
     title: "Notes, like a page",
-    body: "Write your thoughts as you read. Note quotes the selected passage here with its page number. Everything saves as you type.",
+    body: "Write your thoughts as you read. Note quotes the selected passage here with its page number. Everything saves as you type. The ? button in Notes shows how to take good notes, with a ready-made format.",
   },
   { target: ".rd-search, .rd-search-toggle", title: "Search", body: "Find words and phrases, even across line breaks. Shortcut: ⌘F (Ctrl+F)." },
   { target: '.rd-toolbar-end button[aria-label="Add summary"]', title: "Summary", body: "Summarise a page, a range or the whole document in your own words, on a paper page." },

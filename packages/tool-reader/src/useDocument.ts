@@ -143,7 +143,7 @@ export function useDocument(db: Database<PrimeSchema>) {
     [save],
   );
 
-  /** Opens a web link (a page, a PDF or an image on the web). */
+  /** Opens a web link (a page, a PDF, a Word file or text on the web). */
   const importUrl = useCallback(
     async (url: string) => {
       setError(null);

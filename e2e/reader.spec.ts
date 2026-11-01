@@ -73,6 +73,7 @@ async function writeNote(page: Page, phrase: string, text: string) {
 test.beforeEach(async ({ page }, info) => {
   // The guided tour opens by itself for new users; most tests start as returning users.
   if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("prime-reader:tour-done", "true"));
+  if (!info.title.includes("good notes")) await page.addInitScript(() => localStorage.setItem("prime-reader:notes-guide-seen", "true"));
   await page.goto("http://localhost:5175/");
   await page.evaluate(() => {
     localStorage.clear();
@@ -449,7 +450,7 @@ test("the pen and marker draw strokes that stay after a reload; the eraser rubs 
 
 // ---------------------------------------------------------------- views and info
 
-test("two pages sit side by side and touch: 1 | 2, then 3", async ({ page }) => {
+test("two pages sit close together as separate sheets (not a book): 1  2, then 3", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
   await page.getByRole("button", { name: "Two pages" }).click();
@@ -458,7 +459,8 @@ test("two pages sit side by side and touch: 1 | 2, then 3", async ({ page }) => 
   const two = (await page.locator('[data-page="2"]').boundingBox())!;
   const three = (await page.locator('[data-page="3"]').boundingBox())!;
   expect(Math.abs(one.y - two.y)).toBeLessThan(1);
-  expect(Math.abs(one.x + one.width - two.x)).toBeLessThan(1);
+  expect(two.x - (one.x + one.width)).toBeGreaterThan(6); // close, but separate sheets
+  expect(two.x - (one.x + one.width)).toBeLessThan(14);
   expect(three.y).toBeGreaterThan(one.y + one.height);
   expect(Math.abs(three.x - one.x)).toBeLessThan(1);
   expect(await page.locator(".rd-pages").evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
@@ -682,7 +684,7 @@ const FIXTURE = (name: string) => path.join(process.cwd(), "tests/fixtures", nam
 
 for (const { file, phrase, mark } of [
   { file: "notes.txt", phrase: "always increases", mark: "isolated system" },
-  { file: "outline.md", phrase: "Wave Mechanics", mark: "carries energy" },
+  { file: "outline.md", phrase: "Wave Mechanics", mark: "without carrying matter" },
   { file: "article.html", phrase: "The First Law", mark: "neither created nor destroyed" },
   { file: "sample.docx", phrase: "Essay on Gravitation", mark: "Every mass attracts" },
 ]) {
@@ -704,17 +706,10 @@ test("an HTML page keeps its article and drops menus and footers", async ({ page
   await expect(page.locator(".rd-textlayer")).not.toContainText("Copyright");
 });
 
-test("opens an image as a page you can draw on", async ({ page }) => {
+test("picture files are not opened as documents", async ({ page }) => {
   await page.locator("input[type=file]").first().setInputFiles(FIXTURE("sample.png"));
-  await expect(page.locator('[data-page="1"] canvas')).toBeVisible();
-  expect((await stored<{ sourceType: string }>(page, "readerFiles"))[0]?.sourceType).toBe("image");
-  await page.getByRole("button", { name: "Pen", exact: true }).click();
-  const box = (await page.locator('[data-page="1"]').boundingBox())!;
-  await page.mouse.move(box.x + 20, box.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 120, box.y + 60, { steps: 6 });
-  await page.mouse.up();
-  await expect.poll(async () => (await stored(page, "drawings")).length).toBe(1);
+  await expect(page.getByRole("alert")).toContainText("is not a kind of file PRIME Reader can open");
+  expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
 test("opens a web link: the page is fetched by the site's own server and marked like any document", async ({ page }) => {
@@ -909,4 +904,40 @@ test("a new user gets the intro video and a guided tour with a sample paper; bot
   await expect(card).toHaveAccessibleName("Tour: Markup tools");
   await page.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
+});
+
+test("first-time users see how to take good notes, and can drop a ready-made format into their notes", async ({ page }) => {
+  await openSample(page);
+  const guide = notesPanel(page).getByRole("region", { name: "How to take good notes" });
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText("Use your own words");
+  await expect(guide).toContainText("Questions are notes too");
+  await guide.getByRole("button", { name: "Use this format" }).click();
+  await expect(guide).toHaveCount(0);
+  await expect(notesPage(page)).toBeFocused();
+  await expect(notesPage(page)).toHaveValue(/^Source and topic:\n\nMain claim/);
+  await expect.poll(() => savedNotes(page)).toContain("Questions I still have:");
+
+  // It does not come back by itself, but the ? button opens it again.
+  await page.reload();
+  await expect(notesPanel(page).getByRole("region", { name: "How to take good notes" })).toHaveCount(0);
+  await notesPanel(page).getByRole("button", { name: "How to take good notes" }).click();
+  await expect(notesPanel(page).getByRole("region", { name: "How to take good notes" })).toBeVisible();
+  await notesPanel(page).getByRole("button", { name: "Back to my notes" }).click();
+  await expect(notesPage(page)).toBeVisible();
+});
+
+test("converted documents keep their formatting: headings, bold, links, lists, tables, code and pictures", async ({ page }) => {
+  await page.locator("input[type=file]").first().setInputFiles(FIXTURE("rich.html"));
+  const layer = page.locator(".rd-textlayer");
+  await expect(layer.first()).toContainText("A wave carries energy");
+  // Greek letters come through (Symbol font), the table is a table, and pages are numbered.
+  await expect(page.locator('[data-page="1"] .rd-textlayer')).toContainText("λ");
+  await expect(page.locator('[data-page="1"] .rd-textlayer')).toContainText("Speed (m/s)");
+  await expect(page.locator('[data-page="1"] .rd-textlayer')).toContainText("1 / 2");
+  // The title is shown once, not twice.
+  expect(await page.locator('[data-page="1"] .rd-textlayer span', { hasText: "Wave Mechanics: A Short Guide" }).count()).toBe(1);
+  // Selection stays exact on the typeset text.
+  await selectPhrase(page, "carries");
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe("carries");
 });

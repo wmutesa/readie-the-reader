@@ -1,0 +1,24 @@
+<!doctype html><html><head><title>Wave Mechanics: A Short Guide</title></head><body>
+<nav>Home · Courses · About</nav>
+<article>
+<h1>Wave Mechanics: A Short Guide</h1>
+<p>A <strong>wave</strong> carries <em>energy</em> from one place to another without carrying matter. This guide covers the <a href="https://en.wikipedia.org/wiki/Wave">basic ideas</a>, the wave equation, and a worked example you can try with <code>numpy</code>.</p>
+<h2>1. Key ideas</h2>
+<ul><li><b>Amplitude</b> — the largest displacement from rest.</li><li><b>Wavelength</b> λ — the distance between two crests.<ul><li>Measured in metres.</li><li>Related to frequency by <i>v = fλ</i>.</li></ul></li><li><b>Period</b> — the time for one full cycle.</li></ul>
+<h2>2. The wave equation</h2>
+<p>For a string under tension <i>T</i> with mass per length <i>μ</i>, the speed of a wave is fixed by the material, not by the source:</p>
+<blockquote><p>The speed of a wave depends only on the medium it travels through.</p></blockquote>
+<table><thead><tr><th>Medium</th><th>Speed (m/s)</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Air (20 °C)</td><td>343</td><td>Sound; rises with temperature</td></tr>
+<tr><td>Water</td><td>1,480</td><td>About four times faster than in air</td></tr>
+<tr><td>Steel</td><td>5,960</td><td>Longitudinal waves in a solid rod</td></tr></tbody></table>
+<h3>2.1 A worked example</h3>
+<ol><li>Measure the length of the string.</li><li>Count the number of loops in the standing wave.</li><li>Compute the wavelength and the speed.</li></ol>
+<pre>import numpy as np
+L, loops, f = 1.20, 3, 50.0
+wavelength = 2 * L / loops
+print("v =", f * wavelength, "m/s")</pre>
+<figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAAB5UlEQVR4nO3SQQnAQBAEwTUWhacwajYmDgJNFSNgHj0LIfP3AbhJ0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZlnvOaZSZoS03QlpqgLTVBW2qCttQEbakJ2lITtKUmaEtN0JaaoC01QVtqgrbUBG2pCdpSE7SlJmhLTdCWmqAtNUFbaoK21ARtqQnaUhO0pSZoS03QlpqgLTVBW2qCttQEbakJ2lITtKUmaEtN0JaaoC01QVtqgrbUBG2pCdpSE7SlJmhLTdCWmqAtNUFbaoK21ARtqQnaUhO0pSZoS03QlpqgLTVBW2qCttQEbakJ2lITtKUmaEtN0JaaoC21WQgRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCkf9I/cvvxp35AAAAAASUVORK5CYII=" alt="A standing wave"><figcaption>Figure 1. A standing wave with three loops.</figcaption></figure>
+<hr>
+<p>Questions? Compare your answer with the table above.</p>
+</article><footer>© 2026 Physics Notes</footer></body></html>

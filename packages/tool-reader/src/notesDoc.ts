@@ -121,7 +121,7 @@ export async function notesDocx(input: NotesInput): Promise<Blob> {
     else if (b.kind === "quote") children.push(new Paragraph({ indent: { left: 567 }, spacing: { after: 120 }, children: text(b.text, { italics: true, color: "444444" }) }));
     else if (b.kind === "item") children.push(new Paragraph({ bullet: { level: 0 }, children: text(b.text) }));
     else if (b.kind === "rule") children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: text("* * *") }));
-    else children.push(new Paragraph({ spacing: { after: 160, line: 312 }, children: text(b.text) }));
+    else if (b.kind === "paragraph" || b.kind === "code") children.push(new Paragraph({ spacing: { after: 160, line: 312 }, children: text(b.text) }));
   }
   const doc = new Document({ creator: "PRIME Reader", title: `Notes: ${docTitle(input.fileName)}`, sections: [{ children }] });
   return Packer.toBlob(doc);

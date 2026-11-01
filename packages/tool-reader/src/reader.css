@@ -254,11 +254,9 @@
 }
 
 /* ---------- two pages side by side ---------- */
-/* Two pages side by side, touching like an open book: 1 | 2, 3 | 4 … */
-.rd-pages-inner--two { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-items: start; column-gap: 0; row-gap: 24px; }
+/* Two pages side by side, close together but each its own sheet (not an open book): 1  2, 3  4 … */
+.rd-pages-inner--two { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-items: start; column-gap: 10px; row-gap: 20px; }
 .rd-pages-inner--two .rd-sheet { margin-inline: 0; }
-.rd-pages-inner--two .rd-sheet:nth-of-type(odd) .rd-page { box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.07), 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.08); }
-.rd-pages-inner--two .rd-sheet:nth-of-type(even) .rd-page { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.08); }
 .rd-pages-inner--two .rd-empty { grid-column: 1 / -1; }
 
 /* ---------- notes: editor and cards ---------- */
@@ -437,3 +435,16 @@
 .rd-tour-card--welcome { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 14px 22px 18px; }
 .rd-tour-card--welcome h2 { font-size: 20px; }
 .rd-tour-video { display: block; width: calc(100% + 8px); margin: 0 -4px 16px; aspect-ratio: 16 / 10; border-radius: 10px; background: #000; box-shadow: 0 0 0 1px var(--pr-line); }
+
+/* ---------- how to take good notes ---------- */
+.rd-guide { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px 20px; font-size: 13px; line-height: 1.5; }
+.rd-guide-kicker { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pr-faint); }
+.rd-guide h3 { margin: 0 0 6px; font: 600 17px/1.3 var(--pr-serif); }
+.rd-guide h4 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
+.rd-guide-lede { margin: 0 0 12px; color: var(--pr-muted); }
+.rd-guide-tips { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 9px; color: var(--pr-muted); }
+.rd-guide-tips strong { color: var(--pr-text); font-weight: 600; }
+.rd-guide-tips li::marker { color: var(--pr-text); font-weight: 600; }
+.rd-guide-format { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--pr-hover); box-shadow: inset 3px 0 0 #FCE9A6; font: 12.5px/1.6 var(--pr-serif); white-space: pre-wrap; color: var(--pr-text); }
+.rd-guide-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.rd-guide-actions button { padding: 6px 12px !important; box-shadow: inset 0 0 0 1px var(--pr-line); }

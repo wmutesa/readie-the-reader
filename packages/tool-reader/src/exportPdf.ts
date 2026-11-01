@@ -117,7 +117,7 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
   const blocks: Block[] = notesBlocks({ fileName: name, notebook, highlights, summaries });
   if (blocks.length) {
     const fonts = await embedFonts(doc);
-    layoutBlocks(doc, fonts, blocks, { title: "Notes and annotations", subtitle: `${name} · exported from PRIME Reader on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` });
+    await layoutBlocks(doc, fonts, blocks, { title: "Notes and annotations", subtitle: `${name} · exported from PRIME Reader on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` });
   }
   doc.setProducer("PRIME Reader");
   return doc.save();

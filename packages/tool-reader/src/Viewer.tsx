@@ -30,6 +30,8 @@ const NO_DRAWINGS: DrawingRecord[] = [];
 const NO_MATCHES: Match[] = [];
 /** Left plus right padding around the pages (see .rd-pages-inner). */
 const PAGES_PADDING = 56;
+/** The gap between the two pages in the two-page view (see .rd-pages-inner--two). */
+const SPREAD_GAP = 10;
 const MemoPage = memo(PageView);
 const define = (text: string) => dictionary.define(text);
 const isView = oneOf<"single" | "two">("single", "two");
@@ -126,8 +128,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const caretRef = useRef<number | null>(null);
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
-  // Two pages are a spread: they touch, with no gap between them.
-  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING, view === "two" ? widestPage * 2 : widestPage, 0) : zoom;
+  // Two pages sit side by side as separate sheets, with a gap between them.
+  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING, view === "two" ? widestPage * 2 : widestPage, view === "two" ? SPREAD_GAP : 0) : zoom;
   const padActive = isDrawingTool(tool) || tool === "eraser";
 
   // ---------- go back to where the reader stopped ----------
@@ -590,7 +592,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
                 <p className="rd-empty-title">{busy ?? (loading ? "Opening…" : "Open something to read")}</p>
                 {!loading && !busy && (
                   <p className="rd-empty-sub">
-                    Open a PDF, Word document, web page, text or image — or paste a link, or drop a file here. Everything you mark stays on this device.
+                    Open a PDF, Word document, web page or text — or paste a link, or drop a file here. Everything you mark stays on this device.
                   </p>
                 )}
                 {!loading && !busy && (

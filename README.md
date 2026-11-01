@@ -6,12 +6,13 @@ your own device: no account, no server, no tracking.
 
 ## What it does
 
-- **Open more than PDFs.** Word (.docx), web pages and HTML files, text and Markdown, and images (PNG, JPG,
-  WebP, GIF) — or paste a **web link**. Each is turned into a PDF when you open it, so every tool below works
-  on it. Text documents are typeset with standard fonts (selection stays exact); images become pages you can
-  draw on (there is no text to select in an image). Links are fetched by this site's own small server
+- **Open more than PDFs.** Word (.docx), web pages and HTML files, text and Markdown — or paste a **web
+  link**. Each is typeset into a clean PDF page when you open it, keeping headings, **bold**, *italic*, links,
+  nested lists, quotes, code, tables and pictures (from Word files and web pages), with page numbers, so every
+  tool below works on it. Standard fonts are used, plus Symbol for Greek letters and math signs, so selection
+  stays exact. Picture files on their own (PNG, JPG) are not opened. Links are fetched by this site's own small server
   (`worker/proxy.js`, at `/api/fetch`), because browsers do not let one site read another; your browser only
-  ever talks to this site. **Any kind of link** works: a page, a PDF, a Word file, an image or plain text (the
+  ever talks to this site. **Any kind of document link** works: a page, a PDF, a Word file or plain text (the
   reader looks at the first bytes to tell what it is). Slow sites are fine: the server waits up to 25 seconds
   for a site to start answering, then streams the download through. If a link fails you get a short reason.
 - **Download** (toolbar) in the app's main formats — **PDF, Word and Google Docs**:
@@ -34,12 +35,16 @@ your own device: no account, no server, no tracking.
     pen. Highlights and marker strokes sit under the ink, so text stays black; underline and strike-through
     lines are placed from the PDF's own baseline.
   - Click any mark to change its color or style, quote it in your notes, or remove it.
+- **How to take good notes.** The first time, the notes panel shows a short guide (use your own words, less
+  but better, questions are notes, summarise as you go, connect it, review soon) and a ready-made format
+  (source, main claim, evidence, key terms, questions, summary, connections) you can drop in with one click.
+  The **?** button in Notes opens it again.
 - **Notes are one free page**, like a normal document: just write your thoughts as you read, no cards. Select
   text and press **Note** to quote it where you are writing — `“the passage” (p. 3)` — and keep typing below
   it. It saves as you type (no Save button). Notes from earlier versions were moved into this page.
 - **Notes sidebar or pop-out.** Dock the notes at the side, or pop them out into a floating panel you can drag
   anywhere (or move with the arrow keys on its grip) and resize. Your choice and position are remembered.
-- **Two pages** side by side, touching with no gap (1 | 2, 3 | 4 …): the two-page button next to zoom.
+- **Two pages** side by side as separate sheets with a gap (1  2, 3  4 …): the two-page button next to zoom.
 - **Folder icon**: only your list of documents, to switch between them. The document's name shows in the
   browser tab.
 - **⋯ menu** (top right): **Open file…** (or drag one onto the window), **Open link…**, **Document info**
@@ -165,7 +170,7 @@ Known limits:
   per run of text. They are close, but a letter in the middle of a long run can be off by a few pixels.
 - Bold and italic are drawn with the regular weight's widths, with the same per-run correction.
 - The dictionary knows regular endings (-s, -ed, -ing, -er) but not irregular forms such as "went".
-- Scanned PDFs and images have no text, so there is nothing to select (there is no OCR); pen, marker and
+- Scanned PDFs have no text, so there is nothing to select (there is no OCR); pen, marker and
   notes still work on them.
 - Documents made from text, HTML or Word use the standard PDF fonts, which cover Western European
   languages; other characters show as "?". Pictures inside Word documents and web pages are not kept.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Download, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
+import { CircleHelp, Download, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
+import { NOTES_TEMPLATE, NotesGuide } from "./NotesGuide";
 import { readPref, writePref } from "./prefs";
 
 export type NotesLayout = "docked" | "floating";
@@ -58,6 +59,19 @@ export function NotesPanel(props: NotesPanelProps) {
   const { layout, onLayout, text, ready, saving, onText, caretRef, focusRequest, onDownload, onClose } = props;
   const [frame, setFrame] = useState<Frame>(() => clampFrame(readPref(FRAME_KEY, defaultFrame(), isFrame)));
   const pageRef = useRef<HTMLTextAreaElement>(null);
+  // The guide shows by itself the first time (nothing written yet, never dismissed), and from the ? button.
+  const [guide, setGuide] = useState(() => !readPref("notes-guide-seen", false, (v): v is boolean => typeof v === "boolean"));
+  const closeGuide = () => {
+    setGuide(false);
+    writePref("notes-guide-seen", true);
+    requestAnimationFrame(() => pageRef.current?.focus());
+  };
+  const useFormat = () => {
+    const next = text.trim() === "" ? NOTES_TEMPLATE : `${text.replace(/\s+$/, "")}\n\n${NOTES_TEMPLATE}`;
+    onText(next);
+    caretRef.current = next.indexOf(":", text.trim() === "" ? 0 : text.length) + 2;
+    closeGuide();
+  };
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const floating = layout === "floating";
@@ -127,6 +141,9 @@ export function NotesPanel(props: NotesPanelProps) {
 
   const tools: ReactNode = (
     <div className="rd-panel-tools">
+      <button type="button" className="rd-icon" aria-label="How to take good notes" title="How to take good notes" aria-pressed={guide} onClick={() => (guide ? closeGuide() : setGuide(true))}>
+        <CircleHelp size={16} aria-hidden="true" />
+      </button>
       <button type="button" className="rd-icon" aria-label="Download notes as PDF" title="Download notes as PDF" onClick={onDownload}>
         <Download size={16} aria-hidden="true" />
       </button>
@@ -164,7 +181,9 @@ export function NotesPanel(props: NotesPanelProps) {
       </header>
 
       <div className="rd-panel-body rd-notes-doc">
+        {guide && <NotesGuide empty={text.trim() === ""} onUseFormat={useFormat} onClose={closeGuide} />}
         <textarea
+          hidden={guide}
           ref={pageRef}
           className="rd-notes-page"
           aria-label="Your notes"

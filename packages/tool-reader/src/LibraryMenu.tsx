@@ -10,7 +10,7 @@ export interface LibraryMenuProps {
   activeName: string;
   onOpen(id: string): void;
   onImport(file: File): void;
-  /** Opens a web link (a page, a PDF or an image). Used only before anything is open. */
+  /** Opens a web link (a page, a PDF or a Word file). Used only before anything is open. */
   onOpenLink(url: string): void;
 }
 
