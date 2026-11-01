@@ -128,10 +128,12 @@ for (const { phrase, from, to } of PRINTED) {
       .toBeLessThan(1.5);
     await selectPhrase(page, phrase);
     await page.getByRole("button", { name: "Highlight yellow" }).click();
+    // The highlight covers exactly the selected text (its band reaches half a pixel past each end so
+    // neighbouring words join without seams); where that text sits on the page is checked just above.
     const box = (await page.locator(".rd-highlight").first().boundingBox())!;
-    const e = await expected();
-    expect(Math.abs(box.x - e.left)).toBeLessThan(1.5);
-    expect(Math.abs(box.x + box.width - e.right)).toBeLessThan(1.5);
+    const text = (await phraseRect(page, phrase))!;
+    expect(Math.abs(box.x - text.left)).toBeLessThan(1);
+    expect(Math.abs(box.x + box.width - text.right)).toBeLessThan(1);
     expect((await stored<{ quote: string }>(page, "highlights"))[0]?.quote).toBe(phrase);
   });
 }
