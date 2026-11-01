@@ -35,6 +35,17 @@ npm run dev        # opens http://localhost:5175
 
 Click **Import PDF** and pick a PDF, or use `tests/fixtures/sample.pdf` from this repo.
 
+## Put it online (so updates need no download)
+
+The app is a static site, so any static host can serve it. With Netlify (free, works with a private repo):
+
+1. Sign up at https://app.netlify.com with your GitHub account.
+2. **Add new site → Import an existing project → GitHub →** pick `prime-reader`.
+3. The settings are read from `netlify.toml` (build `npm run build -w apps/reader`, publish `apps/reader/dist`, Node 24). Click **Deploy**.
+4. From then on, every push to `main` publishes the new version in about a minute. Open your site's link and reload.
+
+Your PDFs and notes stay in your browser for that site's address, so they are separate from the ones you saved at `localhost:5175`.
+
 ## Where data is saved
 
 In your browser's IndexedDB, under the site `http://localhost:5175`, in the database `prime-reader`:

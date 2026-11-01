@@ -1,0 +1,19 @@
+# Netlify settings for PRIME Reader. Build once, serve the static files.
+[build]
+  command = "npm run build -w apps/reader"
+  publish = "apps/reader/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The app has one page; any path opens it.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# PDF.js and the fonts are fingerprinted by the build, so they can be cached for a year.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
