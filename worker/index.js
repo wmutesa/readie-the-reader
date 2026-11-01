@@ -1,17 +1,43 @@
 // Readie's Cloudflare Worker: serves the app's files, plus /api/fetch for "Open link".
 import { handleFetchProxy } from "./proxy.js";
 
+/**
+ * The desktop apps (Tauri) load the reader from their own app origin and ask this Worker to fetch
+ * links. Only these origins get cross-origin access; ordinary websites still cannot use the fetcher.
+ */
+export const DESKTOP_ORIGINS = new Set(["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"]);
+
+/** Adds the cross-origin headers for a desktop app's request; other requests are left as they are. */
+export function withDesktopAccess(request, response) {
+  const origin = request.headers.get("origin");
+  if (!origin || !DESKTOP_ORIGINS.has(origin)) return response;
+  const headers = new Headers(response.headers);
+  headers.set("access-control-allow-origin", origin);
+  headers.set("access-control-expose-headers", "content-type, x-final-url");
+  headers.append("vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/fetch") {
+      // The desktop app's browser engine asks first whether it may send the X-Prime-Reader header.
+      if (request.method === "OPTIONS") {
+        const origin = request.headers.get("origin");
+        if (!origin || !DESKTOP_ORIGINS.has(origin)) return new Response(null, { status: 403 });
+        return new Response(null, {
+          status: 204,
+          headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET", "access-control-allow-headers": "x-prime-reader", "access-control-max-age": "86400", vary: "Origin" },
+        });
+      }
       // Optional rate limit per visitor (see docs/ARCHITECTURE.md: add a "LINK_LIMITER" rate-limit binding).
       if (env.LINK_LIMITER) {
         const key = request.headers.get("cf-connecting-ip") ?? "anonymous";
         const { success } = await env.LINK_LIMITER.limit({ key });
-        if (!success) return new Response("Too many links at once. Wait a minute and try again.", { status: 429, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "60" } });
+        if (!success) return withDesktopAccess(request, new Response("Too many links at once. Wait a minute and try again.", { status: 429, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "60" } }));
       }
-      return handleFetchProxy(request);
+      return withDesktopAccess(request, await handleFetchProxy(request));
     }
     return env.ASSETS.fetch(request);
   },

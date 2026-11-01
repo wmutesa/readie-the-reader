@@ -1,0 +1,62 @@
+Readie — Proprietary Software License
+
+Copyright (c) 2026 Willy Mutesa. All rights reserved.
+
+This repository contains the source code, designs, documentation, logos and other materials of
+Readie (formerly PRIME Reader), together "the Software". The Software is proprietary. It is licensed,
+not sold, and only on the terms below. If you do not agree to them, do not use the Software.
+
+1. What you may do
+   a. Use the Readie apps (the web app, the website and the published desktop apps) for your own
+      reading and note-taking, free of charge while Readie is offered free of charge, and otherwise
+      under the plan or agreement you have with the owner.
+   b. View the source code where the owner has made it visible to you (for example, on GitHub),
+      in order to evaluate the Software, report problems or prepare a contribution.
+   c. Make a copy or fork of the repository only as far as strictly needed to prepare and submit a
+      contribution back to the owner's repository (for example, a pull request), and delete it
+      afterwards.
+
+2. What you may not do without a separate written agreement with the owner (which may require
+   payment)
+   a. Copy, modify, merge, translate or create derivative works of the Software, except as allowed
+      in section 1.c.
+   b. Distribute, publish, sublicense, sell, rent, lease, lend, host or otherwise make the Software
+      or any part of it available to others, in source or compiled form, including as a hosted or
+      online service.
+   c. Release the Software or any part of it under an open-source or other licence.
+   d. Use the Software, or any part of it, to build or offer a competing product or service.
+   e. Remove or change any copyright, licence or attribution notice, or use the names "Readie" or
+      "PRIME Reader", or their logos, other than to refer to the Software.
+   f. Work around any technical limits or licence checks in the Software.
+
+3. Contributions
+   By submitting a contribution (code, documentation, designs, translations, issues, ideas or other
+   material) to the owner's repository, you confirm that you have the right to do so, and you grant
+   the owner a perpetual, worldwide, irrevocable, royalty-free, transferable licence, with the right
+   to sublicense, to use, copy, modify, distribute and commercialise it as part of the Software or
+   otherwise, without any obligation to you. You keep any other rights in your contribution.
+
+4. Third-party components
+   The Software includes open-source components (listed in THIRD_PARTY_LICENSES.md). Each is
+   licensed under its own terms, which apply to that component and are not limited by this licence.
+
+5. Ownership
+   The owner keeps all rights, title and interest in the Software, including all intellectual
+   property rights. No rights are granted except those expressly stated here.
+
+6. Termination
+   This licence ends automatically if you break any of its terms. You must then stop using the
+   Software and delete any copies you have.
+
+7. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+8. Limitation of liability
+   TO THE EXTENT PERMITTED BY LAW, THE OWNER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+   WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR ITS USE,
+   INCLUDING LOSS OF DATA.
+
+9. Commercial licences and questions
+   For permission to do anything not allowed above, including commercial licences, write to
+   engineering.willy.mutesa@gmail.com.

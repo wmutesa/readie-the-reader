@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- **Readie for macOS and Windows**: a Tauri 2 desktop app (universal .dmg; .exe and .msi), built on
+  GitHub for each `desktop-v*` tag; download buttons on the website. Web links in the app go through
+  the reader's link fetcher, which now answers the desktop apps (and only them) across origins.
+- **Licence**: Readie is proprietary, all rights reserved (LICENSE); contribution terms in CONTRIBUTING.
+- **Production vs development**: `npm run release:check` (and CI) make sure only production files are
+  deployed; the split is documented in the architecture doc.
+- Clean-up: removed eight unused design components, the avatar images, unused design tokens and four
+  unused functions; small dependency updates (eslint, globals, fake-indexeddb, lucide-react, docx).
+- Wiki: News, Release notes, Download for macOS and Windows, and License pages.
 - PDF.js 6 (the page renderer): no eval at all, documents released through the loading task; checked
   under the production security headers (render, select, mark up, download).
 - Repository ready for contributors: contributing guide, code of conduct, support page, issue templates

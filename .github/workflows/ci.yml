@@ -27,6 +27,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Only production files ship
+        run: npm run release:check
       - name: Audit shipped dependencies
         run: npm audit --omit=dev --audit-level=high
       - run: npx playwright install --with-deps chromium

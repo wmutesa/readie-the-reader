@@ -7,8 +7,6 @@ test-results/
 .env.*
 !.env.example
 .DS_Store
-# On-device voice models (npm run voice:models)
-packages/voice/models/
 .wrangler
 # Built from WordNet by scripts/build-dictionary.mjs (npm run dev / build)
 apps/reader/public/dict/

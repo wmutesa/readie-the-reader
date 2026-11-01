@@ -24,17 +24,6 @@ export function quoteLine(quote: string, page: number): string {
 
 const QUOTE = /^“.*”\s*\(p\.\s*\d+\)$/;
 
-/** Inserts a quote into the notes at the caret, on its own line, and leaves an empty line after it to write on. */
-export function insertQuote(text: string, caret: number, quote: string, page: number): { text: string; caret: number } {
-  const at = Math.max(0, Math.min(caret, text.length));
-  const before = text.slice(0, at);
-  const after = text.slice(at);
-  const lead = before === "" ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
-  const inserted = `${lead}${quoteLine(quote, page)}`;
-  const tail = after.startsWith("\n") ? after : `\n${after}`;
-  return { text: before + inserted + tail, caret: before.length + inserted.length + 1 };
-}
-
 /** Old card notes, turned into text for the notes document (done once, when a file is first opened). */
 export function legacyNotesToText(notes: readonly NoteRecord[]): string {
   return [...notes]

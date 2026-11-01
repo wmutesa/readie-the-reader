@@ -43,5 +43,11 @@ Security problems: please do **not** open a public issue. See [SECURITY.md](SECU
 A short summary line in the imperative ("Fix highlight seams on long lines"), a blank line, then what
 changed and why. Reference issues with `#123`.
 
+## Licence of contributions
+Readie is proprietary (see [LICENSE](LICENSE)). By opening a pull request or submitting anything else
+you confirm you have the right to, and you grant the owner the rights described in LICENSE section 3
+(use, change and distribute your contribution as part of Readie). Fork the repository only to prepare a
+pull request, and delete the fork afterwards.
+
 ## Code of conduct
 Everyone taking part agrees to the [Code of Conduct](CODE_OF_CONDUCT.md).

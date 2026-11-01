@@ -1,21 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HighlightRecord, NoteRecord, SummaryRecord } from "@prime/storage";
-import { insertQuote, legacyNotesToText, notebookBlocks, notesBlocks, notesDocx, notesPdf, quoteLine } from "./notesDoc";
-
-describe("insertQuote", () => {
-  it("puts the quote on its own line at the caret, with room to write after it", () => {
-    expect(insertQuote("", 0, "the  passage", 3)).toEqual({ text: "“the passage” (p. 3)\n", caret: 21 });
-    const r = insertQuote("First thought.", 14, "Q", 2);
-    expect(r.text).toBe("First thought.\n\n“Q” (p. 2)\n");
-    expect(r.text.slice(r.caret)).toBe("");
-  });
-
-  it("can insert in the middle without joining paragraphs", () => {
-    const r = insertQuote("A\n\nB", 1, "Q", 1);
-    expect(r.text).toBe("A\n\n“Q” (p. 1)\n\nB");
-    expect(r.text.slice(r.caret)).toBe("\nB");
-  });
-});
+import { legacyNotesToText, notebookBlocks, notesBlocks, notesDocx, notesPdf, quoteLine } from "./notesDoc";
 
 describe("notebookBlocks", () => {
   it("keeps paragraphs, quotes and bullets as written", () => {

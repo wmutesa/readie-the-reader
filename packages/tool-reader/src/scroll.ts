@@ -1,20 +1,6 @@
-import { TEXT_LAYER_CLASS } from "./selection";
-
 /** Scrolls so that a page is at the top (or centred). */
 export function scrollToPage(root: HTMLElement | null, page: number, block: ScrollLogicalPosition = "start") {
   root?.querySelector<HTMLElement>(`[data-page="${page}"]`)?.scrollIntoView({ block });
-}
-
-/** Scrolls to the exact text at a page offset and flashes it, so the reader sees where it is. */
-export function scrollToOffset(root: HTMLElement | null, page: number, offset: number) {
-  const layer = root?.querySelector<HTMLElement>(`[data-page="${page}"] .${TEXT_LAYER_CLASS}`);
-  if (!layer) return;
-  const spans = Array.from(layer.querySelectorAll<HTMLElement>("[data-start]"));
-  const target = spans.find((s) => Number(s.dataset.start) <= offset && offset < Number(s.dataset.end)) ?? spans[0];
-  if (!target) return scrollToPage(root, page, "center");
-  target.scrollIntoView({ block: "center" });
-  target.classList.add("rd-flash");
-  setTimeout(() => target.classList.remove("rd-flash"), 1600);
 }
 
 /**

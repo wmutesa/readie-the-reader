@@ -1,123 +1,28 @@
-/* Readie design tokens. Source of truth: docs/DESIGN.md (tokens.test.ts checks they match).
-   Theme: light by default; dark with data-theme="dark" on <html>, or the system setting
-   when no data-theme is set. */
+/* Readie app-wide tokens, used by base.css. Pure black and white: light by default; dark with
+   data-theme="dark" on <html>, or the system setting when no data-theme is set. The reader's own
+   palette lives in packages/tool-reader/src/reader.css. */
 
 :root {
+  --wr-desk: #ffffff;
+  --wr-ink: #000000;
+  --wr-focus: #000000;
+  --wr-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --wr-font-serif: "New York", "Source Serif 4", Georgia, serif;
   color-scheme: light;
-
-  /* Surfaces and text */
-  --wr-desk: #f4f4f3;
-  --wr-lane: #fafaf9;
-  --wr-paper: #ffffff;
-  --wr-ink: #232322;
-  --wr-on-ink: #ffffff;
-  --wr-muted: #5e5e5b;
-  --wr-faint: #8a8a86;
-  --wr-line: rgba(35, 35, 34, 0.1);
-  --wr-card: rgba(35, 35, 34, 0.06);
-  --wr-toggle-off: #dadad6;
-  --wr-tooltip: #2b2b2a;
-  --wr-backdrop: rgba(20, 20, 19, 0.55);
-
-  /* Feedback (also accents) */
-  --wr-grammar: #e0612a;
-  --wr-spelling: #7b61e8;
-  --wr-clarity: #0f8a74;
-  --wr-success: #0f8a74;
-  --wr-citation: #c98a0c;
-  --wr-warning: #c98a0c;
-  --wr-danger: #d9534f;
-
-  /* Reader highlights (plain colors, no meanings) */
-  --wr-highlight-1: #fce9a6;
-  --wr-highlight-2: #cfe3f7;
-  --wr-highlight-3: #f7d4de;
-  --wr-highlight-4: #d2eddf;
-
-  /* Tool colors (chips, timeline) */
-  --wr-tool-writer: #3a3a38;
-  --wr-tool-board: #0f8a74;
-  --wr-tool-reader: #3d8bd9;
-  --wr-tool-journal: #7c5ce0;
-  --wr-tool-teach: #e0612a;
-
-  /* Journal moods: accent / tint / page */
-  --wr-mood-none-accent: #3a3a38;
-  --wr-mood-none-tint: #ececea;
-  --wr-mood-none-page: #f6f6f5;
-  --wr-mood-calm-accent: #3d8bd9;
-  --wr-mood-calm-tint: #e3f0fc;
-  --wr-mood-calm-page: #f3f8fe;
-  --wr-mood-happy-accent: #d98a1f;
-  --wr-mood-happy-tint: #fdf1dc;
-  --wr-mood-happy-page: #fff9ef;
-  --wr-mood-focused-accent: #7c5ce0;
-  --wr-mood-focused-tint: #eee8ff;
-  --wr-mood-focused-page: #f6f2ff;
-  --wr-mood-tired-accent: #4f8a72;
-  --wr-mood-tired-tint: #e4f1eb;
-  --wr-mood-tired-page: #f3f9f6;
-  --wr-mood-low-accent: #5b6b8c;
-  --wr-mood-low-tint: #e7eaf2;
-  --wr-mood-low-page: #f4f5f9;
-
-  /* Type */
-  --wr-font-ui: "Inter", system-ui, sans-serif;
-  --wr-font-serif: "Source Serif 4", Georgia, serif;
-
-  /* Shape */
-  --wr-radius-chip: 999px;
-  --wr-radius-button: 8px;
-  --wr-radius-card: 14px;
-  --wr-radius-panel: 22px;
-  --wr-radius-overlay: 24px;
-  --wr-shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --wr-shadow-overlay: 0 30px 80px rgba(0, 0, 0, 0.35);
-  --wr-ring: 0 0 0 1px var(--wr-line);
-
-  /* Spacing scale */
-  --wr-space-1: 4px;
-  --wr-space-2: 6px;
-  --wr-space-3: 8px;
-  --wr-space-4: 10px;
-  --wr-space-5: 12px;
-  --wr-space-6: 14px;
-  --wr-space-7: 18px;
-  --wr-space-8: 22px;
-  --wr-space-9: 28px;
-
-  --wr-focus: #3d8bd9;
-  --wr-motion-overlay: 180ms;
 }
 
-/* Dark values from DESIGN.md. faint, card, toggle-off and on-ink aren't listed there;
-   they are derived from the listed dark text and paper colors. */
 :root[data-theme="dark"] {
+  --wr-desk: #000000;
+  --wr-ink: #ffffff;
+  --wr-focus: #ffffff;
   color-scheme: dark;
-  --wr-desk: #1e1e1d;
-  --wr-lane: #232322;
-  --wr-paper: #2a2a29;
-  --wr-ink: #ece7dd;
-  --wr-on-ink: #232322;
-  --wr-muted: #ada9a0;
-  --wr-faint: #858179;
-  --wr-line: rgba(236, 231, 221, 0.13);
-  --wr-card: rgba(236, 231, 221, 0.08);
-  --wr-toggle-off: #4a4a47;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    --wr-desk: #000000;
+    --wr-ink: #ffffff;
+    --wr-focus: #ffffff;
     color-scheme: dark;
-    --wr-desk: #1e1e1d;
-    --wr-lane: #232322;
-    --wr-paper: #2a2a29;
-    --wr-ink: #ece7dd;
-    --wr-on-ink: #232322;
-    --wr-muted: #ada9a0;
-    --wr-faint: #858179;
-    --wr-line: rgba(236, 231, 221, 0.13);
-    --wr-card: rgba(236, 231, 221, 0.08);
-    --wr-toggle-off: #4a4a47;
   }
 }

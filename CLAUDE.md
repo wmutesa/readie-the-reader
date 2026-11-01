@@ -28,4 +28,4 @@ Also keep `README.md` (user-facing summary) and `CHANGELOG.md` in step.
 
 ## Commands
 `npm run dev` · `npm run dev:site` · `npm run check` (lint + typecheck + unit) · `npm run e2e` ·
-`npm run build` · `npm run docs:pdf`
+`npm run build` · `npm run release:check` · `npm run docs:pdf` · desktop apps: tag `desktop-vX.Y.Z`

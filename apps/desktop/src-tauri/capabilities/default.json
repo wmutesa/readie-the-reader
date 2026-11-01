@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The reader window needs no native permissions beyond the defaults.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

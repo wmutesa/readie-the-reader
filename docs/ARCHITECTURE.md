@@ -10,6 +10,10 @@ subtitle: How the reader is built, how data flows, how it is secured, and how it
 
 Last updated: 2026-11-01
 
+**Licence.** Proprietary, all rights reserved (`LICENSE`): use and viewing allowed; copying, forking
+for use, redistribution and open-sourcing need a written agreement. Third-party parts keep their own
+licences (`THIRD_PARTY_LICENSES.md`).
+
 **Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). Internal names stay as they were so
 saved data and links keep working: the repository (`wmutesa/prime-reader`), the packages (`@prime/*`),
 the IndexedDB database (`prime-reader`), the preference keys (`prime-reader:*`) and the Workers
@@ -54,6 +58,7 @@ Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 | `packages/design` | Shared tokens and small components (Overlay, Segmented…). |
 | `packages/core` | Shared types and app context. |
 | `worker/` | Cloudflare Worker: `/api/fetch` link fetcher (also used by the Vite dev server). |
+| `apps/desktop` | macOS and Windows apps: Tauri 2 shell around `apps/reader/dist` (not an npm workspace). |
 | `site/` | Public website (static), deployed as its own Worker (`wrangler.site.jsonc`). It has its own web-app manifest (`site.webmanifest`) so Readie can be installed from the site; the installed app starts at `site/app.html`, which forwards to the reader. |
 | `e2e/`, `tests/fixtures` | Playwright browser tests and their documents. |
 | `docs/` | These documents (Markdown) and their PDFs (`docs/pdf`, built by `npm run docs:pdf`). `docs/wiki/` holds the GitHub wiki pages. |
@@ -141,10 +146,21 @@ To switch on the rate limit, add to `wrangler.jsonc`:
 | Develop | `npm run dev` (reader, 5175) · `npm run dev:site` (website, 5179) |
 | Check | `npm run lint` · `npm run typecheck` · `npm test` · `npm run e2e` |
 | Build | `npm run build` (also builds the dictionary from WordNet) |
+| Release check | `npm run release:check`: only production files in `apps/reader/dist` and `site/`, no source maps or dev-server code, within Cloudflare's limits (CI runs it) |
 | Docs | `npm run docs:pdf` (Markdown → PDF in `docs/pdf`) |
 | Deploy reader | push to `main` → Cloudflare Workers Builds (`wrangler.jsonc`) |
 | Deploy website | push to `main` → second Workers project (`wrangler.site.jsonc`) once created |
-| CI | `.github/workflows/ci.yml`: lint, typecheck, unit, build, browser tests, audit, docs PDFs as an artifact |
+| CI | `.github/workflows/ci.yml`: lint, typecheck, unit, build, release check, browser tests, audit, docs PDFs as an artifact |
+| Desktop apps | tag `desktop-vX.Y.Z` → `.github/workflows/desktop.yml` builds macOS (universal .dmg) and Windows (.exe, .msi) on GitHub and publishes a release with stable file names |
+
+**Production vs development.**
+
+| Ships to users | Development only (never deployed) |
+|---|---|
+| `apps/reader/dist` + `worker/` (the reader, from `main`) | `tests/`, `e2e/`, `docs/`, `scripts/`, `.github/` |
+| `site/` (the website, from `main`) | Source maps (not built) |
+| Desktop installers (from `desktop-v*` tags) | The dev server's `/__fixtures` and local link fetching (`vite.config.ts`, `apply: "serve"`) |
+|  | Fixture generators (`tests/fixtures/make-*.py`) |
 
 ## 8. Scalability
 
@@ -159,7 +175,21 @@ To switch on the rate limit, add to `wrangler.jsonc`:
 
 ## 9. Desktop and iPad apps
 
-**Recommendation: Tauri 2** for macOS, Windows and iPadOS from the same code.
+**Tauri 2**, from the same code. **macOS and Windows are built** (`apps/desktop`, see its README);
+iPadOS is next.
+
+How the desktop apps work:
+- `apps/desktop/src-tauri` is a small Rust shell that opens one window showing the reader built into
+  the app (`apps/reader/dist`, served from the app's own origin). It is not an npm workspace, so the
+  web build never needs Rust.
+- **Web links:** the reader is built with `VITE_LINK_FETCHER` set to the reader's address, so links go
+  through the same Worker. The Worker allows cross-origin requests only from the Tauri origins
+  (`tauri://localhost`, `http(s)://tauri.localhost`).
+- **Security:** the app's CSP mirrors the web one, plus `connect-src` for the link fetcher.
+- **Downloads** go to the Downloads folder. **Storage:** IndexedDB in the app's own data folder (a
+  separate library from the browser).
+- **Signing:** not yet; installers show a first-run warning until Apple notarisation and a Windows
+  code-signing certificate are added (repository secrets).
 
 | | Tauri 2 (recommended) | Electron | Capacitor |
 |---|---|---|---|
@@ -168,7 +198,7 @@ To switch on the rate limit, add to `wrangler.jsonc`:
 | Web code reuse | Full | Full | Full |
 
 What changes in the native apps:
-- **No link proxy needed:** native HTTP (Tauri plugin) fetches pages directly — no CORS, no Worker.
+- **Later:** native HTTP (Tauri plugin) could fetch pages directly, without the Worker.
 - **Files:** native open/save dialogs and drag-and-drop; optional "keep my library in a folder".
 - **Storage:** IndexedDB inside the app's own container keeps working and is not subject to Safari's
   7-day rule; later, SQLite or files for very large libraries.
@@ -177,7 +207,7 @@ What changes in the native apps:
   inputs, Split View and larger touch targets.
 - **Distribution:** Apple Developer Program ($99/year) for the Mac App Store, notarisation and the iPad
   App Store; a code-signing certificate for Windows; Tauri's updater for desktop updates.
-- Until then, the **installable web app** (Add to Dock / Home Screen) is the desktop and iPad option.
+- Until the iPad app, the **installable web app** (Add to Home Screen) is the iPad option.
 
 ## 10. Accounts and sync (later)
 

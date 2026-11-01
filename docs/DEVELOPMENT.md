@@ -15,7 +15,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
 | Website | https://prime-reader-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
 | Repository | `wmutesa/prime-reader` (private) |
-| Checks | lint, typecheck, 105 unit tests, 52 browser tests — all passing; CI runs them on every push |
+| Checks | lint, typecheck, 95 unit tests, 52 browser tests — all passing; CI runs them on every push |
 
 ## 1. Where things stand
 
@@ -85,7 +85,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Phase | Goal | Main work |
 |---|---|---|
 | **1. Public beta (web)** | Strangers can use it safely | Blockers B1–B7, custom domain (optional), feedback loop |
-| **2. Desktop and iPad apps** | Store-ready apps from the same code | Tauri 2 (see `docs/ARCHITECTURE.md` §9), native file access, offline, signing |
+| **2. Desktop and iPad apps** | Store-ready apps from the same code | macOS and Windows built (Tauri 2, `apps/desktop`); next: signing, auto-update, native file dialogs, iPad |
 | **3. Accounts and sync** | Same library on every device | Optional accounts, end-to-end-encrypted sync (Cloudflare D1 / R2 / Durable Objects) |
 | **4. Paid plans** | Sustainable product | Pricing, store purchases, licence checks |
 
@@ -101,8 +101,12 @@ To do on github.com (settings the tools here cannot change):
   workflow publishes `docs/wiki` from then on.
 - **Discussions** (optional): Settings → Features → Discussions.
 - **Labels:** add `good first issue` and `help wanted` (they exist by default on new repositories).
-- **Licence:** choose one before the repository goes public (no `LICENSE` file yet, so nobody may reuse
-  the code).
+- **Licence:** done — proprietary, all rights reserved (`LICENSE`). Have it reviewed by a lawyer before
+  selling licences.
+- **Desktop downloads:** to let anyone download while the repository is private, create a public
+  releases repository, set the variable `RELEASES_REPO` (owner/name) and the secret `RELEASES_TOKEN`
+  (a token that can create releases there), and point `data-downloads` in `site/index.html` at it.
+- **Signing:** Apple Developer ID + notarisation (macOS) and a Windows code-signing certificate.
 - **Branch protection:** require the CI check on `main`.
 
 - Suggested GitHub description: *"Readie — a private, local-first reader for PDFs, Word files and
@@ -114,6 +118,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-11-01 | Desktop apps (Tauri 2) for macOS and Windows with a release workflow and site downloads; proprietary LICENSE; release check for production files; unused code and assets removed; dependencies updated; wiki posts. |
 | 2026-11-01 | PDF.js 5 → 6 (supersedes Dependabot #9): wrapper updated, all tests pass, verified under the real CSP; bundle +12 kB compressed, worker 1.26 MB. |
 | 2026-11-01 | Community files, issue/PR templates, CODEOWNERS, wiki pages + publishing workflow, package links, CI badge; Dependabot keeps TypeScript and Node types on their current majors. |
 | 2026-11-01 | CI green again: Dependabot updates applied on main (TypeScript 7 deferred), Actions v7, text-position tolerance 1.5 px; highlight measured against its text. |

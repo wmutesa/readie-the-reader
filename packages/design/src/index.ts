@@ -1,11 +1,4 @@
+// @prime/design holds Readie's app-wide styles (tokens, base styles, self-hosted fonts).
+// Import them once per app: `import "@prime/design/styles"`. The reader's own look lives in
+// packages/tool-reader/src/reader.css.
 export const PACKAGE_NAME = "@prime/design";
-
-export { Avatar, type AvatarProps } from "./Avatar";
-export { avatarImages, reactionImages, type AvatarImage, type Reaction } from "./avatars";
-export { Button, type ButtonProps } from "./Button";
-export { Chip, type ChipProps } from "./Chip";
-export { IconButton, type IconButtonProps } from "./IconButton";
-export { Overlay, type OverlayProps } from "./Overlay";
-export { Segmented, type SegmentedOption, type SegmentedProps } from "./Segmented";
-export { Toggle, type ToggleProps } from "./Toggle";
-export { Tooltip, type TooltipProps } from "./Tooltip";

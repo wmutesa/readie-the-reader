@@ -243,7 +243,9 @@ dictionary files; `npm run dev` and `npm run build` run it automatically (it ski
 - `packages/tool-reader`: the reader: pages, selection, notes, find, sidebar, tour, converter, exporters.
 - `packages/pdf`: the only code that talks to PDF.js, plus the page-text and anchoring logic.
 - `packages/storage`: the IndexedDB schema and migrations (append new versions, never edit shipped ones).
-- `packages/core`: app context. `packages/design`: base styles, fonts, Overlay and Segmented.
+- `packages/core`: app context. `packages/design`: app-wide base styles, tokens and self-hosted fonts.
+- `apps/desktop`: the macOS and Windows apps (Tauri 2), built by `.github/workflows/desktop.yml`.
+- `scripts/check-release.mjs`: `npm run release:check` makes sure only production files are deployed.
 
 ## Security
 
@@ -265,6 +267,12 @@ dictionary files; `npm run dev` and `npm run build` run it automatically (it ski
 The three documents in `docs/` are kept up to date with every change, and `npm run docs:pdf` rebuilds
 their PDF copies in `docs/pdf/`. CI builds them too and attaches them to each run.
 
-## Licenses
+## License
+Readie is **proprietary software** — © 2026 Willy Mutesa, all rights reserved. You may use the Readie
+apps and read this code to report problems or contribute; copying, forking for use, redistribution,
+hosting or reselling need a written (paid) agreement. See [LICENSE](LICENSE). Open-source components
+keep their own licences (below).
+
+## Third-party licenses
 
 See `THIRD_PARTY_LICENSES.md`.

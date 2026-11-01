@@ -105,11 +105,6 @@ export function markdownRuns(text: string): Run[] {
   return runs;
 }
 
-/** Removes Markdown's inline marks: **bold**, *italic*, `code`, [links](url), images. */
-export function stripInlineMarkdown(text: string): string {
-  return plain(markdownRuns(text));
-}
-
 const splitRow = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 
 export function markdownToBlocks(markdown: string): Block[] {
@@ -824,11 +819,18 @@ export function sniffType(bytes: Uint8Array, declared: string, name: string): "p
   return "text";
 }
 
+/**
+ * Where links are fetched. On the web it is this site's own /api/fetch; the desktop app has no server
+ * of its own, so its build sets VITE_LINK_FETCHER to the reader's address and asks that one.
+ */
+const LINK_FETCHER = ((import.meta.env.VITE_LINK_FETCHER as string | undefined) ?? "").replace(/\/$/, "");
+const fetchLink = (target: string) => fetch(`${LINK_FETCHER ? `${LINK_FETCHER}/` : ""}api/fetch?url=${encodeURIComponent(target)}`, { headers: { "X-Prime-Reader": "1" } });
+
 /** A picture on a web page, fetched through this site's own /api/fetch (never straight from the browser). */
 const webImage: ImageLoader = async (src) => {
   if (src.startsWith("data:")) return dataUrlImage(src);
   if (!/^https?:/i.test(src) || /\.svg(\?|$)/i.test(src)) return null;
-  const response = await fetch(`api/fetch?url=${encodeURIComponent(src)}`, { headers: { "X-Prime-Reader": "1" } });
+  const response = await fetchLink(src);
   if (!response.ok) return null;
   const declared = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const data = new Uint8Array(await response.arrayBuffer());
@@ -841,7 +843,7 @@ export async function convertUrl(input: string): Promise<Converted> {
   const url = normalizeUrl(input);
   let response: Response;
   try {
-    response = await fetch(`api/fetch?url=${encodeURIComponent(url)}`, { headers: { "X-Prime-Reader": "1" } });
+    response = await fetchLink(url);
   } catch {
     throw new Error("You seem to be offline, so the link could not be opened.");
   }

@@ -1,0 +1,89 @@
+name: Desktop apps
+
+# Builds Readie for macOS (universal .dmg) and Windows (.exe installer and .msi) with Tauri 2.
+# - Push a tag desktop-vX.Y.Z → builds and publishes a GitHub release with stable file names
+#   (Readie-macOS.dmg, Readie-Windows-setup.exe, Readie-Windows.msi), so the website can link to
+#   .../releases/latest/download/<name>.
+# - Run it by hand (Actions → Desktop apps → Run workflow) → builds and keeps the installers as
+#   workflow artifacts only.
+# Releases go to this repository unless the variable RELEASES_REPO (owner/name) and the secret
+# RELEASES_TOKEN point at a separate public repository for downloads.
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VITE_LINK_FETCHER: https://prime-reader.engineering-willy-mutesa.workers.dev
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+            args: --target universal-apple-darwin
+          - os: windows-latest
+            name: Windows
+            args: ""
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+      - run: npm ci
+      - name: Build the reader for the desktop
+        run: npm run build -w apps/reader
+      - name: Build the app
+        working-directory: apps/desktop
+        run: npx --yes @tauri-apps/cli@^2 build ${{ matrix.args }}
+      - name: Collect installers with stable names
+        shell: bash
+        run: |
+          mkdir -p out
+          if [ "${{ matrix.name }}" = "macOS" ]; then
+            cp apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/Readie-macOS.dmg
+          else
+            cp apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe out/Readie-Windows-setup.exe
+            cp apps/desktop/src-tauri/target/release/bundle/msi/*.msi out/Readie-Windows.msi
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Readie-${{ matrix.name }}
+          path: out/*
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ vars.RELEASES_REPO || github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la out
+          gh release create "$TAG" out/* --repo "$REPO" --title "Readie ${TAG#desktop-v}" \
+            --notes "Readie for macOS (universal: Apple silicon and Intel) and Windows. See the changelog for what changed. The apps are not signed yet: on macOS right-click → Open the first time; on Windows choose More info → Run anyway."

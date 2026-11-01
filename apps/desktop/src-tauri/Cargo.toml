@@ -1,0 +1,21 @@
+[package]
+name = "readie"
+version = "0.9.1"
+description = "Readie: a private reader for PDFs, Word files and web pages"
+authors = ["Willy Mutesa"]
+license-file = "../../../LICENSE"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
