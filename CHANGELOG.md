@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Desktop app: the toolbar is now the window's title bar, as in Word. On a Mac the traffic-light buttons sit
+  on the toolbar row; on Windows the toolbar has its own minimize, maximize and close buttons. The web app is unchanged.
 - Every internal name now says readie: packages `@readie/*`, `ReadieSchema`, `READIE_MIGRATIONS`, the site's theme key
   `readie-site-theme`. No change for users except the saved-data names noted above.
 - Desktop app: the first-run tour now asks where notes are saved, right after the intro (Choose folder…, or skip).

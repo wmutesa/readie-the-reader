@@ -89,6 +89,19 @@
   border: 0.5px solid var(--pr-line); background: var(--pr-bar); color: var(--pr-text); cursor: pointer;
 }
 .rd-toolbar-hide { flex: none; }
+
+/* The desktop app: the toolbar is the window's title bar (drag it by any gap between controls). */
+.rd-toolbar--app { min-height: 44px; user-select: none; -webkit-user-select: none; }
+.rd-toolbar--mac { padding-left: 84px; }            /* room for the traffic-light buttons */
+.rd-toolbar--win { padding-right: 6px; }
+.rd-caption { display: flex; align-items: center; gap: 2px; flex: none; margin-left: 4px; }
+.rd-caption button {
+  display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 32px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--pr-text); cursor: pointer;
+}
+.rd-caption button:hover { background: var(--pr-hover); }
+.rd-caption .rd-caption-close:hover { background: var(--pr-danger); color: #ffffff; }
+.rd-caption button:focus-visible { outline: 2px solid var(--pr-accent); outline-offset: -2px; }
 .rd-toolbar-end { margin-left: auto; gap: 6px; }
 .rd-library { position: relative; min-width: 0; }
 .rd-open { padding: 6px 12px !important; }

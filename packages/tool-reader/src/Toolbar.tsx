@@ -3,12 +3,13 @@ import { StrikeIcon, UnderlineIcon } from "./icons";
 import { EXPORTS, MoreMenu, type ExportFormat, type FileActions, type Theme } from "./MoreMenu";
 import { usePopover } from "./popover";
 import { usePref } from "./prefs";
+import { isDesktop, isMacApp, isWindowsApp, windowAction } from "@readie/desktop";
 
 export { usePopover };
 export type { ExportFormat };
 import {
-  Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2,
-  FileText, PanelLeft, PenLine, RectangleVertical, Search, StickyNote, X, ZoomIn, ZoomOut,
+  Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, Minus, MousePointer2,
+  FileText, PanelLeft, PenLine, RectangleVertical, Search, Square, StickyNote, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { ColorTone, HighlightColor } from "@readie/storage";
 import { ALL_COLORS, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
@@ -304,14 +305,23 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
   const [collapsed, setCollapsed] = usePref<boolean>("toolbar-collapsed", false, isCollapsed);
   const revealRef = useRef<HTMLButtonElement>(null);
   const hideRef = useRef<HTMLButtonElement>(null);
-  const cls = [p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start", collapsed && "rd-toolbar--collapsed"].filter(Boolean).join(" ");
+  // In the desktop app the bar is the window's title bar: it is a drag handle, leaves room for the Mac
+  // traffic lights, or (on Windows) carries the window's own buttons.
+  const desktop = isDesktop();
+  const cls = [
+    p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start",
+    collapsed && "rd-toolbar--collapsed",
+    desktop && "rd-toolbar--app",
+    isMacApp() && "rd-toolbar--mac",
+    isWindowsApp() && "rd-toolbar--win",
+  ].filter(Boolean).join(" ");
   // Keep keyboard focus on the button that now exists, when the bar folds or opens.
   const fold = (next: boolean) => {
     setCollapsed(next);
     requestAnimationFrame(() => (next ? revealRef : hideRef).current?.focus());
   };
   return (
-    <header className={cls}>
+    <header className={cls} data-tauri-drag-region={desktop ? "" : undefined}>
       {collapsed ? (
         <button ref={revealRef} type="button" className="rd-toolbar-reveal" aria-label="Show toolbar" aria-expanded={false} title="Show toolbar" onClick={() => fold(false)}>
           <ChevronDown size={16} aria-hidden="true" />
@@ -446,6 +456,19 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
           <ChevronUp size={16} aria-hidden="true" />
         </button>
         </>
+      )}
+      {isWindowsApp() && (
+        <div className="rd-caption">
+          <button type="button" aria-label="Minimize" title="Minimize" onClick={() => void windowAction("minimize")}>
+            <Minus size={14} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Maximize or restore" title="Maximize or restore" onClick={() => void windowAction("toggleMaximize")}>
+            <Square size={11} aria-hidden="true" />
+          </button>
+          <button type="button" className="rd-caption-close" aria-label="Close" title="Close" onClick={() => void windowAction("close")}>
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
       )}
     </header>
   );

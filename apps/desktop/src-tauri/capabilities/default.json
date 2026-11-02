@@ -1,10 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The reader window: the folder picker, and writing notes into the folder the user chose.",
+  "description": "The reader window: the folder picker, writing notes into the folder the user chose, and the window's own title bar (drag, minimize, maximize, close).",
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
     "dialog:default",
     "fs:allow-write-file"
   ]

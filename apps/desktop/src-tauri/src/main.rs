@@ -14,7 +14,7 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let handle = app.handle().clone();
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let mut window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Readie")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(720.0, 520.0)
@@ -31,8 +31,19 @@ fn main() {
                         }
                     }
                     true
-                })
-                .build()?;
+                });
+            // The reader's toolbar is the window's title bar, as in Word. On a Mac the title bar is
+            // transparent and the traffic-light buttons float over the toolbar. On Windows there is no
+            // system frame: the toolbar draws its own minimize, maximize and close buttons.
+            #[cfg(target_os = "macos")]
+            {
+                window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+            }
+            #[cfg(target_os = "windows")]
+            {
+                window = window.decorations(false);
+            }
+            window.build()?;
             Ok(())
         })
         .run(tauri::generate_context!())

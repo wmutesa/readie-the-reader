@@ -120,6 +120,7 @@ To do on github.com (settings the tools here cannot change):
 | Date | Change |
 |---|---|
 | 2026-11-02 | Desktop: notes folder — one combined PDF and/or Word file in a folder the user chooses, updated automatically (2 s after a change). Desktop-only (`@readie/desktop`, Tauri dialog and fs plugins). Runtime not yet tested on a Mac or PC; checked by the desktop build and unit tests. PR #10 (download-artifact 8) merged. |
+| 2026-11-02 | Desktop app: toolbar is the title bar (Mac overlay title bar with traffic lights; Windows window buttons drawn in the toolbar). Web app unchanged. Checked in a browser with desktop markers, and by the desktop build; not yet on a real Mac or PC. |
 | 2026-11-02 | Internal rename finished: `@readie/*` packages, `ReadieSchema`, `READIE_MIGRATIONS`, `readie-site-theme`. No old name remains in code. |
 | 2026-11-02 | Desktop tour asks where notes go (folder step after the intro); reader toolbar can fold to a strip; internal names renamed to `readie` (IndexedDB `readie-reader`, prefs `readie:`, header `X-Readie`); project workflow skill in `.claude/skills/readie-workflow/`. |
 | 2026-11-02 | Cloudflare workers renamed to `readie` and `readie-site`; all links updated. `npm run check:hosts` (in `npm run check`) keeps every workers.dev link in step with the wrangler names. Internal names (IndexedDB `prime-reader`, preference keys, package name) are unchanged so saved data is kept. |

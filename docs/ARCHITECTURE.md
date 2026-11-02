@@ -200,6 +200,10 @@ How the desktop apps work:
 - `apps/desktop/src-tauri` is a small Rust shell that opens one window showing the reader built into
   the app (`apps/reader/dist`, served from the app's own origin). It is not an npm workspace, so the
   web build never needs Rust.
+- **Title bar:** in the desktop app the reader's toolbar is the window's title bar (as in Word). On a Mac the
+  window uses an overlay title bar and the traffic-light buttons float over the toolbar; on Windows there is
+  no system frame and the toolbar draws minimize, maximize and close (`core:window` permissions in
+  `capabilities/default.json`). The web app is unchanged (`isDesktop()` decides, `packages/desktop`).
 - **Web links:** the reader is built with `VITE_LINK_FETCHER` set to the reader's address, so links go
   through the same Worker. The Worker allows cross-origin requests only from the Tauri origins
   (`tauri://localhost`, `http(s)://tauri.localhost`).

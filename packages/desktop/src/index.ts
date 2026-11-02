@@ -5,6 +5,22 @@
 /** True inside the Readie desktop apps (macOS and Windows), false in a browser. */
 export const isDesktop = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
+/** True inside the Readie app on Windows: the toolbar then draws its own window buttons. */
+export const isWindowsApp = (): boolean => isDesktop() && /Windows/.test(navigator.userAgent);
+
+/** True inside the Readie app on a Mac: the toolbar leaves room for the traffic-light buttons. */
+export const isMacApp = (): boolean => isDesktop() && /Macintosh/.test(navigator.userAgent);
+
+/** Moves the desktop window: minimize, maximize (or restore) or close. Does nothing in a browser. */
+export async function windowAction(action: "minimize" | "toggleMaximize" | "close"): Promise<void> {
+  if (!isDesktop()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const win = getCurrentWindow();
+  if (action === "minimize") await win.minimize();
+  else if (action === "toggleMaximize") await win.toggleMaximize();
+  else await win.close();
+}
+
 /** Asks the user to choose a folder. Returns its path, or null if they cancel (or outside the desktop app). */
 export async function chooseFolder(title: string): Promise<string | null> {
   if (!isDesktop()) return null;
