@@ -120,6 +120,7 @@ To do on github.com (settings the tools here cannot change):
 | Date | Change |
 |---|---|
 | 2026-11-02 | Desktop: notes folder — one combined PDF and/or Word file in a folder the user chooses, updated automatically (2 s after a change). Desktop-only (`@prime/desktop`, Tauri dialog and fs plugins). Runtime not yet tested on a Mac or PC; checked by the desktop build and unit tests. PR #10 (download-artifact 8) merged. |
+| 2026-11-02 | Website: text links get a highlighter underline on hover and focus, ↗ on links that open a new tab, 3 px focus ring. |
 | 2026-11-02 | Reader: fully rounded controls, one 22 px radius for floating surfaces, colors from palette tokens; notes page radius restored. |
 | 2026-11-02 | Website: desktop downloads before the web-app install card, renamed "Add to Home Screen or Dock". |
 | 2026-11-01 | Yellow "r." everywhere: site logo, favicons, web-app icons (icon-r-*), desktop icon; desktop 0.9.4. |

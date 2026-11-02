@@ -52,7 +52,23 @@
     a { color: inherit; }
     a, button, summary { cursor: pointer; }
     ::selection { background: var(--brand); color: #141414; }
-    :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 6px; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 6px; }
+    /* Text links: a highlighter stroke under the words, growing on hover and focus. */
+    p a:not(.btn), li a:not(.btn), .foot a:not(.btn) {
+      text-decoration: none;
+      background-image: linear-gradient(var(--hl-yellow), var(--hl-yellow));
+      background-repeat: no-repeat;
+      background-position: 0 92%;
+      background-size: 100% 0.3em;
+      transition: background-size 0.2s ease;
+    }
+    p a:not(.btn):hover, li a:not(.btn):hover, .foot a:not(.btn):hover,
+    p a:not(.btn):focus-visible, li a:not(.btn):focus-visible, .foot a:not(.btn):focus-visible {
+      background-size: 100% 0.95em;
+    }
+    /* Links that open a new tab get a small arrow. Cards and buttons already show their own. */
+    a[target="_blank"]:not(.btn):not(.mega-cta)::after { content: "\2197"; font-size: 0.78em; margin-left: 0.2em; }
+    @media (prefers-reduced-motion: reduce) { p a:not(.btn), li a:not(.btn), .foot a:not(.btn) { transition: none; } }
     .wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

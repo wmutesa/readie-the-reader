@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Website: text links show a highlighter stroke on hover and keyboard focus; links that open a new tab get a small ↗ arrow; focus ring is 3 px. Reduced motion stops the stroke animation.
 - Desktop app: **Notes folder…** (⋯ menu). Choose a folder and the formats (PDF, Word/Google Docs). All
   documents’ notes go into one combined file per format, updated a moment after each change: notes typed,
   marks made or removed, documents removed. The web app does not offer it (a browser cannot write to a folder).
