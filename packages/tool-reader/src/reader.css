@@ -97,7 +97,7 @@
 .rd-caption { display: flex; align-items: center; gap: 2px; flex: none; margin-left: 4px; }
 .rd-caption button {
   display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 32px; padding: 0;
-  border: 0; border-radius: 999px; background: transparent; color: var(--pr-text); cursor: pointer;
+  border: 0; border-radius: 0; background: transparent; color: var(--pr-text); cursor: pointer; /* Windows caption buttons are square */
 }
 .rd-caption button:hover { background: var(--pr-hover); }
 .rd-caption .rd-caption-close:hover { background: var(--pr-danger); color: #ffffff; }
