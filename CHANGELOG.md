@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Reader: fully rounded controls (buttons, search, page and zoom fields, menus, segmented controls,
+  selection bar, tour buttons); cards and floating panels share one 22 px radius; the notes page is a
+  rounded sheet again. Colors come from palette tokens (highlighter hues, warning ink, paper, faint text)
+  instead of repeated hex values, so light and dark modes stay consistent.
 - README rewritten: shorter, current downloads, run and privacy sections; old hosting steps removed.
 - LICENSE reformatted for readability (same terms): at-a-glance table, numbered sections.
 - Links point at the renamed repository, `wmutesa/readie-reader` (site downloads, README, wiki, package).

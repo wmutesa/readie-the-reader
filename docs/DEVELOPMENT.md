@@ -119,6 +119,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-11-02 | Reader: fully rounded controls, one 22 px radius for floating surfaces, colors from palette tokens; notes page radius restored. |
 | 2026-11-02 | Website: desktop downloads before the web-app install card, renamed "Add to Home Screen or Dock". |
 | 2026-11-01 | Yellow "r." everywhere: site logo, favicons, web-app icons (icon-r-*), desktop icon; desktop 0.9.4. |
 | 2026-11-01 | macOS Gatekeeper blocks the unsigned app ("Readie" Not Opened): instructions fixed (Open Anyway); notarization wired to Apple secrets (B8). Safari favicon: 192 px + yellow touch icon. |
