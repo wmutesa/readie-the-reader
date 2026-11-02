@@ -253,6 +253,7 @@ export interface ToolbarProps {
   /** True when the reader is showing dark mode (chosen, or the system's). */
   dark: boolean;
   onTour(): void;
+  onNotesFolder?(): void;
   hasPages: boolean;
   thumbsOpen: boolean;
   onThumbs(): void;
@@ -420,7 +421,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
         </>
       )}
       <div className="rd-toolbar-more">
-        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onExport={p.hasPages ? p.onExport : undefined} />
+        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onNotesFolder={p.onNotesFolder} onExport={p.hasPages ? p.onExport : undefined} />
       </div>
     </header>
   );

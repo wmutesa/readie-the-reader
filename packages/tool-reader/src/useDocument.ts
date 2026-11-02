@@ -3,6 +3,7 @@ import { openPdf, type PdfDocument, type PdfInfo } from "@prime/pdf";
 import type { Database, PrimeSchema } from "@prime/storage";
 import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
+import { notesChanged } from "./notesFolder";
 
 export interface FileInfo {
   id: string;
@@ -200,6 +201,7 @@ export function useDocument(db: Database<PrimeSchema>) {
         for (const record of await collection.where("fileId", id)) await collection.delete(record.id);
       }
       await db.collection("readerFiles").delete(id);
+      notesChanged();
       const remaining = files.filter((f) => f.id !== id);
       setFiles(remaining);
       if (active?.id === id) {

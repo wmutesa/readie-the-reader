@@ -336,6 +336,14 @@ test("notes are one free page: write your thoughts anywhere, and Note quotes a p
   await expect(page.locator(".rd-note")).toHaveCount(0); // no cards
 });
 
+test("the notes folder option is for the desktop app only; the web app does not offer it", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("menuitem", { name: "Intro and tour" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Notes folder…" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+});
+
 test("the docked notes panel stretches from its left edge and keeps its width", async ({ page }) => {
   await openSample(page);
   const panel = page.locator(".rd-panel--docked");

@@ -14,6 +14,7 @@ Every library and font bundled in Readie, with its license. Check this list befo
 | WordNet 3.1 (wordnet-db) | 3.1.14 | WordNet License (Princeton, permissive; notice below) | dictionary data built by `scripts/build-dictionary.mjs`, served from `/dict/` |
 | Lucide (lucide-react) | 1.66.0 | ISC | `@prime/tool-reader` (toolbar and panel icons) |
 | PDF.js data files (copied by `scripts/copy-pdf-assets.mjs`, served from `/pdfjs/`): standard fonts (Foxit, Liberation Sans), Adobe CMaps, a colour profile, and the OpenJPEG, JBIG2 and qcms WebAssembly decoders | 6.4.299 | Apache-2.0 (PDF.js); each part's own licence ships next to it (`LICENSE_*` files: Liberation SIL OFL 1.1, OpenJPEG BSD-2-Clause, qcms MIT, and others) | `@prime/pdf`, loaded only when a document needs them |
+| Tauri plugins and API (`@tauri-apps/plugin-dialog` 2.8.4, `@tauri-apps/plugin-fs` 2.7.1, `@tauri-apps/api` 2.12.4; Rust `tauri-plugin-dialog`, `tauri-plugin-fs`) | 2.x | MIT OR Apache-2.0 | `@prime/desktop` (desktop app only: folder picker and writing the notes folder) |
 | pdf-lib | 1.17.1 | MIT | `@prime/tool-reader` (makes PDFs from other documents; draws annotations into downloaded PDFs) |
 | mammoth | 1.13.0 | BSD-2-Clause | `@prime/tool-reader` (reads Word .docx), loaded only when a .docx is opened |
 | mammoth's bundled libraries: JSZip (used under MIT), @xmldom/xmldom, underscore, xmlbuilder, base64-js (MIT); lop, dingbat-to-unicode (BSD-2-Clause) | see package-lock.json | MIT / BSD-2-Clause | inside mammoth |

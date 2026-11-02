@@ -21,6 +21,8 @@ import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTo
 import type { PendingSelection, SelectionPiece } from "./types";
 import { useAnnotations } from "./useAnnotations";
 import { useNotebook } from "./useNotebook";
+import { useNotesFolder } from "./notesFolder";
+import { NotesFolderDialog } from "./NotesFolderDialog";
 import type { ActiveFile } from "./useDocument";
 import { fitScale, MAX_SCALE, MIN_SCALE, stepScale } from "./zoom";
 
@@ -101,6 +103,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const { highlights, summaries, drawings } = annotations;
   const notebook = useNotebook(db, active?.id ?? null);
 
+  const [folderOpen, setFolderOpen] = useState(false);
   const [tool, setTool] = usePref<Tool>("tool", "select", isTool);
   const [color, setColorPref] = usePref<HighlightColor>("color", "yellow", isColor);
   const [tone, setTone] = usePref<ColorTone>("tone", "light", isTone);
@@ -112,6 +115,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [theme, setTheme] = usePref<Theme>("theme", "light", isTheme);
   const systemDark = useSyncExternalStore(subscribeDark, systemIsDark, () => false);
   const dark = theme === "dark" || (theme === "system" && systemDark);
+  const notesFolder = useNotesFolder(db, dark);
 
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -514,6 +518,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         onTheme={setTheme}
         dark={dark}
         onTour={onTour}
+        onNotesFolder={() => setFolderOpen(true)}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
@@ -663,6 +668,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       )}
 
 
+      {folderOpen && <NotesFolderDialog settings={notesFolder.settings} status={notesFolder.status} onSave={(next) => { void notesFolder.update(next); if (next || !notesFolder.settings) setFolderOpen(false); }} onClose={() => setFolderOpen(false)} />}
     </div>
   );
 }

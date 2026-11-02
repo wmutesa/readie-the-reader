@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, Sun, Trash2, FolderOpen } from "lucide-react";
 import { ACCEPTED_FILES } from "./fileTypes";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
+import { isDesktop } from "@prime/desktop";
 
 export type Theme = "light" | "dark" | "system";
 
@@ -31,12 +32,14 @@ export interface MoreMenuProps {
   theme: Theme;
   onTheme(theme: Theme): void;
   onTour(): void;
+  /** Desktop app only: choose a folder for the notes. */
+  onNotesFolder?(): void;
   /** Shown in this menu only when the toolbar is too narrow to show them itself. */
   onExport?(format: ExportFormat): void;
 }
 
 /** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, Download. */
-export function MoreMenu({ file, theme, onTheme, onTour, onExport }: MoreMenuProps) {
+export function MoreMenu({ file, theme, onTheme, onTour, onNotesFolder, onExport }: MoreMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [linking, setLinking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -145,6 +148,12 @@ export function MoreMenu({ file, theme, onTheme, onTour, onExport }: MoreMenuPro
             </button>
           ))}
           <div className="rd-menu-sep" role="separator" />
+          {onNotesFolder && isDesktop() && (
+            <button type="button" role="menuitem" onClick={item(onNotesFolder)}>
+              <span className="rd-menu-check"><FolderOpen size={14} aria-hidden="true" /></span>
+              Notes folder…
+            </button>
+          )}
           <button type="button" role="menuitem" onClick={item(onTour)}>
             <span className="rd-menu-check"><Compass size={14} aria-hidden="true" /></span>
             Intro and tour

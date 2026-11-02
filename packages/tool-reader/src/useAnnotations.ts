@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { notesChanged } from "./notesFolder";
 import type { Database, DrawingRecord, HighlightRecord, NoteRecord, PrimeSchema, SummaryRecord } from "@prime/storage";
 
 export interface Annotations {
@@ -87,6 +88,7 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
   const addHighlights = useCallback(
     async (records: HighlightRecord[]) => {
       for (const record of records) await db.collection("highlights").put(record);
+      notesChanged();
       change((prev) => ({ ...prev, highlights: [...prev.highlights, ...records] }));
     },
     [db, change],
@@ -95,6 +97,7 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
   const removeHighlight = useCallback(
     async (id: string) => {
       await db.collection("highlights").delete(id);
+      notesChanged();
       change((prev) => ({ ...prev, highlights: prev.highlights.filter((h) => h.id !== id) }));
     },
     [db, change],
@@ -106,6 +109,7 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
       if (!existing) return;
       const next = { ...existing, ...patch };
       await db.collection("highlights").put(next);
+      notesChanged();
       change((prev) => ({ ...prev, highlights: prev.highlights.map((h) => (h.id === id ? next : h)) }));
     },
     [db, change, loaded, fileId],
@@ -202,6 +206,7 @@ export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null)
       const d = new Set(ds);
       change((prev) => ({ ...prev, highlights: prev.highlights.filter((x) => !h.has(x.id)), drawings: prev.drawings.filter((x) => !d.has(x.id)) }));
       for (const id of hs) await db.collection("highlights").delete(id);
+      notesChanged();
       for (const id of ds) await db.collection("drawings").delete(id);
     },
     [db, change],

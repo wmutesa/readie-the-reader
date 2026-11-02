@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Desktop app: **Notes folder…** (⋯ menu). Choose a folder and the formats (PDF, Word/Google Docs). All
+  documents’ notes go into one combined file per format, updated a moment after each change: notes typed,
+  marks made or removed, documents removed. The web app does not offer it (a browser cannot write to a folder).
 - Reader: fully rounded controls (buttons, search, page and zoom fields, menus, segmented controls,
   selection bar, tour buttons); cards and floating panels share one 22 px radius; the notes page is a
   rounded sheet again. Colors come from palette tokens (highlighter hues, warning ink, paper, faint text)

@@ -183,27 +183,56 @@ const subtitle = (fileName: string) => `${fileName} · Readie · ${new Date().to
 
 /** The notes as a PDF. */
 export async function notesPdf(input: NotesInput): Promise<ArrayBuffer> {
-  const blocks = notesBlocks(input);
   const { blocksToPdf } = await import("./convert"); // the PDF maker loads only when needed
-  return blocksToPdf(blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." }], { title: `Notes: ${docTitle(input.fileName)}`, subtitle: subtitle(input.fileName) }, { dark: input.dark });
+  return blocksToPdf(withPlaceholder(notesBlocks(input)), { title: `Notes: ${docTitle(input.fileName)}`, subtitle: subtitle(input.fileName) }, { dark: input.dark });
 }
 
 /** The notes as a Word document (.docx). Google Docs, Pages and LibreOffice open it too. */
 export async function notesDocx(input: NotesInput): Promise<Blob> {
+  return blocksToDocx(withPlaceholder(notesBlocks(input)), { title: `Notes: ${docTitle(input.fileName)}`, subtitle: subtitle(input.fileName), dark: !!input.dark });
+}
+
+const withPlaceholder = (blocks: Block[]): Block[] => (blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." }]);
+
+/**
+ * Every document's notes in one list, each under its file name: the "one combined file" that Readie
+ * keeps in a notes folder. Documents without notes, summaries or marks are left out.
+ */
+export function combinedBlocks(inputs: readonly NotesInput[]): Block[] {
+  const blocks: Block[] = [];
+  for (const input of inputs) {
+    const own = notesBlocks(input);
+    if (own.length) blocks.push({ kind: "heading", level: 1, text: docTitle(input.fileName) }, ...own);
+  }
+  return blocks;
+}
+
+/** The combined notes as a PDF. */
+export async function combinedNotesPdf(inputs: readonly NotesInput[], dark: boolean): Promise<ArrayBuffer> {
+  const { blocksToPdf } = await import("./convert");
+  return blocksToPdf(withPlaceholder(combinedBlocks(inputs)), { title: "Readie notes", subtitle: `All documents · ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}` }, { dark });
+}
+
+/** The combined notes as a Word document. */
+export async function combinedNotesDocx(inputs: readonly NotesInput[], dark: boolean): Promise<Blob> {
+  return blocksToDocx(withPlaceholder(combinedBlocks(inputs)), { title: "Readie notes", subtitle: `All documents · ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}`, dark });
+}
+
+/** Writes blocks as a Word document (shared by the single-document and combined exports). */
+export async function blocksToDocx(blocks: Block[], opts: { title: string; subtitle: string; dark: boolean }): Promise<Blob> {
   const { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import("docx");
   const font = "Times New Roman";
-  const dark = !!input.dark;
+  const dark = opts.dark;
   const ink = dark ? "FFFFFF" : "000000";
   const muted = (light: string) => (dark ? "BBBBBB" : light);
-  const text = (t: string, opts: { italics?: boolean; bold?: boolean; color?: string; size?: number } = {}) =>
-    t.split("\n").map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0, font, size: opts.size ?? 24, color: ink, ...opts }));
+  const text = (t: string, o: { italics?: boolean; bold?: boolean; color?: string; size?: number } = {}) =>
+    t.split("\n").map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0, font, size: o.size ?? 24, color: ink, ...o }));
   const children = [
-    new Paragraph({ heading: HeadingLevel.TITLE, children: text(`Notes: ${docTitle(input.fileName)}`, { size: 40 }) }),
-    new Paragraph({ spacing: { after: 240 }, children: text(subtitle(input.fileName), { color: muted("666666"), size: 20 }) }),
+    new Paragraph({ heading: HeadingLevel.TITLE, children: text(opts.title, { size: 40 }) }),
+    new Paragraph({ spacing: { after: 240 }, children: text(opts.subtitle, { color: muted("666666"), size: 20 }) }),
   ];
-  const blocks = notesBlocks(input);
-  for (const b of blocks.length ? blocks : [{ kind: "paragraph", text: "No notes yet." } as Block]) {
-    if (b.kind === "heading") children.push(new Paragraph({ heading: b.level <= 2 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_3, spacing: { before: 240, after: 120 }, children: text(b.text, { bold: true, size: b.level <= 2 ? 30 : 24 }) }));
+  for (const b of blocks) {
+    if (b.kind === "heading") children.push(new Paragraph({ heading: b.level <= 2 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_3, spacing: { before: 240, after: 120 }, children: text(b.text, { bold: true }) }));
     else if (b.kind === "quote") children.push(new Paragraph({ indent: { left: 567 }, spacing: { after: 120 }, children: text(b.text, { italics: true, color: muted("444444") }) }));
     else if (b.kind === "item") children.push(new Paragraph({ bullet: { level: 0 }, children: text(b.text) }));
     else if (b.kind === "rule") children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: text("* * *") }));
@@ -211,7 +240,7 @@ export async function notesDocx(input: NotesInput): Promise<Blob> {
   }
   const doc = new Document({
     creator: "Readie",
-    title: `Notes: ${docTitle(input.fileName)}`,
+    title: opts.title,
     ...(dark ? { background: { color: "000000" } } : {}),
     sections: [{ children }],
   });

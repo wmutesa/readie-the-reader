@@ -787,3 +787,18 @@
 /* The reader fills the window; documents scroll inside their own area. The page itself never scrolls
    sideways (Safari counted invisible text-layer overflow as page width on narrow windows). */
 html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }
+
+/* ---------- Notes folder dialog (desktop app) ---------- */
+.rd-folder-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.45); animation: rd-fade 0.18s ease both; }
+.rd-folder { width: min(440px, 100%); padding: 22px 22px 18px; border-radius: 22px; background: var(--pr-surface); color: var(--pr-text); box-shadow: var(--pr-float-shadow); display: flex; flex-direction: column; gap: 14px; }
+.rd-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rd-folder-head h2 { margin: 0; font: 600 16px/1.2 var(--pr-font); }
+.rd-folder-lede { margin: 0; color: var(--pr-muted); font-size: 13px; }
+.rd-folder-pick { font: inherit; font-size: 13px; text-align: left; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--pr-hover); color: var(--pr-text); overflow-wrap: anywhere; }
+.rd-folder-formats { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.rd-folder-formats legend { padding: 0; margin-bottom: 6px; font: 600 11px/1 var(--pr-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pr-faint); }
+.rd-folder-formats label { display: flex; align-items: center; gap: 8px; }
+.rd-folder-status { margin: 0; font-size: 12.5px; color: var(--pr-muted); overflow-wrap: anywhere; }
+.rd-folder-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.rd-folder-stop { font: inherit; font-size: 13px; padding: 9px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--pr-danger); }
+.rd-folder-actions .rd-primary:disabled { opacity: 0.4; }

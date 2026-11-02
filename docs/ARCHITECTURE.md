@@ -104,6 +104,13 @@ even if offsets drift. Pen and marker strokes are stored in PDF points; the high
 paper stores a marker stroke. Highlight boxes on one line are merged into one band, so there are no seams.
 Clicking a mark does nothing; only the eraser removes marks.
 
+**Notes folder (desktop app).** `packages/tool-reader/src/notesFolder.ts` gathers every document’s notes,
+summaries and marks, builds one combined document per chosen format (`combinedNotesPdf` /
+`combinedNotesDocx`, the same writers as the single-document downloads) and writes it with
+`@prime/desktop`. Writes are debounced (`SAVE_DELAY_MS`, 2 s) and never overlap. Writing happens only in the desktop
+app: the Tauri permissions allow the folder picker and writing a file (`fs:allow-write-file`); the folder the
+user picks is the only place written. Browsers never see this feature. Journal content is not involved.
+
 **Notes editor.** A `contenteditable` page using the browser's rich-text commands, kept flat (one block
 per line: paragraphs, headings, lists, boxes, dividers). Pasted text comes in plain. Downloads read the
 HTML with `DOMParser` into the same blocks the PDF and Word writers use.

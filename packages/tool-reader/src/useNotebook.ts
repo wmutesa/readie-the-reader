@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Database, PrimeSchema } from "@prime/storage";
 import { legacyNotesToText } from "./notesDoc";
+import { notesChanged } from "./notesFolder";
 
 export interface Notebook {
   text: string;
@@ -28,6 +29,7 @@ export function useNotebook(db: Database<PrimeSchema>, fileId: string | null): N
     pending.current = null;
     if (!p) return;
     await db.collection("notebooks").put({ id: p.fileId, fileId: p.fileId, text: p.text, updatedAt: Date.now() });
+    notesChanged();
     if (!pending.current) setSaving(false);
   }, [db]);
 
