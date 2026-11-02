@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Copy, StickyNote, X } from "lucide-react";
 import { StrikeIcon, UnderlineIcon } from "./icons";
-import type { ColorTone, HighlightColor, MarkupStyle } from "@prime/storage";
+import type { ColorTone, HighlightColor, MarkupStyle } from "@readie/storage";
 import { fillColor, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
 import type { Definition } from "./dictionary";
 import type { PendingSelection } from "./types";

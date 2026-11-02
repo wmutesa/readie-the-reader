@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { chooseFolder } from "@prime/desktop";
+import { chooseFolder } from "@readie/desktop";
 import type { NotesFolderSettings, NotesFormat } from "./notesFolder";
 
 export interface NotesFolderDialogProps {

@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@prime/storage";
+export const PACKAGE_NAME = "@readie/storage";
 
 export {
   databaseName,
@@ -12,8 +12,8 @@ export {
 } from "./database";
 
 export {
-  PRIME_MIGRATIONS,
-  openPrimeDatabase,
+  READIE_MIGRATIONS,
+  openReadieDatabase,
   type ColorTone,
   type DrawingRecord,
   type DrawingTool,
@@ -23,7 +23,7 @@ export {
   type NoteKind,
   type NotebookRecord,
   type NoteRecord,
-  type PrimeSchema,
+  type ReadieSchema,
   type ReaderFileRecord,
   type ReplyRecord,
   type SummaryRecord,

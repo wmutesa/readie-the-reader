@@ -1,4 +1,4 @@
-import type { AppContextValue } from "@prime/core";
+import type { AppContextValue } from "@readie/core";
 
 export const APP_NAME = "Readie";
 

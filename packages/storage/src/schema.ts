@@ -1,7 +1,7 @@
 // Readie's data model. Every store is declared here, in one ordered list of versions, so the
 // app's single database upgrades consistently. Append new versions at the end; never edit one that
 // has shipped.
-import type { AppId } from "@prime/core";
+import type { AppId } from "@readie/core";
 import { openDatabase, type Database, type Migration } from "./database";
 
 /** The markup colors. They carry no meaning. (The first four are the original highlight colors.) */
@@ -29,7 +29,7 @@ export interface ReaderFileRecord {
 
 /**
  * A highlight on a PDF page. start/end are character offsets into the page's text (see
- * @prime/pdf textModel); quote, prefix and suffix let us find the text again if it moves.
+ * @readie/pdf textModel); quote, prefix and suffix let us find the text again if it moves.
  */
 export interface HighlightRecord {
   id: string;
@@ -126,7 +126,7 @@ interface RemovedRecord {
   [field: string]: unknown;
 }
 
-export interface PrimeSchema {
+export interface ReadieSchema {
   readerFiles: ReaderFileRecord;
   highlights: HighlightRecord;
   readerNotes: NoteRecord;
@@ -138,7 +138,7 @@ export interface PrimeSchema {
   classmateMemory: RemovedRecord;
 }
 
-export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
+export const READIE_MIGRATIONS: readonly Migration<ReadieSchema>[] = [
   {
     version: 1,
     stores: {
@@ -178,6 +178,6 @@ export const PRIME_MIGRATIONS: readonly Migration<PrimeSchema>[] = [
   },
 ];
 
-export function openPrimeDatabase(appId: AppId): Database<PrimeSchema> {
-  return openDatabase<PrimeSchema>({ appId, migrations: PRIME_MIGRATIONS });
+export function openReadieDatabase(appId: AppId): Database<ReadieSchema> {
+  return openDatabase<ReadieSchema>({ appId, migrations: READIE_MIGRATIONS });
 }

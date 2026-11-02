@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { pageBox, resolveAnchor, stripsFor, TEXT_ASCENT, type PdfPage, type ScreenBox } from "@prime/pdf";
-import type { ColorTone, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@prime/storage";
+import { pageBox, resolveAnchor, stripsFor, TEXT_ASCENT, type PdfPage, type ScreenBox } from "@readie/pdf";
+import type { ColorTone, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@readie/storage";
 import { fillColor, INK_COLORS } from "./colors";
 import { densify, eraseFromStroke, pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
 import type { Match } from "./search";

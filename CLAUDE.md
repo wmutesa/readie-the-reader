@@ -18,7 +18,7 @@ Also keep `README.md` (user-facing summary) and `CHANGELOG.md` in step.
 - Local-first: never send documents, notes or marks to any server. The only server code is
   `worker/` (static files + `/api/fetch`). No analytics, trackers or third-party services.
 - Wrap libraries: PDF.js only in `packages/pdf`, Dexie only in `packages/storage`.
-- Storage: append a new version to `PRIME_MIGRATIONS`; never edit a shipped one.
+- Storage: append a new version to `READIE_MIGRATIONS`; never edit a shipped one.
 - Security headers live in `apps/reader/public/_headers` and `site/_headers`; keep the CSP strict
   (no inline scripts, no eval). Test new features under it (`wrangler dev` serves the real headers).
 - Heavy libraries load lazily (`await import(...)`); keep the main bundle small (see LIMITS §1).

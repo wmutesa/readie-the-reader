@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { deleteDatabase, openPrimeDatabase, type HighlightRecord, type NoteRecord } from "@prime/storage";
+import { deleteDatabase, openReadieDatabase, type HighlightRecord, type NoteRecord } from "@readie/storage";
 import { useAnnotations } from "./useAnnotations";
 
 afterEach(() => deleteDatabase("reader"));
@@ -17,7 +17,7 @@ const comment: NoteRecord = {
 
 describe("useAnnotations", () => {
   it("saves highlights, notes, replies and resolving, and brings them back after a reload", async () => {
-    const db = openPrimeDatabase("reader");
+    const db = openReadieDatabase("reader");
     const first = renderHook(() => useAnnotations(db, "f1"));
     await waitFor(() => expect(first.result.current.ready).toBe(true));
 
@@ -44,7 +44,7 @@ describe("useAnnotations", () => {
   });
 
   it("keeps each file's annotations apart and removes what is deleted", async () => {
-    const db = openPrimeDatabase("reader");
+    const db = openReadieDatabase("reader");
     const hook = renderHook(({ id }) => useAnnotations(db, id), { initialProps: { id: "f1" } });
     await waitFor(() => expect(hook.result.current.ready).toBe(true));
     await act(async () => {

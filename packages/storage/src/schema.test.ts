@@ -1,13 +1,13 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { deleteDatabase, openDatabase } from "./database";
-import { PRIME_MIGRATIONS, type PrimeSchema } from "./schema";
+import { READIE_MIGRATIONS, type ReadieSchema } from "./schema";
 
 afterEach(() => deleteDatabase("reader"));
 
-describe("PRIME_MIGRATIONS", () => {
+describe("READIE_MIGRATIONS", () => {
   it("upgrades a version 2 database to version 3 and keeps the Reader's data", async () => {
-    const v2 = openDatabase<PrimeSchema>({ appId: "reader", migrations: PRIME_MIGRATIONS.slice(0, 2) });
+    const v2 = openDatabase<ReadieSchema>({ appId: "reader", migrations: READIE_MIGRATIONS.slice(0, 2) });
     await v2.collection("readerFiles").put({
       id: "f", name: "a.pdf", data: new ArrayBuffer(4), pageCount: 1, lastPage: 1, addedAt: 1,
     });
@@ -16,7 +16,7 @@ describe("PRIME_MIGRATIONS", () => {
     });
     v2.close();
 
-    const v3 = openDatabase<PrimeSchema>({ appId: "reader", migrations: PRIME_MIGRATIONS });
+    const v3 = openDatabase<ReadieSchema>({ appId: "reader", migrations: READIE_MIGRATIONS });
     expect((await v3.collection("readerFiles").get("f"))?.name).toBe("a.pdf");
     expect(await v3.collection("highlights").count()).toBe(1);
     expect(await v3.collection("readerNotes").count()).toBe(0);

@@ -2,7 +2,7 @@
 // Quoting a passage drops a line like  “the passage” (p. 3)  into it. This module turns that text,
 // plus summaries and marked passages, into the export formats: PDF, Word (.docx) and Google Docs
 // (a .docx file, which Google Docs opens directly).
-import type { HighlightRecord, NoteRecord, SummaryRecord } from "@prime/storage";
+import type { HighlightRecord, NoteRecord, SummaryRecord } from "@readie/storage";
 import type { Block } from "./convert";
 
 export interface NotesInput {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { openPdf, type PdfDocument, type PdfInfo } from "@prime/pdf";
-import type { Database, PrimeSchema } from "@prime/storage";
+import { openPdf, type PdfDocument, type PdfInfo } from "@readie/pdf";
+import type { Database, ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
@@ -18,7 +18,7 @@ export interface FileInfo {
 export interface DocumentInfo extends PdfInfo {
   fileSize: number;
   addedAt: number;
-  sourceType: NonNullable<import("@prime/storage").ReaderFileRecord["sourceType"]>;
+  sourceType: NonNullable<import("@readie/storage").ReaderFileRecord["sourceType"]>;
   sourceUrl?: string;
 }
 
@@ -45,7 +45,7 @@ function messageOf(error: unknown): string {
 }
 
 /** The reader's library: the saved PDFs, the one that is open, and the actions on them. */
-export function useDocument(db: Database<PrimeSchema>) {
+export function useDocument(db: Database<ReadieSchema>) {
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [active, setActive] = useState<ActiveFile | null>(null);
   const [loading, setLoading] = useState(true);

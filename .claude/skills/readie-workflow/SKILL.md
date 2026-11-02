@@ -105,9 +105,9 @@ Do not chain several steps without a checkpoint. If the owner says "go on" for a
   `apps/desktop/src-tauri/capabilities/default.json`. The Rust code compiles on GitHub; runtime writing into a
   folder is still untested on a real Mac or PC.
 - **Worker header:** the link fetcher accepts `X-Readie: 1` and still accepts the old `X-Prime-Reader: 1`
-  for copies loaded before the rename. Remove the old name later.
-- **Internal names:** `@prime/*` package scopes and `PRIME_MIGRATIONS` still use the old prefix. They
-  are code-only; renaming them touches every import. Do it as its own approved step.
+  for copies loaded before the rename. Remove the old name once no old copy is in use.
+- **Internal names:** all internal names are `readie` now (`@readie/*`, `ReadieSchema`, `READIE_MIGRATIONS`).
+  The only old name left in code is the link fetcher's fallback for the `X-Prime-Reader` header.
 - **Browser tests:** the desktop-only parts (folder dialog, desktop tour step) cannot run in the browser
   test. Cover them with unit tests of the pure logic and tell the owner what is untested.
 
@@ -118,5 +118,5 @@ Do not chain several steps without a checkpoint. If the owner says "go on" for a
 - Accounts, sync and cloud connectors (Drive, OneDrive): report written earlier; needs rule changes first.
 - Monetization and paid plans: undecided.
 - Notarization for the Mac app: needs an Apple Developer account.
-- Rename `@prime/*` packages to `@readie/*` (code-only, one approved step).
+- Rename `@readie/*` packages to `@readie/*` (code-only, one approved step).
 - Keep `docs/DEVELOPMENT.md` as the place for anything not yet built.

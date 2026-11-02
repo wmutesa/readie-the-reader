@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@prime/core";
+export const PACKAGE_NAME = "@readie/core";
 
 export {
   AppContextProvider,

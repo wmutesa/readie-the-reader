@@ -3,7 +3,7 @@ import { addStreamIteration } from "./streamPolyfill";
 import { buildPageText, type PageText } from "./textModel";
 
 export * from "./textModel";
-export const PACKAGE_NAME = "@prime/pdf";
+export const PACKAGE_NAME = "@readie/pdf";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfjsPromise: Promise<PdfJs> | null = null;

@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Readie" />
   <script>
     // Light by default; dark only when chosen with the switch (remembered on this device).
-    try { if (localStorage.getItem("prime-site-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
+    try { if (localStorage.getItem("readie-site-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
   </script>
   <style>
     /* ======================================================================
@@ -888,7 +888,7 @@
     };
     const setTheme = (dark) => {
       if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
-      try { localStorage.setItem("prime-site-theme", dark ? "dark" : "light"); } catch {}
+      try { localStorage.setItem("readie-site-theme", dark ? "dark" : "light"); } catch {}
       syncTheme();
     };
     syncTheme();

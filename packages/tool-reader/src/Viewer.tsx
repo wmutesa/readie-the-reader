@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@prime/pdf";
-import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
+import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@readie/pdf";
+import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema } from "@readie/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
 import { docTitle as baseName, notesDocx, notesPdf } from "./notesDoc";
@@ -63,7 +63,7 @@ interface Pinch {
 }
 
 export interface ViewerProps {
-  db: Database<PrimeSchema>;
+  db: Database<ReadieSchema>;
   active: ActiveFile | null;
   loading: boolean;
   error: string | null;

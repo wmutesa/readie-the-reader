@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPageText } from "@prime/pdf";
+import { buildPageText } from "@readie/pdf";
 import { textBoxes, type Measure } from "./exportPdf";
 import type { LoadedPage } from "./types";
 

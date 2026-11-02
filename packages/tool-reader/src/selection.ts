@@ -1,6 +1,6 @@
 // Turns a browser text selection in the Reader into exact page offsets.
 // Each page has a text layer made of <span data-start data-end> elements, one per PDF text
-// item. Their data-start/data-end are the same offsets as @prime/pdf's page text, so a point
+// item. Their data-start/data-end are the same offsets as @readie/pdf's page text, so a point
 // in a span maps straight to a character position on the page.
 
 export const TEXT_LAYER_CLASS = "rd-textlayer";

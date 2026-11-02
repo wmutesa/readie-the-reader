@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { isDesktop } from "@prime/desktop";
-import type { Database, PrimeSchema } from "@prime/storage";
+import { isDesktop } from "@readie/desktop";
+import type { Database, ReadieSchema } from "@readie/storage";
 import { LibraryMenu } from "./LibraryMenu";
 import { NotesFolderDialog } from "./NotesFolderDialog";
 import { useNotesFolder } from "./notesFolder";
@@ -12,7 +12,7 @@ import { Viewer } from "./Viewer";
 import "./reader.css";
 
 export interface ReaderViewProps {
-  db: Database<PrimeSchema>;
+  db: Database<ReadieSchema>;
 }
 
 // The desktop app adds a step that asks where notes are saved; the web app's tour is unchanged.

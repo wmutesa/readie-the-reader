@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cappedPixelRatio, MAX_CANVAS_PIXELS, PACKAGE_NAME, parsePdfDate } from "./index";
 
-describe("@prime/pdf", () => {
+describe("@readie/pdf", () => {
   it("loads", () => {
-    expect(PACKAGE_NAME).toBe("@prime/pdf");
+    expect(PACKAGE_NAME).toBe("@readie/pdf");
   });
 });
 

@@ -1,4 +1,4 @@
-import type { ColorTone, HighlightColor } from "@prime/storage";
+import type { ColorTone, HighlightColor } from "@readie/storage";
 
 /** Light fills for highlights and the marker (drawn under the ink, so text stays readable). */
 export const HIGHLIGHT_COLORS: Record<HighlightColor, string> = {

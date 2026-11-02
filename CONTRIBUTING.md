@@ -32,7 +32,7 @@ Security problems: please do **not** open a public issue. See [SECURITY.md](SECU
 - **Local-first.** Never send documents, notes or marks to a server. The only server code is
   `worker/` (static files and `/api/fetch` for web links). No analytics, trackers or outside services.
 - **Wrapped libraries.** PDF.js only in `packages/pdf`, Dexie only in `packages/storage`.
-- **Storage.** Append a new version to `PRIME_MIGRATIONS`; never edit a shipped one.
+- **Storage.** Append a new version to `READIE_MIGRATIONS`; never edit a shipped one.
 - **Security headers.** Keep the CSP strict (no inline scripts in the reader, no eval).
 - **Small bundle.** Heavy libraries load lazily (`await import(...)`).
 - **Design.** Black and white with light highlighter accents; rounded (pill) controls; real buttons,

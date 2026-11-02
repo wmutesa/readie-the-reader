@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@prime/tool-reader";
+export const PACKAGE_NAME = "@readie/tool-reader";
 
 export { ReaderView, type ReaderViewProps } from "./ReaderView";
 export { HIGHLIGHT_COLORS } from "./colors";

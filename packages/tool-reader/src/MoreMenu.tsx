@@ -3,7 +3,7 @@ import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Mo
 import { ACCEPTED_FILES } from "./fileTypes";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
-import { isDesktop } from "@prime/desktop";
+import { isDesktop } from "@readie/desktop";
 
 export type Theme = "light" | "dark" | "system";
 

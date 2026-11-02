@@ -1,5 +1,5 @@
 import Dexie, { type IndexableType, type Table } from "dexie";
-import type { AppId } from "@prime/core";
+import type { AppId } from "@readie/core";
 
 /** Each app keeps its data in its own IndexedDB database, e.g. "readie-reader". */
 export function databaseName(appId: AppId): string {

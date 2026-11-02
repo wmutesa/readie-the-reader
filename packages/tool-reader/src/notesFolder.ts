@@ -2,8 +2,8 @@
 // Desktop app only: a browser cannot write into a folder, so there the feature is not offered.
 // The file is updated a moment after each change (notes typed, marks made or removed, documents removed).
 import { useCallback, useEffect, useState } from "react";
-import type { Database, PrimeSchema } from "@prime/storage";
-import { isDesktop, joinPath, writeFile } from "@prime/desktop";
+import type { Database, ReadieSchema } from "@readie/storage";
+import { isDesktop, joinPath, writeFile } from "@readie/desktop";
 import { combinedNotesDocx, combinedNotesPdf, type NotesInput } from "./notesDoc";
 import { readPref, writePref } from "./prefs";
 
@@ -40,7 +40,7 @@ export function onNotesChanged(listen: () => void): () => void {
 }
 
 /** Every document's notes, summaries and marks, in the order the documents were added. */
-export async function gatherNotes(db: Database<PrimeSchema>, dark: boolean): Promise<NotesInput[]> {
+export async function gatherNotes(db: Database<ReadieSchema>, dark: boolean): Promise<NotesInput[]> {
   const files = [...(await db.collection("readerFiles").list())].sort((a, b) => a.addedAt - b.addedAt);
   const inputs: NotesInput[] = [];
   for (const file of files) {
@@ -53,7 +53,7 @@ export async function gatherNotes(db: Database<PrimeSchema>, dark: boolean): Pro
 }
 
 /** Writes the combined notes into the folder, one file per chosen format. Returns the paths written. */
-export async function saveNotesToFolder(db: Database<PrimeSchema>, settings: NotesFolderSettings, dark: boolean): Promise<string[]> {
+export async function saveNotesToFolder(db: Database<ReadieSchema>, settings: NotesFolderSettings, dark: boolean): Promise<string[]> {
   const inputs = await gatherNotes(db, dark);
   const written: string[] = [];
   for (const format of settings.formats) {
@@ -69,7 +69,7 @@ export async function saveNotesToFolder(db: Database<PrimeSchema>, settings: Not
 }
 
 /** Keeps the chosen folder up to date; returns the settings, the last status line and an update function. */
-export function useNotesFolder(db: Database<PrimeSchema>, dark: boolean) {
+export function useNotesFolder(db: Database<ReadieSchema>, dark: boolean) {
   const [settings, setSettings] = useState<NotesFolderSettings | null>(() => (isDesktop() ? readNotesFolder() : null));
   const [status, setStatus] = useState<string | null>(null);
 

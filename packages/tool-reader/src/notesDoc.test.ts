@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HighlightRecord, NoteRecord, SummaryRecord } from "@prime/storage";
+import type { HighlightRecord, NoteRecord, SummaryRecord } from "@readie/storage";
 import { legacyNotesToText, notebookBlocks, notesBlocks, notesDocx, notesPdf, quoteLine } from "./notesDoc";
 
 describe("notebookBlocks", () => {

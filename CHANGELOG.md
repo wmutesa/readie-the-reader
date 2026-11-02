@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Every internal name now says readie: packages `@readie/*`, `ReadieSchema`, `READIE_MIGRATIONS`, the site's theme key
+  `readie-site-theme`. No change for users except the saved-data names noted above.
 - Desktop app: the first-run tour now asks where notes are saved, right after the intro (Choose folder…, or skip).
   It can be changed any time from ⋯ → Notes folder.
 - Reader: the top toolbar can fold to a thin strip (Hide toolbar / Show toolbar) for more room to read. Remembered.

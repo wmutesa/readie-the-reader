@@ -2,8 +2,8 @@
 // marker strokes drawn into its pages, and an appendix with the notes document, the summaries and a
 // list of marks. Made in the browser with pdf-lib; nothing leaves the device.
 import { BlendMode, LineCapStyle, PDFDocument, rgb, type RGB } from "pdf-lib";
-import { resolveAnchor } from "@prime/pdf";
-import type { DrawingRecord, HighlightRecord, SummaryRecord } from "@prime/storage";
+import { resolveAnchor } from "@readie/pdf";
+import type { DrawingRecord, HighlightRecord, SummaryRecord } from "@readie/storage";
 import { darkModeColor, fillColor, INK_COLORS } from "./colors";
 import { embedFonts, invertPages, layoutBlocks, type Block } from "./convert";
 import { notesBlocks } from "./notesDoc";

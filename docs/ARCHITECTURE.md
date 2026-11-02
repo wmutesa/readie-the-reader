@@ -15,10 +15,10 @@ for use, redistribution and open-sourcing need a written agreement. Third-party 
 licences (`THIRD_PARTY_LICENSES.md`).
 
 **Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). The repository is
-`wmutesa/readie-reader` (renamed from `prime-reader`; GitHub forwards old links). Internal names stay as
-they were so saved data keeps working: the packages (`@prime/*`),
-the IndexedDB database (`readie-reader`), the preference keys (`readie:*`) and the Workers
-addresses. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
+`wmutesa/readie-reader` (renamed from `prime-reader`; GitHub forwards old links). Every internal name now
+says readie too: the packages (`@readie/*`), the schema and migrations (`ReadieSchema`, `READIE_MIGRATIONS`),
+the IndexedDB database (`readie-reader`), the preference keys (`readie:*`), the link-fetcher header (`X-Readie`)
+and the Workers addresses. The old header is still accepted by the link fetcher for copies loaded before the rename. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
 Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 
 ## 1. Principles
@@ -29,7 +29,7 @@ Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
    exporting (pdf-lib, docx). The server only serves files and fetches web links.
 3. **One format inside: PDF.** Every document is turned into a PDF when opened, so every tool works the
    same on every kind of document.
-4. **Libraries are wrapped.** Only `@prime/pdf` imports PDF.js; only `@prime/storage` imports Dexie.
+4. **Libraries are wrapped.** Only `@readie/pdf` imports PDF.js; only `@readie/storage` imports Dexie.
 5. **Small, tested steps.** Lint, typecheck, unit and browser tests on every push (GitHub Actions).
 
 ## 2. The big picture
@@ -37,12 +37,12 @@ Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 ```
  Browser (the user's device)                                Cloudflare
  ┌───────────────────────────────────────────────┐          ┌──────────────────────────────┐
- │ React app (apps/reader → @prime/tool-reader)   │  files   │ Static assets (apps/reader/  │
+ │ React app (apps/reader → @readie/tool-reader)   │  files   │ Static assets (apps/reader/  │
  │  ├─ Viewer, toolbar, notes, tour               │◀────────▶│ dist): app, PDF.js, fonts,   │
- │  ├─ @prime/pdf  (PDF.js: render + text)        │          │ dictionary, sample, video    │
+ │  ├─ @readie/pdf  (PDF.js: render + text)        │          │ dictionary, sample, video    │
  │  ├─ converter (pdf-lib, mammoth) — lazy        │          │ + _headers (CSP, security)   │
  │  ├─ exporters (pdf-lib, docx) — lazy           │  /api/   │                              │
- │  └─ @prime/storage (Dexie → IndexedDB)         │  fetch   │ Worker (worker/index.js)     │
+ │  └─ @readie/storage (Dexie → IndexedDB)         │  fetch   │ Worker (worker/index.js)     │
  │       documents · marks · drawings · notes ·   │─────────▶│  /api/fetch → fetch the link │──▶ the web
  │       (never leave the device)                 │          │  stream back, sandboxed      │
  └───────────────────────────────────────────────┘          └──────────────────────────────┘
@@ -55,7 +55,7 @@ Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 | `apps/reader` | Thin app shell (Vite + React): mounts `ReaderView`, public files (dictionary, sample, intro video, icons, manifest, `_headers`). |
 | `packages/tool-reader` | The reader: viewer, toolbar, menus, notes, tour, converter, exporters. |
 | `packages/pdf` | PDF.js wrapper: open, render pages sharply, page text with character offsets, anchors. |
-| `packages/storage` | Dexie wrapper: typed collections and the versioned schema (`PRIME_MIGRATIONS`). |
+| `packages/storage` | Dexie wrapper: typed collections and the versioned schema (`READIE_MIGRATIONS`). |
 | `packages/design` | Shared tokens and small components (Overlay, Segmented…). |
 | `packages/core` | Shared types and app context. |
 | `worker/` | Cloudflare Worker: `/api/fetch` link fetcher (also used by the Vite dev server). |
@@ -81,7 +81,7 @@ then swapped in (no blur, no blank flash on zoom). The drawing is cut into horiz
 most 4 million device pixels; each strip draws itself only when near the window and frees its memory
 when far. So any zoom is drawn at full density without hitting the browser's canvas limit.
 
-**Older browsers.** `@prime/pdf` loads PDF.js's *legacy* build (it adds features older Safari lacks,
+**Older browsers.** `@readie/pdf` loads PDF.js's *legacy* build (it adds features older Safari lacks,
 such as iterator helpers and base64 methods) and, before that, `streamPolyfill.ts`: older Safari cannot
 loop over a ReadableStream with `for await`, which PDF.js uses to read every page's text.
 
@@ -107,7 +107,7 @@ Clicking a mark does nothing; only the eraser removes marks.
 **Notes folder (desktop app).** `packages/tool-reader/src/notesFolder.ts` gathers every document’s notes,
 summaries and marks, builds one combined document per chosen format (`combinedNotesPdf` /
 `combinedNotesDocx`, the same writers as the single-document downloads) and writes it with
-`@prime/desktop`. Writes are debounced (`SAVE_DELAY_MS`, 2 s) and never overlap. Writing happens only in the desktop
+`@readie/desktop`. Writes are debounced (`SAVE_DELAY_MS`, 2 s) and never overlap. Writing happens only in the desktop
 app: the Tauri permissions allow the folder picker and writing a file (`fs:allow-write-file`); the folder the
 user picks is the only place written. Browsers never see this feature. Journal content is not involved.
 
@@ -129,7 +129,7 @@ inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-l
 | `drawings` (v4) | id | Pen/marker strokes (points in PDF units) |
 | `notebooks` (v5) | fileId | The notes page: simple HTML from the notes editor (p, h3, ul/ol, blockquote, hr, b/i); plain text from older versions is read too and turned into paragraphs when edited |
 
-Rules: new versions are **appended** to `PRIME_MIGRATIONS`, never edited; deleting a document deletes
+Rules: new versions are **appended** to `READIE_MIGRATIONS`, never edited; deleting a document deletes
 its rows in every store.
 
 ## 6. Security

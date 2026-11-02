@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Database, PrimeSchema } from "@prime/storage";
+import type { Database, ReadieSchema } from "@readie/storage";
 import { legacyNotesToText } from "./notesDoc";
 import { notesChanged } from "./notesFolder";
 
@@ -17,7 +17,7 @@ const SAVE_DELAY = 400;
  * The notes document of one file. Saves a moment after typing stops, and on close. The first time a
  * file is opened, older card notes are moved into it as text (and then removed as cards).
  */
-export function useNotebook(db: Database<PrimeSchema>, fileId: string | null): Notebook {
+export function useNotebook(db: Database<ReadieSchema>, fileId: string | null): Notebook {
   const [state, setState] = useState<{ fileId: string; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const pending = useRef<{ fileId: string; text: string } | null>(null);

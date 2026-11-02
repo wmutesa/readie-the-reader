@@ -1,4 +1,4 @@
-import type { ColorTone, DrawingTool, HighlightColor, MarkupStyle } from "@prime/storage";
+import type { ColorTone, DrawingTool, HighlightColor, MarkupStyle } from "@readie/storage";
 import { ALL_COLORS } from "./colors";
 import { oneOf } from "./prefs";
 

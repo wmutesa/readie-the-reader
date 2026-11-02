@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notesChanged } from "./notesFolder";
-import type { Database, DrawingRecord, HighlightRecord, NoteRecord, PrimeSchema, SummaryRecord } from "@prime/storage";
+import type { Database, DrawingRecord, HighlightRecord, NoteRecord, ReadieSchema, SummaryRecord } from "@readie/storage";
 
 export interface Annotations {
   highlights: HighlightRecord[];
@@ -41,7 +41,7 @@ interface Loaded {
 const NONE: Pick<Loaded, "highlights" | "notes" | "summaries" | "drawings"> = { highlights: [], notes: [], summaries: [], drawings: [] };
 
 /** Everything the reader marked or wrote in one PDF, kept in step with the database. */
-export function useAnnotations(db: Database<PrimeSchema>, fileId: string | null): Annotations {
+export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null): Annotations {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   // The latest notes. Every change starts from this copy and updates it at once, so two quick
   // changes to the same note (a reply, then Resolve) never overwrite each other.

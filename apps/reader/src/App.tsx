@@ -1,11 +1,11 @@
-import { AppContextProvider } from "@prime/core";
-import { ReaderView } from "@prime/tool-reader";
-import { openPrimeDatabase, type Database, type PrimeSchema } from "@prime/storage";
+import { AppContextProvider } from "@readie/core";
+import { ReaderView } from "@readie/tool-reader";
+import { openReadieDatabase, type Database, type ReadieSchema } from "@readie/storage";
 import { useMemo } from "react";
 import { Route, Routes } from "react-router";
 import { APP_NAME, appContext } from "./appConfig";
 
-function ReaderScreen({ db }: { db: Database<PrimeSchema> }) {
+function ReaderScreen({ db }: { db: Database<ReadieSchema> }) {
   return (
     <div style={{ height: "100vh", display: "flex", flexDirection: "column" }}>
       <h1 className="visually-hidden" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
@@ -17,7 +17,7 @@ function ReaderScreen({ db }: { db: Database<PrimeSchema> }) {
 }
 
 export function App() {
-  const db = useMemo(() => openPrimeDatabase(appContext.appId), []);
+  const db = useMemo(() => openReadieDatabase(appContext.appId), []);
   return (
     <AppContextProvider value={appContext}>
       <Routes>

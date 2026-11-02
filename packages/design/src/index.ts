@@ -1,4 +1,4 @@
-// @prime/design holds Readie's app-wide styles (tokens, base styles, self-hosted fonts).
-// Import them once per app: `import "@prime/design/styles"`. The reader's own look lives in
+// @readie/design holds Readie's app-wide styles (tokens, base styles, self-hosted fonts).
+// Import them once per app: `import "@readie/design/styles"`. The reader's own look lives in
 // packages/tool-reader/src/reader.css.
-export const PACKAGE_NAME = "@prime/design";
+export const PACKAGE_NAME = "@readie/design";

@@ -1,4 +1,4 @@
-import type { PageText, PdfPage, PdfTextItem } from "@prime/pdf";
+import type { PageText, PdfPage, PdfTextItem } from "@readie/pdf";
 
 /** A PDF page with its text read out, ready to draw and to select in. */
 export interface LoadedPage {

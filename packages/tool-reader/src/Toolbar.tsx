@@ -10,7 +10,7 @@ import {
   Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, MousePointer2,
   FileText, PanelLeft, PenLine, RectangleVertical, Search, StickyNote, X, ZoomIn, ZoomOut,
 } from "lucide-react";
-import type { ColorTone, HighlightColor } from "@prime/storage";
+import type { ColorTone, HighlightColor } from "@readie/storage";
 import { ALL_COLORS, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
 import type { EraserSize, Tool } from "./tools";
 import type { DocumentInfo } from "./useDocument";
