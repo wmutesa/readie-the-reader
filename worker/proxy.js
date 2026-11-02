@@ -48,14 +48,16 @@ function sizeLimit() {
 }
 
 /**
- * @param {Request} request  GET /api/fetch?url=…  with the header X-Prime-Reader: 1
+ * @param {Request} request  GET /api/fetch?url=…  with the header X-Readie: 1
  * @param {{ fetch?: typeof fetch, allowLocal?: boolean, connectTimeoutMs?: number }} [options]
  */
 export async function handleFetchProxy(request, options = {}) {
   try {
     if (request.method !== "GET") return reply(405, "Only GET is supported.");
     // Only the reader itself asks: a custom header cannot be sent by another site's page without our permission.
-    if (request.headers.get("x-prime-reader") !== "1") return reply(403, "Not allowed.");
+    // The old name is still accepted for copies of the app that were loaded before the rename.
+    const header = request.headers.get("x-readie") ?? request.headers.get("x-prime-reader");
+    if (header !== "1") return reply(403, "Not allowed.");
     const raw = new URL(request.url).searchParams.get("url");
     if (raw && raw.length > MAX_URL_LENGTH) return reply(414, "That link is too long.");
     let target;

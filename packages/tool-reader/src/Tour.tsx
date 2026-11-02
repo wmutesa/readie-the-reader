@@ -7,7 +7,16 @@ export interface TourStep {
   target?: string;
   title: string;
   body: string;
+  /** The step that asks where notes are saved (desktop app only). */
+  folder?: boolean;
 }
+
+/** Asked once, right after the intro, in the desktop app. It can be changed any time from ⋯ → Notes folder. */
+export const FOLDER_STEP: TourStep = {
+  title: "Where your notes are saved",
+  body: "Choose a folder on this computer. Your notes go there as one PDF and/or Word file, and update as you type. You can change or stop this any time from More → Notes folder.",
+  folder: true,
+};
 
 export const TOUR_STEPS: TourStep[] = [
   {
@@ -40,6 +49,11 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+/** The tour for this app: the desktop app also asks where notes go, right after the intro. */
+export function tourSteps(desktop: boolean): TourStep[] {
+  return desktop ? [TOUR_STEPS[0]!, FOLDER_STEP, ...TOUR_STEPS.slice(1)] : TOUR_STEPS;
+}
+
 interface Box {
   left: number;
   top: number;
@@ -68,10 +82,14 @@ export interface TourProps {
   /** Opens the sample paper so the tour has something to point at. */
   onSample(): void;
   steps?: TourStep[];
+  /** Opens the notes folder dialog (only used by the folder step). */
+  onChooseFolder?(): void;
+  /** The folder notes are saved to now, if one is chosen. */
+  notesFolderPath?: string | null;
 }
 
 /** A short guided tour for new users: a spotlight on each part of the reader, with a card that explains it. */
-export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS }: TourProps) {
+export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS, onChooseFolder, notesFolderPath }: TourProps) {
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -189,6 +207,12 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS 
         <p className="rd-tour-count">{index === 0 ? "Intro" : `${index} of ${steps.length - 1}`}</p>
         <h2>{step.title}</h2>
         <p>{step.body}</p>
+        {step.folder && onChooseFolder && (
+          <div className="rd-tour-folder">
+            <button type="button" className="rd-primary" onClick={onChooseFolder}>{notesFolderPath ? "Change folder…" : "Choose folder…"}</button>
+            <p className="rd-tour-folder-path">{notesFolderPath ? `Saving to ${notesFolderPath}` : "No folder yet. Notes stay in the app until you choose one."}</p>
+          </div>
+        )}
         <div className="rd-tour-actions">
           {index === 0 ? (
             <>

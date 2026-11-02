@@ -11,7 +11,7 @@ import { handleFetchProxy } from "../../worker/proxy.js";
 function devServer(): Plugin {
   const fixtures = path.resolve(import.meta.dirname, "../../tests/fixtures");
   return {
-    name: "prime-reader-dev",
+    name: "readie-dev",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {

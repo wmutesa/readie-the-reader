@@ -17,7 +17,7 @@ licences (`THIRD_PARTY_LICENSES.md`).
 **Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). The repository is
 `wmutesa/readie-reader` (renamed from `prime-reader`; GitHub forwards old links). Internal names stay as
 they were so saved data keeps working: the packages (`@prime/*`),
-the IndexedDB database (`prime-reader`), the preference keys (`prime-reader:*`) and the Workers
+the IndexedDB database (`readie-reader`), the preference keys (`readie:*`) and the Workers
 addresses. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
 Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 
@@ -118,7 +118,7 @@ HTML with `DOMParser` into the same blocks the PDF and Word writers use.
 **Exporting.** pdf-lib draws marks into a copy of the PDF (highlights with *multiply*, or *screen* on
 inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-lib) or Word (docx).
 
-## 5. Data model (IndexedDB database `prime-reader`)
+## 5. Data model (IndexedDB database `readie-reader`)
 
 | Store (since) | Key | Holds |
 |---|---|---|
@@ -139,7 +139,7 @@ its rows in every store.
 - **Headers** (`apps/reader/public/_headers`): strict Content-Security-Policy (no inline scripts, no
   eval; `wasm-unsafe-eval` for PDF.js image decoders), `frame-ancestors 'none'`, `nosniff`,
   `no-referrer`, a locked-down Permissions-Policy, HSTS.
-- **Link fetcher** (`worker/proxy.js`): GET only; requires the `X-Prime-Reader: 1` header (other sites
+- **Link fetcher** (`worker/proxy.js`): GET only; requires the `X-Readie: 1` header (other sites
   cannot send it without permission); http/https only; refuses private/local addresses and links over
   4,096 characters; 25 s connect timeout; 50 MB cap while streaming; responses carry
   `Content-Security-Policy: sandbox`, so fetched pages can never run as part of this site; optional

@@ -1,9 +1,13 @@
 import { useState } from "react";
+import { isDesktop } from "@prime/desktop";
 import type { Database, PrimeSchema } from "@prime/storage";
 import { LibraryMenu } from "./LibraryMenu";
+import { NotesFolderDialog } from "./NotesFolderDialog";
+import { useNotesFolder } from "./notesFolder";
 import { readPref, writePref } from "./prefs";
-import { Tour } from "./Tour";
+import { Tour, tourSteps } from "./Tour";
 import { useDocument } from "./useDocument";
+import { useTheme } from "./theme";
 import { Viewer } from "./Viewer";
 import "./reader.css";
 
@@ -11,9 +15,16 @@ export interface ReaderViewProps {
   db: Database<PrimeSchema>;
 }
 
+// The desktop app adds a step that asks where notes are saved; the web app's tour is unchanged.
+const TOUR = tourSteps(isDesktop());
+
 /** The whole Reader: your saved PDFs, and the one that is open. */
 export function ReaderView({ db }: ReaderViewProps) {
   const library = useDocument(db);
+  const { theme, setTheme, dark } = useTheme();
+  // The notes folder lives here, not in the document view, so the tour and the menu can both reach it.
+  const notesFolder = useNotesFolder(db, dark);
+  const [folderOpen, setFolderOpen] = useState(false);
   // New here? The tour starts by itself once; it can be replayed from the ⋯ menu.
   const [tourOpen, setTourOpen] = useState(() => !readPref("tour-done", false, (v): v is boolean => typeof v === "boolean"));
 
@@ -46,6 +57,10 @@ export function ReaderView({ db }: ReaderViewProps) {
       loading={library.loading}
       error={library.error}
       busy={library.busy}
+      theme={theme}
+      dark={dark}
+      onTheme={setTheme}
+      onNotesFolder={() => setFolderOpen(true)}
       onTour={() => setTourOpen(true)}
       onDismissError={() => library.setError(null)}
       onSample={() => void openSample()}
@@ -68,13 +83,27 @@ export function ReaderView({ db }: ReaderViewProps) {
     />
     <Tour
       open={tourOpen}
+      steps={TOUR}
       hasDocument={library.active !== null}
       onSample={() => void openSample()}
+      onChooseFolder={() => setFolderOpen(true)}
+      notesFolderPath={notesFolder.settings?.path ?? null}
       onClose={() => {
         setTourOpen(false);
         writePref("tour-done", true);
       }}
     />
+    {folderOpen && (
+      <NotesFolderDialog
+        settings={notesFolder.settings}
+        status={notesFolder.status}
+        onSave={(next) => {
+          void notesFolder.update(next);
+          if (next || !notesFolder.settings) setFolderOpen(false);
+        }}
+        onClose={() => setFolderOpen(false)}
+      />
+    )}
     </>
   );
 }

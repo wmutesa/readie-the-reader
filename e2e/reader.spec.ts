@@ -38,7 +38,7 @@ async function stored<T>(page: Page, store: string): Promise<T[]> {
   return page.evaluate(
     (name) =>
       new Promise<unknown[]>((resolve, reject) => {
-        const open = indexedDB.open("prime-reader");
+        const open = indexedDB.open("readie-reader");
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const db = open.result;
@@ -72,8 +72,8 @@ async function writeNote(page: Page, phrase: string, text: string) {
 
 test.beforeEach(async ({ page }, info) => {
   // The guided tour opens by itself for new users; most tests start as returning users.
-  if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("prime-reader:tour-done", "true"));
-  if (!info.title.includes("good notes")) await page.addInitScript(() => localStorage.setItem("prime-reader:notes-guide-seen", "true"));
+  if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("readie:tour-done", "true"));
+  if (!info.title.includes("good notes")) await page.addInitScript(() => localStorage.setItem("readie:notes-guide-seen", "true"));
   await page.goto("http://localhost:5175/");
   await page.evaluate(() => {
     localStorage.clear();
@@ -838,7 +838,7 @@ async function isDarkPdf(bytes: Buffer): Promise<boolean> {
 }
 
 test("downloads follow the mode: in dark mode the PDF is dark and black ink is shown as white", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("prime-reader:theme", '"dark"'));
+  await page.addInitScript(() => localStorage.setItem("readie:theme", '"dark"'));
   await page.reload();
   await openSample(page);
   await page.getByRole("button", { name: /^Color:/ }).click();
@@ -1123,4 +1123,28 @@ test("on a small window, find's up and down arrows step through matches and the 
 test("the reader opens in light mode by default", async ({ page }) => {
   await expect(page.locator(".rd-root")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+});
+
+// ---------------------------------------------------------------- toolbar folding and the tour
+
+test("the toolbar folds to a strip, comes back, and stays as you left it after a reload", async ({ page }) => {
+  await openSample(page);
+  await expect(page.getByRole("button", { name: "Documents" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Hide toolbar" }).click();
+  await expect(page.getByRole("button", { name: "Show toolbar" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Documents" })).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show toolbar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Documents" })).toBeHidden();
+
+  await page.getByRole("button", { name: "Show toolbar" }).click();
+  await expect(page.getByRole("button", { name: "Hide toolbar" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Documents" })).toBeVisible();
+});
+
+test("the tour in the web app does not ask where notes are saved", async ({ page }) => {
+  await expect(page.getByRole("dialog", { name: "Tour: Welcome to Readie" })).toBeVisible();
+  await expect(page.getByText("Where your notes are saved")).toHaveCount(0);
 });

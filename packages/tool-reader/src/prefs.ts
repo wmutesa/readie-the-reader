@@ -2,7 +2,7 @@
 // be unavailable (private windows): every read and write is wrapped, and defaults always work.
 import { useCallback, useState } from "react";
 
-const PREFIX = "prime-reader:";
+const PREFIX = "readie:";
 
 export function readPref<T>(key: string, fallback: T, valid: (v: unknown) => v is T): T {
   try {

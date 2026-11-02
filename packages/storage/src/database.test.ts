@@ -23,7 +23,7 @@ afterEach(async () => {
 
 describe("databaseName", () => {
   it("gives each app its own namespace", () => {
-    expect(databaseName("reader")).toBe("prime-reader");
+    expect(databaseName("reader")).toBe("readie-reader");
   });
 });
 

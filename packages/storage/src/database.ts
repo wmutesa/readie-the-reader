@@ -1,9 +1,9 @@
 import Dexie, { type IndexableType, type Table } from "dexie";
 import type { AppId } from "@prime/core";
 
-/** Each app keeps its data in its own IndexedDB database, e.g. "prime-reader". */
+/** Each app keeps its data in its own IndexedDB database, e.g. "readie-reader". */
 export function databaseName(appId: AppId): string {
-  return `prime-${appId}`;
+  return `readie-${appId}`;
 }
 
 /** A store (table): the record field used as key, plus fields to look records up by. */

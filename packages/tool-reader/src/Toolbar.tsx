@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StrikeIcon, UnderlineIcon } from "./icons";
 import { EXPORTS, MoreMenu, type ExportFormat, type FileActions, type Theme } from "./MoreMenu";
 import { usePopover } from "./popover";
+import { usePref } from "./prefs";
 
 export { usePopover };
 export type { ExportFormat };
@@ -295,10 +296,28 @@ export interface ToolbarProps {
  * Left to right: the document and pages, the markup tools (the most used), then reading aids
  * (search, notes, download, zoom) and the ⋯ menu.
  */
+const isCollapsed = (v: unknown): v is boolean => typeof v === "boolean";
+
 export function Toolbar({ searchRef, ...p }: ToolbarProps) {
   const { search } = p;
+  // The bar can fold away to a thin strip for more room to read. Remembered in this browser.
+  const [collapsed, setCollapsed] = usePref<boolean>("toolbar-collapsed", false, isCollapsed);
+  const revealRef = useRef<HTMLButtonElement>(null);
+  const hideRef = useRef<HTMLButtonElement>(null);
+  const cls = [p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start", collapsed && "rd-toolbar--collapsed"].filter(Boolean).join(" ");
+  // Keep keyboard focus on the button that now exists, when the bar folds or opens.
+  const fold = (next: boolean) => {
+    setCollapsed(next);
+    requestAnimationFrame(() => (next ? revealRef : hideRef).current?.focus());
+  };
   return (
-    <header className={p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start"}>
+    <header className={cls}>
+      {collapsed ? (
+        <button ref={revealRef} type="button" className="rd-toolbar-reveal" aria-label="Show toolbar" aria-expanded={false} title="Show toolbar" onClick={() => fold(false)}>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      ) : (
+        <>
       <div className="rd-toolbar-group rd-toolbar-doc">
         {p.hasPages && (
           <button type="button" className="rd-icon" aria-label={p.thumbsOpen ? "Hide pages" : "Show pages"} aria-pressed={p.thumbsOpen} title="Pages sidebar" onClick={p.onThumbs}>
@@ -423,6 +442,11 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
       <div className="rd-toolbar-more">
         <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onNotesFolder={p.onNotesFolder} onExport={p.hasPages ? p.onExport : undefined} />
       </div>
+        <button ref={hideRef} type="button" className="rd-icon rd-toolbar-hide" aria-label="Hide toolbar" aria-expanded={true} title="Hide toolbar" onClick={() => fold(true)}>
+          <ChevronUp size={16} aria-hidden="true" />
+        </button>
+        </>
+      )}
     </header>
   );
 }

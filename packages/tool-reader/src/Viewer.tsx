@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@prime/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, PrimeSchema } from "@prime/storage";
 import { dictionary } from "./dictionary";
@@ -21,8 +21,6 @@ import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTo
 import type { PendingSelection, SelectionPiece } from "./types";
 import { useAnnotations } from "./useAnnotations";
 import { useNotebook } from "./useNotebook";
-import { useNotesFolder } from "./notesFolder";
-import { NotesFolderDialog } from "./NotesFolderDialog";
 import type { ActiveFile } from "./useDocument";
 import { fitScale, MAX_SCALE, MIN_SCALE, stepScale } from "./zoom";
 
@@ -39,17 +37,6 @@ const define = (text: string) => dictionary.define(text);
 const isView = oneOf<"single" | "two">("single", "two");
 const isLayout = oneOf<NotesLayout>("docked", "floating");
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
-const isTheme = oneOf<Theme>("light", "dark", "system");
-
-// Whether the system is in dark mode, kept up to date when it changes.
-const DARK_QUERY = "(prefers-color-scheme: dark)";
-const subscribeDark = (change: () => void) => {
-  const query = window.matchMedia?.(DARK_QUERY);
-  query?.addEventListener("change", change);
-  return () => query?.removeEventListener("change", change);
-};
-const systemIsDark = () => window.matchMedia?.(DARK_QUERY).matches === true;
-
 function groupByPage<T extends { page: number }>(items: readonly T[]): Map<number, T[]> {
   const groups = new Map<number, T[]>();
   for (const item of items) groups.set(item.page, [...(groups.get(item.page) ?? []), item]);
@@ -94,16 +81,22 @@ export interface ViewerProps {
   onSample(): void;
   /** Closes the "couldn't open" card. */
   onDismissError(): void;
+  /** Light, dark or the system's choice (kept by the reader, shared by every part of it). */
+  theme: Theme;
+  /** The look on screen right now. */
+  dark: boolean;
+  onTheme(theme: Theme): void;
+  /** Opens the notes folder dialog (desktop app). */
+  onNotesFolder(): void;
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError }: ViewerProps) {
+export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
   const { highlights, summaries, drawings } = annotations;
   const notebook = useNotebook(db, active?.id ?? null);
 
-  const [folderOpen, setFolderOpen] = useState(false);
   const [tool, setTool] = usePref<Tool>("tool", "select", isTool);
   const [color, setColorPref] = usePref<HighlightColor>("color", "yellow", isColor);
   const [tone, setTone] = usePref<ColorTone>("tone", "light", isTone);
@@ -112,10 +105,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
   const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
-  const [theme, setTheme] = usePref<Theme>("theme", "light", isTheme);
-  const systemDark = useSyncExternalStore(subscribeDark, systemIsDark, () => false);
-  const dark = theme === "dark" || (theme === "system" && systemDark);
-  const notesFolder = useNotesFolder(db, dark);
 
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -163,13 +152,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
     const root = rootRef.current;
     return root ? installSelectionHelper(root) : undefined;
   }, []);
-
-  // Light, dark or the system's choice, for the whole page (pure black and white).
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "system") delete root.dataset.theme;
-    else root.dataset.theme = theme;
-  }, [theme]);
 
   // The document's name goes in the browser tab (the toolbar keeps only an icon for it).
   useEffect(() => {
@@ -515,10 +497,10 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
           onRemove: () => active && onRemove(active.id),
         }}
         theme={theme}
-        onTheme={setTheme}
+        onTheme={onTheme}
         dark={dark}
         onTour={onTour}
-        onNotesFolder={() => setFolderOpen(true)}
+        onNotesFolder={onNotesFolder}
         hasPages={hasPages}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
@@ -668,7 +650,6 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       )}
 
 
-      {folderOpen && <NotesFolderDialog settings={notesFolder.settings} status={notesFolder.status} onSave={(next) => { void notesFolder.update(next); if (next || !notesFolder.settings) setFolderOpen(false); }} onClose={() => setFolderOpen(false)} />}
     </div>
   );
 }

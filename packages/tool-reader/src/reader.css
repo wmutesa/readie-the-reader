@@ -82,6 +82,13 @@
   border-bottom: 0.5px solid var(--pr-line);
 }
 .rd-toolbar-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* Folding the toolbar away: a thin strip with one button to bring it back. */
+.rd-toolbar--collapsed { min-height: 0; padding: 3px 12px; justify-content: center; border-bottom: 0.5px solid var(--pr-line); }
+.rd-toolbar-reveal {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 24px; padding: 0; border-radius: 999px;
+  border: 0.5px solid var(--pr-line); background: var(--pr-bar); color: var(--pr-text); cursor: pointer;
+}
+.rd-toolbar-hide { flex: none; }
 .rd-toolbar-end { margin-left: auto; gap: 6px; }
 .rd-library { position: relative; min-width: 0; }
 .rd-open { padding: 6px 12px !important; }
@@ -421,6 +428,8 @@
 /* ---------- empty state and guided tour ---------- */
 .rd-empty-actions { display: flex; justify-content: center; gap: 8px; margin: 18px 0 0; }
 .rd-empty-actions .rd-open { box-shadow: inset 0 0 0 1px var(--pr-line); }
+.rd-tour-folder { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.rd-tour-folder-path { margin: 0; color: var(--pr-muted); font-size: 12px; overflow-wrap: anywhere; }
 .rd-tour { position: fixed; inset: 0; z-index: 100; font: 13px/1.45 var(--pr-font); color: var(--pr-text); }
 .rd-tour-dim { position: absolute; background: rgba(0, 0, 0, 0.5); }
 .rd-tour-spot { position: absolute; border-radius: 10px; box-shadow: 0 0 0 2px var(--pr-hue-yellow), 0 0 0 6px rgba(252, 233, 166, 0.35); pointer-events: none; }
@@ -789,7 +798,7 @@
 html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }
 
 /* ---------- Notes folder dialog (desktop app) ---------- */
-.rd-folder-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.45); animation: rd-fade 0.18s ease both; }
+.rd-folder-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.45); animation: rd-fade 0.18s ease both; }
 .rd-folder { width: min(440px, 100%); padding: 22px 22px 18px; border-radius: 22px; background: var(--pr-surface); color: var(--pr-text); box-shadow: var(--pr-float-shadow); display: flex; flex-direction: column; gap: 14px; }
 .rd-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rd-folder-head h2 { margin: 0; font: 600 16px/1.2 var(--pr-font); }

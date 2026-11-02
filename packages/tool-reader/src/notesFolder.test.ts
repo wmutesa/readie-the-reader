@@ -10,7 +10,7 @@ describe("notes folder settings", () => {
     expect(readNotesFolder()).toBeNull();
     writeNotesFolder({ path: "/Users/me/Notes", formats: ["pdf", "docx"] });
     expect(readNotesFolder()).toEqual({ path: "/Users/me/Notes", formats: ["pdf", "docx"] });
-    localStorage.setItem("prime-reader:notes-folder", JSON.stringify({ path: 3, formats: ["txt"] }));
+    localStorage.setItem("readie:notes-folder", JSON.stringify({ path: 3, formats: ["txt"] }));
     expect(readNotesFolder()).toBeNull();
     writeNotesFolder(null);
     expect(readNotesFolder()).toBeNull();

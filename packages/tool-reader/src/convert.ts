@@ -824,7 +824,7 @@ export function sniffType(bytes: Uint8Array, declared: string, name: string): "p
  * of its own, so its build sets VITE_LINK_FETCHER to the reader's address and asks that one.
  */
 const LINK_FETCHER = ((import.meta.env.VITE_LINK_FETCHER as string | undefined) ?? "").replace(/\/$/, "");
-const fetchLink = (target: string) => fetch(`${LINK_FETCHER ? `${LINK_FETCHER}/` : ""}api/fetch?url=${encodeURIComponent(target)}`, { headers: { "X-Prime-Reader": "1" } });
+const fetchLink = (target: string) => fetch(`${LINK_FETCHER ? `${LINK_FETCHER}/` : ""}api/fetch?url=${encodeURIComponent(target)}`, { headers: { "X-Readie": "1" } });
 
 /** A picture on a web page, fetched through this site's own /api/fetch (never straight from the browser). */
 const webImage: ImageLoader = async (src) => {

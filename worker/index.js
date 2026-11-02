@@ -22,13 +22,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/fetch") {
-      // The desktop app's browser engine asks first whether it may send the X-Prime-Reader header.
+      // The desktop app's browser engine asks first whether it may send the X-Readie header.
       if (request.method === "OPTIONS") {
         const origin = request.headers.get("origin");
         if (!origin || !DESKTOP_ORIGINS.has(origin)) return new Response(null, { status: 403 });
         return new Response(null, {
           status: 204,
-          headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET", "access-control-allow-headers": "x-prime-reader", "access-control-max-age": "86400", vary: "Origin" },
+          headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET", "access-control-allow-headers": "x-readie, x-prime-reader", "access-control-max-age": "86400", vary: "Origin" },
         });
       }
       // Optional rate limit per visitor (see docs/ARCHITECTURE.md: add a "LINK_LIMITER" rate-limit binding).
