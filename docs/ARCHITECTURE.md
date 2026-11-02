@@ -14,8 +14,9 @@ Last updated: 2026-11-01
 for use, redistribution and open-sourcing need a written agreement. Third-party parts keep their own
 licences (`THIRD_PARTY_LICENSES.md`).
 
-**Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). Internal names stay as they were so
-saved data and links keep working: the repository (`wmutesa/prime-reader`), the packages (`@prime/*`),
+**Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). The repository is
+`wmutesa/readie-reader` (renamed from `prime-reader`; GitHub forwards old links). Internal names stay as
+they were so saved data keeps working: the packages (`@prime/*`),
 the IndexedDB database (`prime-reader`), the preference keys (`prime-reader:*`) and the Workers
 addresses. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
 Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.

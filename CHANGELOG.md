@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Links point at the renamed repository, `wmutesa/readie-reader` (site downloads, README, wiki, package).
 - Website downloads: Web app, Desktop apps, then "Add to Home Screen or Dock" (the web-app install,
   renamed and explained: no download, needs a connection to start).
 - The yellow "r." is now the logo everywhere: website header, favicons, the installed web app's icons

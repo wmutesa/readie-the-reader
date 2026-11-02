@@ -1,6 +1,6 @@
 # Contributing
 
-The full guide is [`CONTRIBUTING.md`](https://github.com/wmutesa/prime-reader/blob/main/CONTRIBUTING.md).
+The full guide is [`CONTRIBUTING.md`](https://github.com/wmutesa/readie-reader/blob/main/CONTRIBUTING.md).
 In short:
 
 1. Node 24, `npm install`, `npm run dev` (reader) / `npm run dev:site` (website).
@@ -22,7 +22,7 @@ In short:
 | `apps/desktop` | The macOS and Windows apps (Tauri 2) |
 | `docs/` | Living docs (development tracker, limits, architecture) and these wiki pages |
 
-Deeper detail: [`docs/ARCHITECTURE.md`](https://github.com/wmutesa/prime-reader/blob/main/docs/ARCHITECTURE.md).
+Deeper detail: [`docs/ARCHITECTURE.md`](https://github.com/wmutesa/readie-reader/blob/main/docs/ARCHITECTURE.md).
 
 ## Good first issues
 Look for the `good first issue` and `help wanted` labels.

@@ -1,7 +1,7 @@
 # License
 
 Readie is **proprietary software** — © 2026 Willy Mutesa, all rights reserved. The full text is in
-[`LICENSE`](https://github.com/wmutesa/prime-reader/blob/main/LICENSE). In plain words:
+[`LICENSE`](https://github.com/wmutesa/readie-reader/blob/main/LICENSE). In plain words:
 
 **You may**
 - use the Readie apps for your own reading and notes (free while Readie is free);
@@ -16,5 +16,5 @@ Readie is **proprietary software** — © 2026 Willy Mutesa, all rights reserved
 **Contributions** are welcome: by sending one you allow the owner to use it in Readie (LICENSE §3).
 
 Open-source parts Readie is built on keep their own licences — see
-[`THIRD_PARTY_LICENSES.md`](https://github.com/wmutesa/prime-reader/blob/main/THIRD_PARTY_LICENSES.md).
+[`THIRD_PARTY_LICENSES.md`](https://github.com/wmutesa/readie-reader/blob/main/THIRD_PARTY_LICENSES.md).
 Commercial licences: engineering.willy.mutesa@gmail.com.

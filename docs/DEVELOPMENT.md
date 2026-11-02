@@ -14,7 +14,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 | Stage | **Private alpha** → aiming for **public beta (web)** |
 | Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
 | Website | https://prime-reader-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
-| Repository | `wmutesa/prime-reader` (private) |
+| Repository | `wmutesa/readie-reader` (private) |
 | Checks | lint, typecheck, 95 unit tests, 52 browser tests — all passing; CI runs them on every push |
 
 ## 1. Where things stand

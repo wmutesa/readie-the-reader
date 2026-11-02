@@ -17,4 +17,4 @@ search. Pen, marker and notes still work.
 **Safari cleared my data!** Safari may remove a website's data after 7 days without a visit. Install
 Readie (Add to Dock / Home Screen) to avoid that.
 
-More details: [`docs/LIMITS.md`](https://github.com/wmutesa/prime-reader/blob/main/docs/LIMITS.md).
+More details: [`docs/LIMITS.md`](https://github.com/wmutesa/readie-reader/blob/main/docs/LIMITS.md).

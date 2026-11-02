@@ -1,7 +1,7 @@
 # Release notes
 
 The complete history is in
-[`CHANGELOG.md`](https://github.com/wmutesa/prime-reader/blob/main/CHANGELOG.md). Highlights:
+[`CHANGELOG.md`](https://github.com/wmutesa/readie-reader/blob/main/CHANGELOG.md). Highlights:
 
 ## Unreleased (on the web now)
 - **Desktop apps** for macOS and Windows (Tauri), built on GitHub for every `desktop-v…` tag.

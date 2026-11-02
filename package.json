@@ -8,10 +8,10 @@
   "homepage": "https://prime-reader-site.engineering-willy-mutesa.workers.dev/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wmutesa/prime-reader.git"
+    "url": "git+https://github.com/wmutesa/readie-reader.git"
   },
   "bugs": {
-    "url": "https://github.com/wmutesa/prime-reader/issues"
+    "url": "https://github.com/wmutesa/readie-reader/issues"
   },
   "keywords": [
     "pdf-reader",
