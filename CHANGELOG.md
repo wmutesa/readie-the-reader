@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-- Desktop app: the toolbar is now the window's title bar, as in Word. On a Mac the traffic-light buttons sit
+## 0.10.0 — 2026-11-02
+- Desktop app 0.10.0: the toolbar is now the window's title bar, as in Word. On a Mac the traffic-light buttons sit
   on the toolbar row; on Windows the toolbar has its own minimize, maximize and close buttons. The web app is unchanged.
 - Every internal name now says readie: packages `@readie/*`, `ReadieSchema`, `READIE_MIGRATIONS`, the site's theme key
   `readie-site-theme`. No change for users except the saved-data names noted above.
