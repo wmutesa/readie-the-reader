@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Website downloads: Web app, Desktop apps, then "Add to Home Screen or Dock" (the web-app install,
+  renamed and explained: no download, needs a connection to start).
 - The yellow "r." is now the logo everywhere: website header, favicons, the installed web app's icons
   (new file names so installs refresh) and the desktop app icon (desktop 0.9.4).
 - macOS: clearer first-open steps (System Settings → Privacy & Security → Open Anyway; right-click →

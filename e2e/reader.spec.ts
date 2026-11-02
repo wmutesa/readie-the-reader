@@ -899,7 +899,7 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
   await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
-  await expect(page.getByRole("heading", { name: "Install as an app" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add to Home Screen or Dock" })).toBeVisible();
   // A drawn scene, not a screenshot of the reader, and no emoji; the intro video lives in the reader, not on the site.
   await expect(page.getByRole("img", { name: /Illustration: a document page/ })).toBeVisible();
   await expect(page.locator('img[src*="reader-"]')).toHaveCount(0);
@@ -937,7 +937,7 @@ test("the website's top bar has links, a Features menu and actions; the footer h
   expect(sw.width).toBeLessThanOrEqual(34);
   // Footer: columns of links, and Light / Dark buttons that switch the whole page.
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByRole("navigation", { name: "Product" }).getByRole("link", { name: "Install as an app" })).toBeVisible();
+  await expect(footer.getByRole("navigation", { name: "Product" }).getByRole("link", { name: "Add to Home Screen or Dock" })).toBeVisible();
   await footer.getByRole("button", { name: "Dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
