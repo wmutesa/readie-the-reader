@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- README rewritten: shorter, current downloads, run and privacy sections; old hosting steps removed.
+- LICENSE reformatted for readability (same terms): at-a-glance table, numbered sections.
 - Links point at the renamed repository, `wmutesa/readie-reader` (site downloads, README, wiki, package).
 - Website downloads: Web app, Desktop apps, then "Add to Home Screen or Dock" (the web-app install,
   renamed and explained: no download, needs a connection to start).
