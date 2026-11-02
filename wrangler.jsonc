@@ -2,7 +2,7 @@
 // fetches web links for "Open link" (worker/index.js). The build writes the app to apps/reader/dist.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "prime-reader",
+  "name": "readie",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-13",
   "assets": {

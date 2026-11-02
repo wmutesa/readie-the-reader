@@ -28,7 +28,7 @@ permissions:
   contents: write
 
 env:
-  VITE_LINK_FETCHER: https://prime-reader.engineering-willy-mutesa.workers.dev
+  VITE_LINK_FETCHER: https://readie.engineering-willy-mutesa.workers.dev
 
 jobs:
   build:

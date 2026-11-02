@@ -12,8 +12,8 @@ subtitle: What is done, what is open, and what stands between today and public t
 |---|---|
 | Last updated | 2026-11-01 |
 | Stage | **Private alpha** → aiming for **public beta (web)** |
-| Live reader | https://prime-reader.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
-| Website | https://prime-reader-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
+| Live reader | https://readie.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
+| Website | https://readie-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
 | Repository | `wmutesa/readie-reader` (private) |
 | Checks | lint, typecheck, 95 unit tests, 52 browser tests — all passing; CI runs them on every push |
 
@@ -59,7 +59,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | # | Blocker | Why it matters | Who | Status |
 |---|---|---|---|---|
-| B1 | Website online | People need a page to learn about and find the reader | Owner | **Done** — live at prime-reader-site…workers.dev |
+| B1 | Website online | People need a page to learn about and find the reader | Owner | **Done** — live at readie-site…workers.dev |
 | B2 | Turn on the link rate limit (`LINK_LIMITER` binding) | Stops one visitor using the link fetcher as a free proxy | Owner + dev | Code ready, binding not added |
 | B3 | Privacy note and terms page | Required before strangers use it; explains local storage, the link fetcher and Cloudflare's logs | Owner (+ legal review) | Open |
 | B4 | Feedback channel (email address or form) | Testers need a way to report problems | Owner | Open |
@@ -120,6 +120,7 @@ To do on github.com (settings the tools here cannot change):
 | Date | Change |
 |---|---|
 | 2026-11-02 | Desktop: notes folder — one combined PDF and/or Word file in a folder the user chooses, updated automatically (2 s after a change). Desktop-only (`@prime/desktop`, Tauri dialog and fs plugins). Runtime not yet tested on a Mac or PC; checked by the desktop build and unit tests. PR #10 (download-artifact 8) merged. |
+| 2026-11-02 | Cloudflare workers renamed to `readie` and `readie-site`; all links updated. `npm run check:hosts` (in `npm run check`) keeps every workers.dev link in step with the wrangler names. Internal names (IndexedDB `prime-reader`, preference keys, package name) are unchanged so saved data is kept. |
 | 2026-11-02 | Website: text links get a highlighter underline on hover and focus, ↗ on links that open a new tab, 3 px focus ring. |
 | 2026-11-02 | Reader: fully rounded controls, one 22 px radius for floating surfaces, colors from palette tokens; notes page radius restored. |
 | 2026-11-02 | Website: desktop downloads before the web-app install card, renamed "Add to Home Screen or Dock". |

@@ -4,8 +4,8 @@
 mean, write notes as you read, and take everything with you as PDF, Word or Google Docs. Your documents
 and notes stay on your device.
 
-- **Use it:** [Open the reader](https://prime-reader.engineering-willy-mutesa.workers.dev/) ·
-  [Website](https://prime-reader-site.engineering-willy-mutesa.workers.dev/) ·
+- **Use it:** [Open the reader](https://readie.engineering-willy-mutesa.workers.dev/) ·
+  [Website](https://readie-site.engineering-willy-mutesa.workers.dev/) ·
   [[Download for macOS and Windows|Download-for-macOS-and-Windows]]
 - **What's new:** [[News]] · [[Release notes|Release-notes]]
 - **New here?** Start with [[Getting started|Getting-started]] and the [[User guide|User-guide]].

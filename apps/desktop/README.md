@@ -17,7 +17,7 @@ Push a tag `desktop-vX.Y.Z` to publish a release; run the workflow by hand to ju
 ## Build locally
 Needs Rust (`rustup`) and, on macOS, Xcode command-line tools.
 ```bash
-VITE_LINK_FETCHER=https://prime-reader.engineering-willy-mutesa.workers.dev npm run build -w apps/reader
+VITE_LINK_FETCHER=https://readie.engineering-willy-mutesa.workers.dev npm run build -w apps/reader
 cd apps/desktop && npx @tauri-apps/cli@^2 build
 ```
 

@@ -7,8 +7,8 @@
 [![CI](https://github.com/wmutesa/readie-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/wmutesa/readie-reader/actions/workflows/ci.yml)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-141414.svg)](LICENSE)
 
-[Open the reader](https://prime-reader.engineering-willy-mutesa.workers.dev/) ·
-[Website](https://prime-reader-site.engineering-willy-mutesa.workers.dev/) ·
+[Open the reader](https://readie.engineering-willy-mutesa.workers.dev/) ·
+[Website](https://readie-site.engineering-willy-mutesa.workers.dev/) ·
 [Desktop downloads](https://github.com/wmutesa/readie-reader/releases/latest) ·
 [Wiki](https://github.com/wmutesa/readie-reader/wiki)
 
@@ -33,8 +33,8 @@ Your documents and notes stay on your device. There is no account, no cloud copy
 
 | Platform | How |
 |---|---|
-| Browser | [Open the reader](https://prime-reader.engineering-willy-mutesa.workers.dev/). Nothing to install. |
-| Add to Home Screen or Dock | Use the install steps on the [website](https://prime-reader.engineering-willy-mutesa.workers.dev/). |
+| Browser | [Open the reader](https://readie.engineering-willy-mutesa.workers.dev/). Nothing to install. |
+| Add to Home Screen or Dock | Use the install steps on the [website](https://readie.engineering-willy-mutesa.workers.dev/). |
 | macOS (11+) | [Latest release](https://github.com/wmutesa/readie-reader/releases/latest): `Readie-macOS.dmg` |
 | Windows (10+) | [Latest release](https://github.com/wmutesa/readie-reader/releases/latest): `Readie-Windows-setup.exe` or `.msi` |
 

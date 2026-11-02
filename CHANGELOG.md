@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Cloudflare workers renamed to `readie` (reader) and `readie-site` (website). Every link in the site, README, wiki, docs, desktop build and tests now uses the new addresses. `npm run check:hosts` fails if any workers.dev link does not match the names in `wrangler.jsonc` and `wrangler.site.jsonc`, so a future rename is caught in the same change.
 - Website: text links show a highlighter stroke on hover and keyboard focus; links that open a new tab get a small ↗ arrow; focus ring is 3 px. Reduced motion stops the stroke animation.
 - Desktop app: **Notes folder…** (⋯ menu). Choose a folder and the formats (PDF, Word/Google Docs). All
   documents’ notes go into one combined file per format, updated a moment after each change: notes typed,

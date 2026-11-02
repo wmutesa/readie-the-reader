@@ -1,6 +1,6 @@
 # Download for macOS and Windows
 
-1. Open the [website's Download section](https://prime-reader-site.engineering-willy-mutesa.workers.dev/#download).
+1. Open the [website's Download section](https://readie-site.engineering-willy-mutesa.workers.dev/#download).
 2. Choose **Download for macOS** (a `.dmg`) or **Download for Windows** (a setup `.exe`).
 
 ## macOS (11 Big Sur or later, Apple silicon and Intel)

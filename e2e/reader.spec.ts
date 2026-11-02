@@ -906,7 +906,7 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
 test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
   await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
-  await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "https://prime-reader.engineering-willy-mutesa.workers.dev/");
+  await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "https://readie.engineering-willy-mutesa.workers.dev/");
   await expect(page.getByRole("heading", { name: "Add to Home Screen or Dock" })).toBeVisible();
   // A drawn scene, not a screenshot of the reader, and no emoji; the intro video lives in the reader, not on the site.
   await expect(page.getByRole("img", { name: /Illustration: a document page/ })).toBeVisible();
@@ -920,7 +920,7 @@ test("the website explains the app, opens the web app, shows install steps, and 
   // reader open in a new tab.
   const manifest = await (await page.request.get("http://localhost:5179/site.webmanifest")).json();
   expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/app.html" });
-  expect(await (await page.request.get("http://localhost:5179/app.html")).text()).toContain("prime-reader.engineering-willy-mutesa.workers.dev");
+  expect(await (await page.request.get("http://localhost:5179/app.html")).text()).toContain("readie.engineering-willy-mutesa.workers.dev");
   await expect(page.getByRole("button", { name: "Install Readie" })).toBeVisible();
   await expect(page.locator("a[data-reader]:not([target=_blank])")).toHaveCount(0);
 });
