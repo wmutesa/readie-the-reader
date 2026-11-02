@@ -8,7 +8,7 @@
 - Reader: the top toolbar can fold to a thin strip (Hide toolbar / Show toolbar) for more room to read. Remembered.
 - Saved data is named `readie`: the local database is now `readie-reader` and preferences use `readie:`.
   Documents saved under the old name are not shown any more (accepted for now). The link fetcher
-  accepts the new `X-Readie` header and still the old one for copies loaded before the rename.
+  takes only the new `X-Readie` header.
 - Project workflow skill for contributors: `.claude/skills/readie-workflow/`.
 - Cloudflare workers renamed to `readie` (reader) and `readie-site` (website). Every link in the site, README, wiki, docs, desktop build and tests now uses the new addresses. `npm run check:hosts` fails if any workers.dev link does not match the names in `wrangler.jsonc` and `wrangler.site.jsonc`, so a future rename is caught in the same change.
 - Website: text links show a highlighter stroke on hover and keyboard focus; links that open a new tab get a small ↗ arrow; focus ring is 3 px. Reduced motion stops the stroke animation.

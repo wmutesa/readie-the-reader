@@ -28,7 +28,7 @@ export default {
         if (!origin || !DESKTOP_ORIGINS.has(origin)) return new Response(null, { status: 403 });
         return new Response(null, {
           status: 204,
-          headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET", "access-control-allow-headers": "x-readie, x-prime-reader", "access-control-max-age": "86400", vary: "Origin" },
+          headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET", "access-control-allow-headers": "x-readie", "access-control-max-age": "86400", vary: "Origin" },
         });
       }
       // Optional rate limit per visitor (see docs/ARCHITECTURE.md: add a "LINK_LIMITER" rate-limit binding).

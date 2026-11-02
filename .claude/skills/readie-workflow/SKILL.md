@@ -104,10 +104,10 @@ Do not chain several steps without a checkpoint. If the owner says "go on" for a
 - **Desktop:** the notes folder works through Tauri's dialog and fs plugins, granted in
   `apps/desktop/src-tauri/capabilities/default.json`. The Rust code compiles on GitHub; runtime writing into a
   folder is still untested on a real Mac or PC.
-- **Worker header:** the link fetcher accepts `X-Readie: 1` and still accepts the old `X-Prime-Reader: 1`
-  for copies loaded before the rename. Remove the old name once no old copy is in use.
+- **Worker header:** the link fetcher accepts only `X-Readie: 1`. Copies of the app from before the rename
+  cannot open links until they reload the new version.
 - **Internal names:** all internal names are `readie` now (`@readie/*`, `ReadieSchema`, `READIE_MIGRATIONS`).
-  The only old name left in code is the link fetcher's fallback for the `X-Prime-Reader` header.
+  The licence and the News post keep "formerly PRIME Reader" as history.
 - **Browser tests:** the desktop-only parts (folder dialog, desktop tour step) cannot run in the browser
   test. Cover them with unit tests of the pure logic and tell the owner what is untested.
 

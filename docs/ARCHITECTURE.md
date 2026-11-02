@@ -18,7 +18,7 @@ licences (`THIRD_PARTY_LICENSES.md`).
 `wmutesa/readie-reader` (renamed from `prime-reader`; GitHub forwards old links). Every internal name now
 says readie too: the packages (`@readie/*`), the schema and migrations (`ReadieSchema`, `READIE_MIGRATIONS`),
 the IndexedDB database (`readie-reader`), the preference keys (`readie:*`), the link-fetcher header (`X-Readie`)
-and the Workers addresses. The old header is still accepted by the link fetcher for copies loaded before the rename. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
+and the Workers addresses. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
 Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 
 ## 1. Principles

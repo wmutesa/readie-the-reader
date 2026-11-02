@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { handleFetchProxy, isPrivateHost, MAX_BYTES } from "./proxy.js";
 
 const ask = (url, headers = { "x-readie": "1" }) => new Request(`https://reader.example/api/fetch?url=${encodeURIComponent(url)}`, { headers });
+
+it("the link fetcher refuses the old header name", async () => {
+  const res = await handleFetchProxy(ask("https://example.com/", { "x-prime-reader": "1" }), { fetch: site("<p>x</p>", "text/html") });
+  expect(res.status).toBe(403);
+});
 const site = (body, type, init = {}) => async () => new Response(body, { headers: { "content-type": type, ...(init.headers ?? {}) }, status: init.status ?? 200 });
 
 /** A body that sends one chunk, waits, then sends another (a slow site). */
