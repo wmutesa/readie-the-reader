@@ -3,7 +3,7 @@
 /* Readie: a calm, Preview-like layout in pure black and white. Light: white with black text.
    Dark: black with white text, and the document itself turned black with white text. */
 
-.rd-root, .wr-overlay, .rd-tour, .rd-issue {
+.rd-root, .wr-overlay, .rd-tour, .rd-issue, .rd-folder-backdrop {
   --pr-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --pr-serif: "New York", "Source Serif 4", Georgia, serif;
   --pr-canvas: #ffffff; --pr-bar: rgba(255, 255, 255, 0.94); --pr-rail: #ffffff; --pr-surface: #ffffff; --pr-glass: rgba(255, 255, 255, 0.98);
@@ -27,7 +27,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rd-root, :root:not([data-theme="light"]) .wr-overlay, :root:not([data-theme="light"]) .rd-tour, :root:not([data-theme="light"]) .rd-issue {
+  :root:not([data-theme="light"]) .rd-root, :root:not([data-theme="light"]) .wr-overlay, :root:not([data-theme="light"]) .rd-tour, :root:not([data-theme="light"]) .rd-issue, :root:not([data-theme="light"]) .rd-folder-backdrop {
     --pr-canvas: #000000; --pr-bar: rgba(0, 0, 0, 0.94); --pr-rail: #000000; --pr-surface: #000000; --pr-glass: rgba(10, 10, 10, 0.98);
     --pr-text: #ffffff; --pr-muted: #cfcfcf; --pr-faint: #9a9a9a; --pr-line: rgba(255, 255, 255, 0.18); --pr-hover: rgba(255, 255, 255, 0.08); --pr-pressed: rgba(255, 255, 255, 0.16);
     --pr-accent: #ffffff; --pr-on-accent: #000000; --pr-accent-soft: rgba(255, 255, 255, 0.28); --pr-accent-text: #ffffff; --pr-danger: #ff453a;
@@ -41,7 +41,7 @@
   :root:not([data-theme="light"]) .rd-page, :root:not([data-theme="light"]) .rd-thumb canvas { filter: invert(1) hue-rotate(180deg); }
   :root:not([data-theme="light"]) .rd-floatbar, :root:not([data-theme="light"]) .rd-panel--floating, :root:not([data-theme="light"]) .rd-menu, :root:not([data-theme="light"]) .rd-popover, :root:not([data-theme="light"]) .rd-card { outline: 1px solid rgba(255, 255, 255, 0.16); }
 }
-  :root[data-theme="dark"] .rd-root, :root[data-theme="dark"] .wr-overlay, :root[data-theme="dark"] .rd-tour, :root[data-theme="dark"] .rd-issue {
+  :root[data-theme="dark"] .rd-root, :root[data-theme="dark"] .wr-overlay, :root[data-theme="dark"] .rd-tour, :root[data-theme="dark"] .rd-issue, :root[data-theme="dark"] .rd-folder-backdrop {
   --pr-canvas: #000000; --pr-bar: rgba(0, 0, 0, 0.94); --pr-rail: #000000; --pr-surface: #000000; --pr-glass: rgba(10, 10, 10, 0.98);
   --pr-text: #ffffff; --pr-muted: #cfcfcf; --pr-faint: #9a9a9a; --pr-line: rgba(255, 255, 255, 0.18); --pr-hover: rgba(255, 255, 255, 0.08); --pr-pressed: rgba(255, 255, 255, 0.16);
   --pr-accent: #ffffff; --pr-on-accent: #000000; --pr-accent-soft: rgba(255, 255, 255, 0.28); --pr-accent-text: #ffffff; --pr-danger: #ff453a;

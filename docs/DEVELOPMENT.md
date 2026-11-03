@@ -120,6 +120,7 @@ To do on github.com (settings the tools here cannot change):
 | Date | Change |
 |---|---|
 | 2026-11-02 | Desktop: notes folder — one combined PDF and/or Word file in a folder the user chooses, updated automatically (2 s after a change). Desktop-only (`@readie/desktop`, Tauri dialog and fs plugins). Runtime not yet tested on a Mac or PC; checked by the desktop build and unit tests. PR #10 (download-artifact 8) merged. |
+| 2026-11-03 | Fixed: notes-folder dialog had no background (its colour variables were scoped to the reader, which it now sits outside). Added to the same rule lists as the tour. |
 | 2026-11-03 | Website shows the current desktop version; `npm run check:versions` (in `npm run release:check`) fails when it differs from the desktop app. |
 | 2026-11-03 | Release 0.10.1 published as desktop-v0.10.1 (CI build and publish succeeded; sizes in LIMITS.md). Not yet run on a real Mac or PC. |
 | 2026-11-03 | Desktop: traffic lights centred on the toolbar (Tauri traffic_light_position, macOS); folder dialog hides the tour card; intro video and poster re-recorded from the current app (1.4 MB). |
