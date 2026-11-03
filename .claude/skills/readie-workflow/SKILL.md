@@ -95,6 +95,9 @@ Do not chain several steps without a checkpoint. If the owner says "go on" for a
 - **Shared hooks:** a hook that saves on a timer must mount once. Lift it to the parent that
   owns the view, not a child that remounts per document. Theme lives in `theme.ts` for this reason.
 - **Preference state:** `usePref` does not sync between components. Read a value in one place and pass it down.
+- **Versions:** a desktop release changes `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and root
+  `package.json`, and the number shown on the site (`data-desktop-version` in `site/index.html`). `npm run release:check`
+  fails if the site differs from the desktop app. The download buttons themselves always fetch the latest release.
 - **Overlays:** the tour is `z-index 100`; dialogs opened from it must sit above (the folder dialog uses 120).
 - **Keyboard:** when a control disappears (folding, closing), move focus to the control that replaces it.
 - **Shell:** `pkill -f` with a pattern that appears in the command kills the shell (exit 144). Use `pgrep`
