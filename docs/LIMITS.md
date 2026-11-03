@@ -83,7 +83,7 @@ Total deployed: 892 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per 
 | Firefox | Expected to work; manual testing pending |
 | Touch and pen | Pointer events, so touch and Apple Pencil draw; no palm rejection yet |
 | Notes folder (desktop) | Combined notes are rebuilt and written 2 s after the last change. Not yet measured: the cost grows with the number of documents and pages (PDF generation and Word packing run in the app). The folder must be writable; if not, the status line says so. |
-| Desktop apps | macOS 11+ (universal) and Windows 10/11, built by CI on `desktop-v*` tags (≈ 10 min). Download (0.9.3): macOS .dmg 26 MB (universal, two builds in one), Windows setup .exe 13 MB, .msi 13 MB; most of it is the built-in dictionary and PDF.js data. Not signed yet (first-run warning). Separate library from the browser. Downloads on the site work once releases are public (public repository, or `RELEASES_REPO` set to a public releases repository). |
+| Desktop apps | macOS 11+ (universal) and Windows 10/11, built by CI on `desktop-v*` tags (≈ 10 min). Download (0.10.0, measured from the release): macOS .dmg 26.3 MB (universal, two builds in one), Windows setup .exe 12.8 MB, .msi 13.2 MB; most of it is the built-in dictionary and PDF.js data. Not signed yet (first-run warning). Separate library from the browser. Downloads on the site work once releases are public (public repository, or `RELEASES_REPO` set to a public releases repository). |
 | Small screens | Toolbar folds up; notes become a drawer below ~720 px |
 
 ## 5. Hosting limits — is Cloudflare enough?
