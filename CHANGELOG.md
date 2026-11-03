@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Desktop app (macOS): the traffic-light buttons sit in the middle of the toolbar row, as in Word.
+- Desktop app: the notes-folder card no longer shows on top of the tour; the tour waits behind the folder dialog and resumes.
+- Intro video re-recorded from the current app (new toolbar, notes and markup); poster from the sample paper.
+
 ## 0.10.0 — 2026-11-02
 - Desktop app 0.10.0: the toolbar is now the window's title bar, as in Word. On a Mac the traffic-light buttons sit
   on the toolbar row; on Windows the toolbar has its own minimize, maximize and close buttons. The web app is unchanged.

@@ -45,7 +45,7 @@ Download sizes:
 | Word reader (mammoth) | 299 kB (88 kB) | Only when a Word file is opened |
 | Word writer (docx) | 335 kB (96 kB) | Only when notes are downloaded as Word |
 | Dictionary | 18 MB in 543 small files | One small file per looked-up letter pair |
-| Intro video (with music) | 1.7 MB | Only when the intro is shown |
+| Intro video (with music) | 1.4 MB | Only when the intro is shown (re-recorded on 2026-11-03 from the current web app) |
 
 Total deployed: 892 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per file).
 

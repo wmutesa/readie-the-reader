@@ -83,6 +83,7 @@ export function ReaderView({ db }: ReaderViewProps) {
     />
     <Tour
       open={tourOpen}
+      paused={folderOpen}
       steps={TOUR}
       hasDocument={library.active !== null}
       onSample={() => void openSample()}

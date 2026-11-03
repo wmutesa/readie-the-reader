@@ -37,7 +37,11 @@ fn main() {
             // system frame: the toolbar draws its own minimize, maximize and close buttons.
             #[cfg(target_os = "macos")]
             {
-                window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+                // The traffic lights sit in the middle of the 44-point toolbar row (Word does the same).
+                window = window
+                    .title_bar_style(tauri::TitleBarStyle::Overlay)
+                    .hidden_title(true)
+                    .traffic_light_position(tauri::LogicalPosition::new(16.0_f64, 16.0_f64));
             }
             #[cfg(target_os = "windows")]
             {

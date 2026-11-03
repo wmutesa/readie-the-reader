@@ -86,10 +86,12 @@ export interface TourProps {
   onChooseFolder?(): void;
   /** The folder notes are saved to now, if one is chosen. */
   notesFolderPath?: string | null;
+  /** Hides the card while another dialog (the notes folder) is open; the tour resumes where it was. */
+  paused?: boolean;
 }
 
 /** A short guided tour for new users: a spotlight on each part of the reader, with a card that explains it. */
-export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS, onChooseFolder, notesFolderPath }: TourProps) {
+export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS, onChooseFolder, notesFolderPath, paused = false }: TourProps) {
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -115,10 +117,10 @@ export function Tour({ open, hasDocument, onClose, onSample, steps = TOUR_STEPS,
   }, [open, step]);
 
   useLayoutEffect(() => {
-    if (open) cardRef.current?.focus();
-  }, [open, index]);
+    if (open && !paused) cardRef.current?.focus();
+  }, [open, index, paused]);
 
-  if (!open) return null;
+  if (!open || paused) return null;
 
   function finish() {
     setIndex(0);
