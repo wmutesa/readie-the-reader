@@ -1,6 +1,6 @@
 {
   "name": "readie",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "type": "module",
   "description": "Readie: a private, local-first reader for PDFs, Word files and web pages — exact markup, notes as a page, exports to PDF, Word and Google Docs.",

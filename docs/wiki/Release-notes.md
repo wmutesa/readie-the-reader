@@ -3,6 +3,11 @@
 The complete history is in
 [`CHANGELOG.md`](https://github.com/wmutesa/readie-reader/blob/main/CHANGELOG.md). Highlights:
 
+## 0.10.1 — 2026-11-03
+- Mac: the traffic-light buttons sit in the middle of the toolbar row.
+- The notes-folder card no longer shows over the tour.
+- New intro video, recorded from the current app.
+
 ## 0.10.0 — 2026-11-02
 - **Desktop app 0.10.0** (macOS and Windows): the toolbar is the window's title bar, as in Word. On a Mac the
   traffic-light buttons sit on the toolbar row; on Windows the toolbar has its own minimize, maximize and close buttons.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 — 2026-11-03
 - Desktop app (macOS): the traffic-light buttons sit in the middle of the toolbar row, as in Word.
 - Desktop app: the notes-folder card no longer shows on top of the tour; the tour waits behind the folder dialog and resumes.
 - Intro video re-recorded from the current app (new toolbar, notes and markup); poster from the sample paper.
