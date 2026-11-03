@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.2 — 2026-11-03
 - Desktop app: the notes-folder dialog had no background and used the wrong font, because it sat outside the reader's
   colour scope after it moved up to the reader view. It now uses the reader's colours.
 - Website: the desktop download section shows the current desktop version, and the release check fails if the site
