@@ -14,10 +14,7 @@
   <!-- Install Readie right from this page: the installed app opens the reader (see app.html). -->
   <link rel="manifest" href="site.webmanifest" />
   <meta name="apple-mobile-web-app-title" content="Readie" />
-  <script>
-    // Light by default; dark only when chosen with the switch (remembered on this device).
-    try { if (localStorage.getItem("readie-site-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
-  </script>
+  <script src="theme-init.js"></script>
   <style>
     /* ======================================================================
        One palette, solid colours only (no gradients). Each colour has one job:
@@ -413,7 +410,7 @@
   </style>
 </head>
 <!-- The reader web app's address: every "Start reading" link uses it (see the script at the end). -->
-<body data-reader="https://readie.engineering-willy-mutesa.workers.dev/" data-downloads="https://github.com/wmutesa/readie-reader/releases/latest/download/">
+<body data-reader="/app/" data-downloads="https://github.com/wmutesa/readie-reader/releases/latest/download/">
   <!-- Icons: Lucide (ISC), one consistent line style. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></symbol>
@@ -464,7 +461,7 @@
               <a class="mega-item" href="#features"><span class="tile c-green"><svg class="i"><use href="#i-download"/></svg></span><span><strong>Take it with you</strong><small>PDF, Word and Google Docs</small></span></a>
               <a class="mega-item" href="#features"><span class="tile c-ink"><svg class="i"><use href="#i-contrast"/></svg></span><span><strong>Light, dark — truly black</strong><small>Downloads follow your mode</small></span></a>
             </div>
-            <a class="mega-cta" href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">
+            <a class="mega-cta" href="/app/" data-reader target="_blank" rel="noopener">
               <strong>Your next reading, beautifully marked.</strong>
               <small>Start reading — free<svg class="i"><use href="#i-arrow"/></svg></small>
             </a>
@@ -477,7 +474,7 @@
       <div class="nav-end">
         <button class="round theme-switch" type="button" aria-label="Switch to dark mode" title="Light / dark"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
         <a class="btn btn--line btn--sm wide-only" href="#download">Download</a>
-        <a class="btn btn--solid btn--sm wide-only" href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading</a>
+        <a class="btn btn--solid btn--sm wide-only" href="/app/" data-reader target="_blank" rel="noopener">Start reading</a>
         <button class="round menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
           <svg class="i" viewBox="0 0 24 24"><path class="l1" d="M4 8h16"/><path class="l2" d="M4 16h16"/></svg>
         </button>
@@ -487,7 +484,7 @@
           <a href="#privacy"><span class="tile c-green"><svg class="i"><use href="#i-shield"/></svg></span>Privacy</a>
           <a href="#download"><span class="tile c-yellow"><svg class="i"><use href="#i-download"/></svg></span>Download</a>
           <a href="#faq"><span class="tile c-green"><svg class="i"><use href="#i-message"/></svg></span>FAQ</a>
-          <a class="btn btn--solid btn--sm" href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading</a>
+          <a class="btn btn--solid btn--sm" href="/app/" data-reader target="_blank" rel="noopener">Start reading</a>
         </nav>
       </div>
     </div>
@@ -501,7 +498,7 @@
       <h1>Read closely. Keep <em class="mk">your own</em> notes.</h1>
       <p class="lede">Readie opens your PDFs, Word files and web pages in their real layout. Mark up exactly what you mean, write your thoughts beside them as you read, and take everything with you as PDF, Word or Google Docs.</p>
       <div class="actions">
-        <a class="btn btn--solid" href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--solid" href="/app/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
         <a class="btn btn--line" href="#install-title" data-install><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
       </div>
       <ul class="facts-row">
@@ -676,20 +673,14 @@
               <li><svg class="i"><use href="#i-check"/></svg>Notes and marks saved on this device</li>
               <li><svg class="i"><use href="#i-check"/></svg>Safari, Chrome, Edge and Firefox</li>
             </ul>
-            <a class="btn btn--solid" href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn--solid" href="/app/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
           </article>
 
-          <article class="card card--tint c-green" aria-labelledby="desktop-title">
+          <article class="card card--tint c-green" aria-labelledby="desktop-title" data-desktop-on-hold>
             <span class="tile" style="background: var(--card)"><svg class="i"><use href="#i-laptop"/></svg></span>
-            <span class="tag tag--live c-green" style="background: var(--card)">New · free</span>
+            <span class="tag tag--live c-green" style="background: var(--card)">On hold</span>
             <h3 id="desktop-title">Desktop apps</h3>
-            <p>Readie as a real app for your Mac or PC: works offline, opens in its own window, keeps everything on your computer.</p>
-            <div class="downloads">
-              <a class="btn btn--solid" data-download="Readie-macOS.dmg" href="https://github.com/wmutesa/readie-reader/releases/latest/download/Readie-macOS.dmg" target="_blank" rel="noopener"><svg class="i"><use href="#i-laptop"/></svg>Download for macOS</a>
-              <a class="btn btn--line" data-download="Readie-Windows-setup.exe" href="https://github.com/wmutesa/readie-reader/releases/latest/download/Readie-Windows-setup.exe" target="_blank" rel="noopener"><svg class="i"><use href="#i-monitor-down"/></svg>Download for Windows</a>
-            </div>
-            <p class="small">Version <strong data-desktop-version>0.10.2</strong> · these buttons always download the newest release.</p>
-            <p class="small">macOS 11 or later (Apple silicon and Intel) · Windows 10 or 11. Not yet verified by Apple: the first time, open it once, then go to System Settings → Privacy &amp; Security and choose <strong>Open Anyway</strong>.</p>
+            <p>The Mac and Windows apps are on hold while the web app is finished. Readie already works in any modern browser, and you can add it to your Dock or home screen from the install steps below.</p>
             <div class="platforms"><span><svg class="i"><use href="#i-tablet"/></svg>iPad · coming later</span></div>
           </article>
 
@@ -763,7 +754,7 @@
         <h2>Start reading <span class="mk">in seconds</span>.</h2>
         <p>Free, private, and nothing to install. Drop in your next paper and keep your own notes.</p>
         <div class="actions">
-          <a class="btn btn--solid" href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--solid" href="/app/" data-reader target="_blank" rel="noopener">Start reading<svg class="i"><use href="#i-arrow"/></svg></a>
           <a class="btn btn--line" href="#install-title" data-install><svg class="i"><use href="#i-monitor-down"/></svg>Install the app</a>
         </div>
       </div>
@@ -777,7 +768,7 @@
           <p>Read closely. Keep your own notes.</p>
           <p class="status"><span class="pulse" aria-hidden="true"></span>Your files stay on your device</p>
         </div>
-        <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#how">How it works</a><a href="#install-title">Add to Home Screen or Dock</a><a href="https://readie.engineering-willy-mutesa.workers.dev/" data-reader target="_blank" rel="noopener">Start reading</a></nav>
+        <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#how">How it works</a><a href="#install-title">Add to Home Screen or Dock</a><a href="/app/" data-reader target="_blank" rel="noopener">Start reading</a></nav>
         <nav aria-label="Resources"><h2>Resources</h2><a href="#faq">FAQ</a><a href="#source">Source code</a><a href="#privacy">Privacy</a></nav>
         <div class="foot-col"><h2>Opens</h2><span>PDF</span><span>Word (.docx)</span><span>Web pages and links</span><span>Markdown and text</span></div>
       </div>
@@ -791,126 +782,6 @@
     </div>
   </footer>
 
-  <script>
-    document.getElementById("year").textContent = String(new Date().getFullYear());
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // Every link to the reader points at the address on <body data-reader>.
-    for (const link of document.querySelectorAll("a[data-reader]")) { link.href = document.body.dataset.reader; link.target = "_blank"; link.rel = "noopener"; }
-
-    // Desktop downloads: every button points at the address on <body data-downloads> + its file name.
-    for (const link of document.querySelectorAll("a[data-download]")) link.href = document.body.dataset.downloads + link.dataset.download;
-    // The download for this computer comes first and stands out.
-    if (/Windows/.test(navigator.userAgent)) {
-      const win = document.querySelector('a[data-download$=".exe"]'), mac = document.querySelector('a[data-download$=".dmg"]');
-      win.className = "btn btn--solid"; mac.className = "btn btn--line"; win.parentElement.prepend(win);
-    }
-
-    // Install: the steps for this device come first.
-    const ua = navigator.userAgent;
-    const platform = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios"
-      : /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua) ? "mac-safari"
-      : /Chrome|Chromium|Edg/.test(ua) ? "chromium" : null;
-    const steps = document.getElementById("steps");
-    const mine = platform && steps.querySelector(`[data-platform="${platform}"]`);
-    if (mine) { mine.classList.add("here"); steps.prepend(mine); }
-
-    // Install Readie from this page. Chrome and Edge offer an install prompt; Safari (Mac, iPad, iPhone)
-    // has no prompt, so the button points to the one step that does it there.
-    let installPrompt = null;
-    const installButton = document.getElementById("install-button");
-    const installNote = document.getElementById("install-note");
-    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; installNote.textContent = "Ready to install on this device."; });
-    addEventListener("appinstalled", () => { installPrompt = null; installButton.lastChild.textContent = "Installed"; installNote.textContent = "Readie is installed. Open it from your Dock, Start menu or Home Screen."; });
-    if (standalone) { installButton.lastChild.textContent = "Installed"; }
-    document.querySelectorAll("[data-install]").forEach((el) => el.addEventListener("click", async (e) => {
-      if (installPrompt) {
-        e.preventDefault();
-        installPrompt.prompt();
-        const { outcome } = await installPrompt.userChoice;
-        installPrompt = null;
-        installNote.textContent = outcome === "accepted" ? "Installing Readie…" : "No problem — you can install it any time.";
-        return;
-      }
-      if (el.tagName === "BUTTON" || el.getAttribute("href") === "#install-title") {
-        e.preventDefault();
-        document.getElementById("install-title").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
-        const step = document.querySelector("#steps li");
-        step?.classList.remove("flash"); void step?.offsetWidth; step?.classList.add("flash");
-        installNote.textContent = platform === "mac-safari" ? "In Safari: File → Add to Dock." : platform === "ios" ? "Tap Share, then Add to Home Screen." : "Use your browser's Install option (in the address bar or menu).";
-      }
-    }));
-
-    // Source link: switched on by data-public="true" on the #source section.
-    const source = document.getElementById("source");
-    if (source.dataset.public === "true") {
-      const link = document.getElementById("repo-link");
-      link.href = source.dataset.repo;
-      link.removeAttribute("aria-disabled");
-      link.removeAttribute("tabindex");
-      link.textContent = "View on GitHub";
-      link.target = "_blank";
-      link.rel = "noopener";
-      document.getElementById("repo-status").textContent = "Read the code, report a problem or suggest an idea.";
-    }
-
-    document.documentElement.classList.add("js");
-
-    // Phone menu: opens below the button; closes on a choice, a click outside or Escape.
-    const menuButton = document.querySelector(".menu-button");
-    const menu = document.getElementById("site-menu");
-    const setMenu = (open) => { menu.hidden = !open; menuButton.setAttribute("aria-expanded", String(open)); if (open) menu.querySelector("a")?.focus({ preventScroll: true }); };
-    menuButton.addEventListener("click", () => setMenu(menu.hidden));
-    menu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
-    document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !e.target.closest(".nav-end")) setMenu(false); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); menuButton.focus(); } });
-
-    // Product menu: opens on hover or click (a click right after hovering keeps it open); Escape or a click outside closes it.
-    const megaWrap = document.querySelector(".has-mega");
-    const megaButton = megaWrap.querySelector("button");
-    const mega = document.getElementById("mega-features");
-    let megaTimer = 0, hoverOpened = 0;
-    const setMega = (open) => { clearTimeout(megaTimer); mega.hidden = !open; megaButton.setAttribute("aria-expanded", String(open)); };
-    megaButton.addEventListener("click", () => setMega(mega.hidden || Date.now() - hoverOpened < 600));
-    megaWrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { if (mega.hidden) hoverOpened = Date.now(); setMega(true); } });
-    megaWrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") megaTimer = setTimeout(() => setMega(false), 160); });
-    mega.addEventListener("click", (e) => { if (e.target.closest("a")) setMega(false); });
-    document.addEventListener("pointerdown", (e) => { if (!mega.hidden && !e.target.closest(".has-mega")) setMega(false); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mega.hidden) { setMega(false); megaButton.focus(); } });
-
-    // Theme: the switch in the top bar and the Light / Dark buttons in the footer (light by default).
-    const switchButton = document.querySelector(".theme-switch");
-    const choices = document.querySelectorAll("[data-theme-choice]");
-    const syncTheme = () => {
-      const dark = document.documentElement.dataset.theme === "dark";
-      switchButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-      choices.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.themeChoice === "dark") === dark)));
-    };
-    const setTheme = (dark) => {
-      if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
-      try { localStorage.setItem("readie-site-theme", dark ? "dark" : "light"); } catch {}
-      syncTheme();
-    };
-    syncTheme();
-    switchButton.addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
-    choices.forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeChoice === "dark")));
-
-    // Reveal on scroll, with a small stagger inside each group; drawings draw themselves in.
-    const groups = [".step", ".feature", ".card", ".faq details", "section h2", "section .lede", ".repo", ".facts li", ".cta h2"];
-    for (const sel of groups) document.querySelectorAll(sel).forEach((el, i) => { el.classList.add("reveal"); el.style.setProperty("--i", String(i % 6)); });
-    document.querySelectorAll(".doodle").forEach((el) => el.classList.add("reveal"));
-    const seen = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-    document.querySelectorAll(".reveal").forEach((el) => seen.observe(el));
-
-    // Reading progress along the top.
-    const progress = document.querySelector(".progress");
-    let ticking = false;
-    const onScroll = () => { ticking = false; const max = document.documentElement.scrollHeight - innerHeight; progress.style.setProperty("--p", String(max > 0 ? scrollY / max : 0)); };
-    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-    onScroll();
-  </script>
+  <script src="site.js"></script>
 </body>
 </html>

@@ -47,5 +47,7 @@ function devServer(): Plugin {
 export default defineConfig({
   plugins: [react(), devServer()],
   server: { port: 5175, strictPort: true },
+  // The web app is served under /app; the home page (site/) is copied to the root after the build.
+  build: { rollupOptions: { input: { app: path.resolve(import.meta.dirname, "app/index.html") } } },
   preview: { port: 5175, strictPort: true },
 });

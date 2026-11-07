@@ -23,6 +23,7 @@ import { useAnnotations } from "./useAnnotations";
 import { useNotebook } from "./useNotebook";
 import type { ActiveFile } from "./useDocument";
 import { fitScale, MAX_SCALE, MIN_SCALE, stepScale } from "./zoom";
+import { useStorageFull } from "./storageFull";
 
 const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
@@ -92,6 +93,7 @@ export interface ViewerProps {
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
 export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+  const storageFull = useStorageFull();
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
   const { highlights, summaries, drawings } = annotations;
@@ -559,14 +561,23 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
       {exportError && <IssueCard kind="download" message={exportError} onClose={() => setExportError(null)} />}
       {exporting && <p className="rd-warn" aria-live="polite">Preparing your download…</p>}
       {busy && (
-        <p className="rd-busy" role="status">
-          <span className="rd-spinner" aria-hidden="true" /> {busy}
-        </p>
+        // While a document opens, a card in the middle of the screen says what is happening.
+        <div className="rd-busy-backdrop">
+          <div className="rd-busy-card" role="status" aria-live="polite">
+            <span className="rd-spinner rd-spinner--large" aria-hidden="true" />
+            <p>{busy}</p>
+          </div>
+        </div>
       )}
       {active && !active.complete && (
         <p className="rd-busy rd-busy--quiet" role="status">
           <span className="rd-spinner" aria-hidden="true" /> Reading pages… {pages.length.toLocaleString()} of {pageCount.toLocaleString()}
           {query.trim() ? " · search covers the pages read so far" : ""}
+        </p>
+      )}
+      {storageFull && (
+        <p className="rd-warn" role="alert">
+          Storage on this device is full, so new notes and marks may not be saved. Remove a document or export your notes.
         </p>
       )}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}

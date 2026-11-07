@@ -1,11 +1,8 @@
-// The Readie website (info and download page), separate from the reader web app.
-// Static files only, from site/. Deploy: npx wrangler deploy -c wrangler.site.jsonc
+// The old website address. It only redirects to the same address on the readie worker (worker/redirect.js).
+// Deploy: npx wrangler deploy -c wrangler.site.jsonc
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "readie-site",
-  "compatibility_date": "2026-10-13",
-  "assets": {
-    "directory": "./site",
-    "not_found_handling": "404-page"
-  }
+  "main": "worker/redirect.js",
+  "compatibility_date": "2026-10-13"
 }

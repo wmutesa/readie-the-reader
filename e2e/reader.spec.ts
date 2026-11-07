@@ -74,7 +74,7 @@ test.beforeEach(async ({ page }, info) => {
   // The guided tour opens by itself for new users; most tests start as returning users.
   if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("readie:tour-done", "true"));
   if (!info.title.includes("good notes")) await page.addInitScript(() => localStorage.setItem("readie:notes-guide-seen", "true"));
-  await page.goto("http://localhost:5175/");
+  await page.goto("http://localhost:5175/app/");
   await page.evaluate(() => {
     localStorage.clear();
     return indexedDB.databases().then((dbs) => dbs.forEach((d) => d.name && indexedDB.deleteDatabase(d.name)));
@@ -906,7 +906,7 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
 test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
   await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
-  await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "https://readie.engineering-willy-mutesa.workers.dev/");
+  await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "/app/");
   await expect(page.getByRole("heading", { name: "Add to Home Screen or Dock" })).toBeVisible();
   // A drawn scene, not a screenshot of the reader, and no emoji; the intro video lives in the reader, not on the site.
   await expect(page.getByRole("img", { name: /Illustration: a document page/ })).toBeVisible();
@@ -919,8 +919,7 @@ test("the website explains the app, opens the web app, shows install steps, and 
   // Readie installs right from the site: its own manifest opens the reader (app.html), and links to the
   // reader open in a new tab.
   const manifest = await (await page.request.get("http://localhost:5179/site.webmanifest")).json();
-  expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/app.html" });
-  expect(await (await page.request.get("http://localhost:5179/app.html")).text()).toContain("readie.engineering-willy-mutesa.workers.dev");
+  expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/app/", scope: "/app/" });
   await expect(page.getByRole("button", { name: "Install Readie" })).toBeVisible();
   await expect(page.locator("a[data-reader]:not([target=_blank])")).toHaveCount(0);
 });
@@ -964,8 +963,8 @@ test("the website's top bar has links, a Features menu and actions; the footer h
 });
 
 test("the reader itself can be installed as an app", async ({ page }) => {
-  const manifest = await (await page.request.get("http://localhost:5175/manifest.webmanifest")).json();
-  expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/" });
+  const manifest = await (await page.request.get("http://localhost:5175/app/manifest.webmanifest")).json();
+  expect(manifest).toMatchObject({ name: "Readie", display: "standalone", start_url: "/app/" });
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 });
 

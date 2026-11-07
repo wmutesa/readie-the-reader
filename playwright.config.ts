@@ -11,7 +11,7 @@ export default defineConfig({
   // WebKit (Safari's engine, which the macOS app also uses) runs when PW_WEBKIT=1, on GitHub's Macs.
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }, ...(process.env.PW_WEBKIT ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }] : [])],
   webServer: [
-    { command: "npm run dev -w apps/reader", url: "http://localhost:5175", reuseExistingServer: !process.env.CI },
+    { command: "npm run dev -w apps/reader", url: "http://localhost:5175/app/", reuseExistingServer: !process.env.CI },
     { command: "npm run dev:site", url: "http://localhost:5179", reuseExistingServer: !process.env.CI },
   ],
 });

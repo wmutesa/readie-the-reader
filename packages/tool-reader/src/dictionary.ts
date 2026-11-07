@@ -91,6 +91,6 @@ export function createDictionary(load: ShardLoader) {
 
 /** The app's dictionary, reading /dict/<shard>.json from the same site. */
 export const dictionary = createDictionary(async (name) => {
-  const response = await fetch(new URL(`dict/${name}.json`, document.baseURI));
+  const response = await fetch(new URL(`/dict/${name}.json`, document.baseURI));
   return response.ok ? ((await response.json()) as Shard) : null;
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Database, ReadieSchema } from "@readie/storage";
 import { legacyNotesToText } from "./notesDoc";
 import { notesChanged } from "./notesFolder";
+import { guardWrite } from "./storageFull";
 
 export interface Notebook {
   text: string;
@@ -28,7 +29,7 @@ export function useNotebook(db: Database<ReadieSchema>, fileId: string | null): 
     const p = pending.current;
     pending.current = null;
     if (!p) return;
-    await db.collection("notebooks").put({ id: p.fileId, fileId: p.fileId, text: p.text, updatedAt: Date.now() });
+    await guardWrite(() => db.collection("notebooks").put({ id: p.fileId, fileId: p.fileId, text: p.text, updatedAt: Date.now() }));
     notesChanged();
     if (!pending.current) setSaving(false);
   }, [db]);
@@ -43,7 +44,7 @@ export function useNotebook(db: Database<ReadieSchema>, fileId: string | null): 
         const old = await db.collection("readerNotes").where("fileId", fileId);
         if (old.length > 0) {
           text = legacyNotesToText(old);
-          await db.collection("notebooks").put({ id: fileId, fileId, text, updatedAt: Date.now() });
+          await guardWrite(() => db.collection("notebooks").put({ id: fileId, fileId, text, updatedAt: Date.now() }));
           for (const n of old) await db.collection("readerNotes").delete(n.id);
         }
       }

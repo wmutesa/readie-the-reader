@@ -52,14 +52,9 @@ function checkBundle(name, dir, { allowed, mustHave }) {
 }
 
 checkBundle("reader", path.join(root, "apps/reader/dist"), {
-  allowed: /^(index\.html|_headers|manifest\.webmanifest|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-r-192|icon-r-512|icon-r-maskable-512)\.png|favicon(-r)?\.ico|favicon-r\.svg|icon-r\.svg|assets\/[\w.-]+\.(js|mjs|css|woff2?|wasm|png|svg)|dict\/[\w.-]+\.json|pdfjs\/(standard_fonts|cmaps|iccs|wasm)\/[\w.-]+|sample\/[\w.-]+\.pdf|intro\/[\w.-]+\.(mp4|webp))$/,
-  mustHave: ["index.html", "_headers", "manifest.webmanifest"],
+  allowed: /^(index\.html|404\.html|_headers|site\.js|theme-init\.js|site\.webmanifest|wordmark\.svg|app\/(index\.html|manifest\.webmanifest)|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-r-192|icon-r-512|icon-r-maskable-512)\.png|favicon(-r)?\.ico|favicon-r\.svg|icon-r\.svg|assets\/[\w.-]+\.(js|mjs|css|woff2?|wasm|png|svg)|dict\/[\w.-]+\.json|pdfjs\/(standard_fonts|cmaps|iccs|wasm)\/[\w.-]+|sample\/[\w.-]+\.pdf|intro\/[\w.-]+\.(mp4|webp))$/,
+  mustHave: ["index.html", "404.html", "_headers", "app/index.html", "app/manifest.webmanifest"],
 });
-checkBundle("website", path.join(root, "site"), {
-  allowed: /^(index\.html|404\.html|app\.html|_headers|site\.webmanifest|wordmark\.svg|icon-r\.svg|favicon(-r)?\.ico|favicon-r\.svg|(apple-touch-icon-r|favicon-r-32|favicon-r-192|icon-r-192|icon-r-512|icon-r-maskable-512)\.png)$/,
-  mustHave: ["index.html", "404.html", "_headers"],
-});
-
 // macOS and Windows ignore letter case in file names: two files that differ only by case (App.tsx and
 // app.ts) build on Linux but break the desktop builds.
 const seen = new Map();

@@ -8,7 +8,7 @@
     "predev": "node ../../scripts/build-dictionary.mjs public/dict && node ../../scripts/copy-pdf-assets.mjs public/pdfjs",
     "dev": "vite",
     "prebuild": "node ../../scripts/build-dictionary.mjs public/dict && node ../../scripts/copy-pdf-assets.mjs public/pdfjs",
-    "build": "vite build",
+    "build": "vite build && node ../../scripts/assemble-web.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p ."
   },

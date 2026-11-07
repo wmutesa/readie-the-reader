@@ -1,5 +1,5 @@
-// Cloudflare Workers settings for Readie: the built app (static files) plus a small Worker that
-// fetches web links for "Open link" (worker/index.js). The build writes the app to apps/reader/dist.
+// Cloudflare Workers settings for Readie: the home page at /, the web app at /app (static files, built to
+// apps/reader/dist), and a small Worker that serves /app and fetches web links for "Open link" (worker/index.js).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "readie",
@@ -8,9 +8,9 @@
   "assets": {
     "directory": "./apps/reader/dist",
     "binding": "ASSETS",
-    // The app has one page: any address that is not a file opens index.html.
-    "not_found_handling": "single-page-application",
-    // Only /api/… runs the Worker; everything else is served straight from the files.
-    "run_worker_first": ["/api/*"]
+    // Unknown addresses show the home page's 404 page; /app/… is handled by the Worker.
+    "not_found_handling": "404-page",
+    // /api/… and /app… run the Worker; everything else is served straight from the files.
+    "run_worker_first": ["/api/*", "/app", "/app/*"]
   }
 }

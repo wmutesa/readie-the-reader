@@ -12,8 +12,8 @@ subtitle: What is done, what is open, and what stands between today and public t
 |---|---|
 | Last updated | 2026-11-01 |
 | Stage | **Private alpha** → aiming for **public beta (web)** |
-| Live reader | https://readie.engineering-willy-mutesa.workers.dev (Cloudflare Workers, auto-deploys from `main`) |
-| Website | https://readie-site.engineering-willy-mutesa.workers.dev (own Cloudflare Worker, auto-deploys from `main`) |
+| Live reader and website | https://readie.engineering-willy-mutesa.workers.dev/ (home page) and https://readie.engineering-willy-mutesa.workers.dev/app/ (the web app), one Cloudflare Worker (`readie`), auto-deploys from `main` |
+| Old website address | https://readie-site.engineering-willy-mutesa.workers.dev (redirects to the same paths on `readie`) |
 | Repository | `wmutesa/readie-reader` (private) |
 | Checks | lint, typecheck, 95 unit tests, 52 browser tests — all passing; CI runs them on every push |
 
@@ -121,6 +121,7 @@ To do on github.com (settings the tools here cannot change):
 |---|---|
 | 2026-11-02 | Desktop: notes folder — one combined PDF and/or Word file in a folder the user chooses, updated automatically (2 s after a change). Desktop-only (`@readie/desktop`, Tauri dialog and fs plugins). Runtime not yet tested on a Mac or PC; checked by the desktop build and unit tests. PR #10 (download-artifact 8) merged. |
 | 2026-11-03 | Fixed: notes-folder dialog had no background (its colour variables were scoped to the reader, which it now sits outside). Added to the same rule lists as the tour. |
+| 2026-11-04 | Web: home page and web app merged on the `readie` Worker (home `/`, app `/app/`); `readie-site` redirects. Desktop apps on hold (home page card, manual-only desktop build). Opening a document: centred card overlay. Storage full: detected, warned, and the open fails with a clear message. Startup 0.09–0.13 s, app code 152 kB gzip (unchanged). Browser suite 55/55, unit 115. Not yet checked on real phones, Safari or Firefox (see the checklist to come). |
 | 2026-11-03 | Website shows the current desktop version; `npm run check:versions` (in `npm run release:check`) fails when it differs from the desktop app. |
 | 2026-11-03 | Release 0.10.1 published as desktop-v0.10.1 (CI build and publish succeeded; sizes in LIMITS.md). Not yet run on a real Mac or PC. |
 | 2026-11-03 | Desktop: traffic lights centred on the toolbar (Tauri traffic_light_position, macOS); folder dialog hides the tour card; intro video and poster re-recorded from the current app (1.4 MB). |

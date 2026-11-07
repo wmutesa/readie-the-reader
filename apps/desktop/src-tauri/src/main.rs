@@ -14,7 +14,7 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let handle = app.handle().clone();
-            let mut window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let mut window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/index.html".into()))
                 .title("Readie")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(720.0, 520.0)

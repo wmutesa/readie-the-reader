@@ -10,9 +10,8 @@ name: Desktop apps
 # Releases go to this repository unless the variable RELEASES_REPO (owner/name) and the secret
 # RELEASES_TOKEN point at a separate public repository for downloads.
 
+# On hold: tags no longer build releases automatically. Run it by hand (see the notes above) when the desktop apps return.
 on:
-  push:
-    tags: ["desktop-v*"]
   workflow_dispatch:
     inputs:
       publish:

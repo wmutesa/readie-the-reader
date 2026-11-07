@@ -39,6 +39,13 @@ export default {
       }
       return withDesktopAccess(request, await handleFetchProxy(request));
     }
+    // The web app lives under /app. Files under it are served as they are; any other address under
+    // /app opens the app's page (the app reads the address itself).
+    if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
+      const file = await env.ASSETS.fetch(request);
+      if (file.status !== 404) return file;
+      return env.ASSETS.fetch(new Request(new URL("/app/index.html", url), request));
+    }
     return env.ASSETS.fetch(request);
   },
 };

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notesChanged } from "./notesFolder";
 import type { Database, DrawingRecord, HighlightRecord, NoteRecord, ReadieSchema, SummaryRecord } from "@readie/storage";
+import { guardWrite } from "./storageFull";
 
 export interface Annotations {
   highlights: HighlightRecord[];
@@ -87,7 +88,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
 
   const addHighlights = useCallback(
     async (records: HighlightRecord[]) => {
-      for (const record of records) await db.collection("highlights").put(record);
+      for (const record of records) await guardWrite(() => db.collection("highlights").put(record));
       notesChanged();
       change((prev) => ({ ...prev, highlights: [...prev.highlights, ...records] }));
     },
@@ -108,7 +109,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
       const existing = (loaded && loaded.fileId === fileId ? loaded.highlights : []).find((h) => h.id === id);
       if (!existing) return;
       const next = { ...existing, ...patch };
-      await db.collection("highlights").put(next);
+      await guardWrite(() => db.collection("highlights").put(next));
       notesChanged();
       change((prev) => ({ ...prev, highlights: prev.highlights.map((h) => (h.id === id ? next : h)) }));
     },
@@ -123,7 +124,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
   const addNote = useCallback(
     async (record: NoteRecord) => {
       updateNotes((prev) => [...prev, record]);
-      await db.collection("readerNotes").put(record);
+      await guardWrite(() => db.collection("readerNotes").put(record));
     },
     [db, updateNotes],
   );
@@ -134,7 +135,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
       if (!existing) return;
       const next = apply(existing);
       updateNotes((prev) => prev.map((n) => (n.id === id ? next : n)));
-      await db.collection("readerNotes").put(next);
+      await guardWrite(() => db.collection("readerNotes").put(next));
     },
     [db, updateNotes],
   );
@@ -169,7 +170,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
 
   const saveSummary = useCallback(
     async (record: SummaryRecord) => {
-      await db.collection("summaries").put(record);
+      await guardWrite(() => db.collection("summaries").put(record));
       change((prev) => ({ ...prev, summaries: [...prev.summaries.filter((s) => s.id !== record.id), record] }));
     },
     [db, change],
@@ -178,7 +179,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
   const addDrawing = useCallback(
     async (record: DrawingRecord) => {
       change((prev) => ({ ...prev, drawings: [...prev.drawings, record] }));
-      await db.collection("drawings").put(record);
+      await guardWrite(() => db.collection("drawings").put(record));
     },
     [db, change],
   );
@@ -195,7 +196,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
     async (id: string, pieces: DrawingRecord[]) => {
       change((prev) => ({ ...prev, drawings: [...prev.drawings.filter((d) => d.id !== id), ...pieces] }));
       await db.collection("drawings").delete(id);
-      for (const piece of pieces) await db.collection("drawings").put(piece);
+      for (const piece of pieces) await guardWrite(() => db.collection("drawings").put(piece));
     },
     [db, change],
   );

@@ -6,7 +6,7 @@ Updates about Readie, newest first.
 Readie now comes as a desktop app for **macOS** (Apple silicon and Intel) and **Windows** (10 and 11).
 It is the same reader you know from the web, in its own window, working offline, with your documents
 and notes kept on your computer. Download it from the
-[website](https://readie-site.engineering-willy-mutesa.workers.dev/#download) — see
+[website](https://readie.engineering-willy-mutesa.workers.dev/#download) — see
 [[Download for macOS and Windows|Download-for-macOS-and-Windows]] for the steps.
 
 ## November 2026 — Install Readie right from the website

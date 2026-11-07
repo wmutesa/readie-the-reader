@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+- Web: the home page and the web app are one site on one Cloudflare Worker (`readie`): the home page at `/`, the app at
+  `/app/`. The old website address redirects to the same paths. Installed copies that opened `/` now show the home page;
+  install the web app again from `/app/` (or Dock/home screen) to get the new address.
+- Desktop apps are on hold: the home page says so, and the desktop build runs only by hand.
+- Opening a document shows a card in the middle of the screen while it opens, instead of a bar under the top bar.
+- Storage: when the browser has no room left, Readie says so (a warning under the toolbar, and a clear message when a
+  document cannot be opened) and keeps working; a save that succeeds clears the warning.
+
 ## 0.10.2 — 2026-11-03
 - Desktop app: the notes-folder dialog had no background and used the wrong font, because it sat outside the reader's
   colour scope after it moved up to the reader view. It now uses the reader's colours.

@@ -124,5 +124,10 @@ export default tseslint.config(
     files: ["**/*.{js,mjs}"],
     languageOptions: { globals: globals.node },
   },
+  {
+    // The home page's scripts run in the browser.
+    files: ["site/*.js"],
+    languageOptions: { globals: globals.browser },
+  },
   ...boundaryBlocks,
 );

@@ -4,6 +4,7 @@ import type { Database, ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
+import { guardWrite, storageMessage } from "./storageFull";
 
 export interface FileInfo {
   id: string;
@@ -102,7 +103,7 @@ export function useDocument(db: Database<ReadieSchema>) {
           setActive((prev) => (prev && prev.id === id ? { ...prev, pages: snapshot, complete: snapshot.length === total } : prev));
         }
       } catch (e) {
-        if (mine === requestRef.current) setError(messageOf(e));
+        if (mine === requestRef.current) setError(storageMessage(e, messageOf(e)));
       } finally {
         void opened?.destroy();
         if (mine === requestRef.current) setLoading(false);
@@ -126,7 +127,7 @@ export function useDocument(db: Database<ReadieSchema>) {
       else setLoading(false);
     })().catch((e: unknown) => {
       if (!cancelled) {
-        setError(messageOf(e));
+        setError(storageMessage(e, messageOf(e)));
         setLoading(false);
       }
     });
@@ -151,10 +152,14 @@ export function useDocument(db: Database<ReadieSchema>) {
       void navigator.storage?.persist?.().catch(() => false);
       const id = crypto.randomUUID();
       const addedAt = Date.now();
-      await db.collection("readerFiles").put({
-        id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
-        sourceType: converted.sourceType, sourceUrl: converted.sourceUrl,
-      });
+      const saved = await guardWrite(() =>
+        db.collection("readerFiles").put({
+          id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
+          sourceType: converted.sourceType, sourceUrl: converted.sourceUrl,
+        }),
+      );
+      // A full disk: the file is not kept, so the open fails with the storage message.
+      if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
       setFiles((prev) => [{ id, name: converted.name, addedAt, sourceType: converted.sourceType, pageCount }, ...prev]);
       await open(id);
     },
@@ -169,7 +174,7 @@ export function useDocument(db: Database<ReadieSchema>) {
         const { convertFile } = await import("./convert"); // the converter loads only when a file is opened
         await save(await convertFile(file));
       } catch (e) {
-        setError(messageOf(e));
+        setError(storageMessage(e, messageOf(e)));
       } finally {
         setBusy(null);
       }
@@ -186,7 +191,7 @@ export function useDocument(db: Database<ReadieSchema>) {
         const { convertUrl } = await import("./convert");
         await save(await convertUrl(url));
       } catch (e) {
-        setError(messageOf(e));
+        setError(storageMessage(e, messageOf(e)));
       } finally {
         setBusy(null);
       }
@@ -228,7 +233,7 @@ export function useDocument(db: Database<ReadieSchema>) {
         void db
           .collection("readerFiles")
           .get(id)
-          .then((record) => (record ? db.collection("readerFiles").put({ ...record, lastPage: page }) : undefined));
+          .then((record) => (record ? guardWrite(() => db.collection("readerFiles").put({ ...record, lastPage: page })) : undefined));
       }, 500);
     },
     [db, active?.id],
