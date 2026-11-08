@@ -31,7 +31,7 @@ Read these in the repo (they are the source of truth; this file only points to t
 - **Places:**
   - Repo: `wmutesa/readie-reader` (was `prime-reader`; GitHub forwards old links).
   - Reader web app: Worker `readie` → https://readie.engineering-willy-mutesa.workers.dev (from `wrangler.jsonc`).
-  - Website: Worker `readie-site` → https://readie-site.engineering-willy-mutesa.workers.dev (from `wrangler.site.jsonc`).
+  - Website: the home page at the root of the `readie` Worker (https://readie.engineering-willy-mutesa.workers.dev/); the web app at `/app/`. The old `readie-site` Worker was deleted on 2026-11-08.
   - Desktop apps: Tauri 2 in `apps/desktop`, bundle id `app.readie.desktop` (never change it), built by `.github/workflows/desktop.yml`.
 - **Layout:** `apps/reader` (web app), `apps/desktop` (Tauri shell), `packages/tool-reader` (the reader),
   `packages/pdf`, `packages/storage` (IndexedDB, versioned), `packages/desktop` (the only Tauri wrapper),

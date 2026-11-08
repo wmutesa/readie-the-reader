@@ -60,7 +60,7 @@ Fell English, OFL). Site icons are Lucide (ISC), inlined once as an SVG sprite.
 | `packages/core` | Shared types and app context. |
 | `worker/` | Cloudflare Worker: `/api/fetch` link fetcher (also used by the Vite dev server). |
 | `apps/desktop` | macOS and Windows apps: Tauri 2 shell around `apps/reader/dist` (not an npm workspace). |
-| `site/` | Home page (static): copied to the root of `apps/reader/dist` after the build (`scripts/assemble-web.mjs`). The web app is at `/app/`. The home page's manifest (`site.webmanifest`) installs the web app from `/app/`. The old website Worker (`wrangler.site.jsonc`) only redirects to the same paths. |
+| `site/` | Home page (static): copied to the root of `apps/reader/dist` after the build (`scripts/assemble-web.mjs`). The web app is at `/app/`. The home page's manifest (`site.webmanifest`) installs the web app from `/app/`. The old website Worker (`readie-site`) was deleted on 2026-11-08. |
 | `e2e/`, `tests/fixtures` | Playwright browser tests and their documents. |
 | `docs/` | These documents (Markdown) and their PDFs (`docs/pdf`, built by `npm run docs:pdf`). `docs/wiki/` holds the GitHub wiki pages. |
 | `.github/` | CI (`workflows/ci.yml`), wiki publishing (`workflows/wiki.yml`), Dependabot, issue and pull request templates, `CODEOWNERS`. |
@@ -166,7 +166,7 @@ To switch on the rate limit, add to `wrangler.jsonc`:
 | Release check | `npm run release:check`: only production files in `apps/reader/dist` and `site/`, no source maps or dev-server code, within Cloudflare's limits (CI runs it) |
 | Docs | `npm run docs:pdf` (Markdown → PDF in `docs/pdf`) |
 | Deploy reader | push to `main` → Cloudflare Workers Builds (`wrangler.jsonc`) |
-| Deploy website | push to `main` → the `readie` Worker serves the home page and `/app/`; the old `readie-site` Worker (`wrangler.site.jsonc`) redirects |
+| Deploy website | push to `main` → the `readie` Worker serves the home page and `/app/` (the separate `readie-site` Worker was deleted on 2026-11-08) |
 | WebKit | `.github/workflows/webkit.yml` (by hand, weekly): the browser tests in WebKit on a Mac |
 | CI | `.github/workflows/ci.yml`: lint, typecheck, unit, build, release check, browser tests, audit, docs PDFs as an artifact |
 | Desktop apps | tag `desktop-vX.Y.Z` → `.github/workflows/desktop.yml` builds macOS (universal .dmg) and Windows (.exe, .msi) on GitHub and publishes a release with stable file names |

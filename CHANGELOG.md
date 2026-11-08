@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The old website Worker (`readie-site`) is deleted; its redirect and config are removed from the repository.
+  Its address no longer answers: use https://readie.engineering-willy-mutesa.workers.dev/ instead.
 - Web: the home page and the web app are one site on one Cloudflare Worker (`readie`): the home page at `/`, the app at
   `/app/`. The old website address redirects to the same paths. Installed copies that opened `/` now show the home page;
   install the web app again from `/app/` (or Dock/home screen) to get the new address.

@@ -1,8 +1,0 @@
-// The old website address. It only redirects to the same address on the readie worker (worker/redirect.js).
-// Deploy: npx wrangler deploy -c wrangler.site.jsonc
-{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "readie-site",
-  "main": "worker/redirect.js",
-  "compatibility_date": "2026-10-13"
-}

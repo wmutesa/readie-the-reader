@@ -1,5 +1,5 @@
 // Keeps every Cloudflare address in the repo in step with the worker names in the wrangler
-// configs. Rename a worker (in wrangler.jsonc or wrangler.site.jsonc) and this check fails until
+// config. Rename the worker (in wrangler.jsonc) and this check fails until
 // the links on the site, in the README, the wiki, the docs, the desktop build and the tests match.
 // Run with: npm run check:hosts
 import { execFileSync } from "node:child_process";
@@ -16,8 +16,7 @@ function workerName(file) {
 }
 
 const readerHost = `${workerName("wrangler.jsonc")}.${ACCOUNT_SUBDOMAIN}.workers.dev`;
-const siteHost = `${workerName("wrangler.site.jsonc")}.${ACCOUNT_SUBDOMAIN}.workers.dev`;
-const allowed = new Set([readerHost, siteHost]);
+const allowed = new Set([readerHost]);
 
 const pattern = new RegExp(`([a-z0-9-]+)\\.${ACCOUNT_SUBDOMAIN}\\.workers\\.dev`, "g");
 const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n").filter(Boolean);
