@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { Bold, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
+import { Bold, Eraser, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
+import { HIGHLIGHT_COLORS } from "./colors";
 import { notesToHtml } from "./notesDoc";
 
 export interface QuoteRequest {
@@ -21,6 +22,12 @@ const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 /** Runs a formatting command on the selection (the browser's built-in rich-text commands). */
 function command(name: string, value?: string) {
   document.execCommand(name, false, value);
+}
+
+/** Highlights the selection in a light colour. Written as CSS, so the colour is kept when the notes are saved. */
+function highlight(color: string) {
+  document.execCommand("styleWithCSS", false, "true");
+  document.execCommand("hiliteColor", false, color);
 }
 
 /**
@@ -192,6 +199,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
 
   const tool = (label: string, icon: ReactNode, run: () => void, keys?: string) => (
     <button
+      key={label}
       type="button"
       className="rd-icon rd-notes-tool"
       aria-label={label}
@@ -212,6 +220,14 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
       <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
         {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
+        {(["yellow", "green", "pink"] as const).map((c) =>
+          tool(
+            `Highlight in notes: ${c}`,
+            <span className="rd-notes-swatch" style={{ background: HIGHLIGHT_COLORS[c] }} aria-hidden="true" />,
+            () => highlight(HIGHLIGHT_COLORS[c]),
+          ),
+        )}
+        {tool("Clear highlight in notes", <Eraser size={15} aria-hidden="true" />, () => highlight("transparent"))}
         {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
         <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}

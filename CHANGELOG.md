@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Notes: highlight text in the notes (yellow, green or pink, and remove). The highlight is kept when the notes are saved.
+  The PDF and Word downloads do not show the highlight yet; the text is kept.
 - The selection bar and the Define card are measured after they show and kept inside the window: above the selection when
   there is room, otherwise below, pinned to the edges on small windows. Their colours come from palette tokens.
 - Storage: Readie warns when the browser's space for it is 80% full (before anything fails), and says so again when

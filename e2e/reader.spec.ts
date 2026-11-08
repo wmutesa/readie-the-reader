@@ -1187,3 +1187,27 @@ test("the selection bar and the definition card stay inside a small window, wher
     await page.getByRole("button", { name: "Close" }).last().click();
   }
 });
+
+test("notes can be highlighted, and the highlight is kept after a reload", async ({ page }) => {
+  await openSample(page);
+  const notes = page.getByRole("textbox", { name: "Your notes" });
+  await notes.click();
+  await page.keyboard.type("Key idea: friction matters a lot.");
+  await expect.poll(() => savedNotes(page)).toContain("friction matters");
+  // Select "friction matters" inside the notes, then highlight it from the notes toolbar.
+  await notes.evaluate((el) => {
+    const text = el.querySelector("p")!.firstChild as Text;
+    const start = text.textContent!.indexOf("friction");
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, start + "friction matters".length);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Highlight in notes: yellow" }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveText("friction matters");
+  await expect.poll(() => savedNotes(page)).toContain("background");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Your notes" }).locator("span[style*='background']")).toHaveText("friction matters");
+});
