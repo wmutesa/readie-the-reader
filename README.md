@@ -34,7 +34,7 @@ Your documents and notes stay on your device. There is no account, no cloud copy
 |---|---|
 | Browser | [Open the reader](https://readie.engineering-willy-mutesa.workers.dev/app/). Nothing to install. |
 | Add to Home Screen or Dock | Use the install steps on the [website](https://readie.engineering-willy-mutesa.workers.dev/). |
-| Desktop apps (macOS, Windows) | On hold while the web app is finished. |
+| Desktop apps (macOS, Windows) | Coming soon. |
 
 The desktop apps are not notarized yet. On a Mac, open Readie once, then choose **System Settings →
 Privacy & Security → Open Anyway**. On Windows, choose **More info → Run anyway**.

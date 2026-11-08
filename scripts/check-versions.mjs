@@ -8,7 +8,7 @@ const desktop = JSON.parse(readFileSync("apps/desktop/src-tauri/tauri.conf.json"
 const site = readFileSync("site/index.html", "utf8");
 // While the desktop apps are on hold the home page shows no download version: nothing to compare.
 if (site.includes("data-desktop-on-hold")) {
-  console.log("versions: desktop apps are on hold; no version shown on the site");
+  console.log("versions: desktop apps are coming soon; no version shown on the site");
   process.exit(0);
 }
 const shown = site.match(/data-desktop-version>([^<]+)</)?.[1];
