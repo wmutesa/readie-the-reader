@@ -104,7 +104,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
     };
   }, [active?.id, storageFull]);
   const pages = useMemo(() => active?.pages ?? [], [active]);
-  const annotations = useAnnotations(db, active?.id ?? null);
+  const annotations = useAnnotations(db, active?.id ?? null, active?.marksVersion ?? 0);
   const { highlights, summaries, drawings } = annotations;
   const notebook = useNotebook(db, active?.id ?? null);
 

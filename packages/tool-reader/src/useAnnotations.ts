@@ -42,7 +42,8 @@ interface Loaded {
 const NONE: Pick<Loaded, "highlights" | "notes" | "summaries" | "drawings"> = { highlights: [], notes: [], summaries: [], drawings: [] };
 
 /** Everything the reader marked or wrote in one PDF, kept in step with the database. */
-export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null): Annotations {
+/** `reloadKey` changes when marks are added from outside (the import of a PDF\'s own markup), so they load again. */
+export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null, reloadKey = 0): Annotations {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   // The latest notes. Every change starts from this copy and updates it at once, so two quick
   // changes to the same note (a reply, then Resolve) never overwrite each other.
@@ -65,7 +66,7 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
     return () => {
       cancelled = true;
     };
-  }, [db, fileId]);
+  }, [db, fileId, reloadKey]);
 
   // Data belongs to a file; while another file's data is still on screen it counts as not ready.
   const current = loaded && loaded.fileId === fileId ? loaded : null;

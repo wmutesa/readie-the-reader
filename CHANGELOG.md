@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Opening a PDF is quicker again: the import of its own marks runs in the background after the document is shown.
+  Nothing is removed by opening a file; a PDF's marks are cleared only when you choose to, with the eraser.
 - Imported PDFs: the highlights, underlines, strike-throughs and ink a PDF already carries become Readie marks when the
   file is first opened. The eraser clears them like any other mark, and the text and page quality stay as they were.
   "PDF with my annotations" leaves out the PDF's own markup, so an erased mark does not come back in the download.

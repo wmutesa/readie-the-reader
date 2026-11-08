@@ -34,6 +34,8 @@ export interface ActiveFile {
   pageCount: number;
   /** True once every page has been read (search and downloads cover the whole document then). */
   complete: boolean;
+  /** Goes up when marks inside the PDF were imported after it opened, so the marks are read again. */
+  marksVersion?: number;
   info: DocumentInfo;
 }
 
@@ -81,9 +83,6 @@ export function useDocument(db: Database<ReadieSchema>) {
           );
         const pages: LoadedPage[] = await read(1, Math.min(FIRST_PAGES, total));
         if (mine !== requestRef.current) throw new Error("superseded");
-        // Marks the PDF carries inside itself become Readie marks, once, before the document is shown, so
-        // they load with it and the eraser can clear them. A problem here must not stop the document opening.
-        await importPdfMarks(db, id, doc).catch(() => undefined);
         const info: DocumentInfo = {
           ...(await doc.getInfo().catch(() => ({}))),
           fileSize: record.data.byteLength,
@@ -97,6 +96,15 @@ export function useDocument(db: Database<ReadieSchema>) {
         setActive({ id, name: record.name, lastPage: record.lastPage, pages: [...pages], pageCount: total, complete: pages.length === total, info });
         opened = null;
         if (mine === requestRef.current) setLoading(false);
+        // Marks the PDF carries inside itself become Readie marks, once, in the background (the document is
+        // already on screen). A problem here must not stop anything.
+        void importPdfMarks(db, id, doc, () => requestRef.current === mine)
+          .then((changed) => {
+            if (changed && requestRef.current === mine) {
+              setActive((prev) => (prev && prev.id === id ? { ...prev, marksVersion: (prev.marksVersion ?? 0) + 1 } : prev));
+            }
+          })
+          .catch(() => undefined);
         for (let from = pages.length + 1; from <= total; from += PAGE_BATCH) {
           // Let the page breathe between steps, so scrolling and drawing stay smooth.
           await new Promise((resolve) => setTimeout(resolve, 0));

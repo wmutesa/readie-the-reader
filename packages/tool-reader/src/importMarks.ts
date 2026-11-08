@@ -128,21 +128,32 @@ export function recordsFromMarkup(
 }
 
 /**
- * Imports the markup a PDF carries, once per file. If something cannot be saved (the disk is full), the
- * file is not marked as done, so the import is tried again next time.
+ * Imports the markup a PDF carries, once per file. Runs in the background after the document is shown.
+ * Stops when `isCurrent` says the document is no longer open. If something cannot be saved (the disk is
+ * full), the file is not marked as done, so the import is tried again next time. Resolves true when any
+ * mark was written.
  */
-export async function importPdfMarks(db: Database<ReadieSchema>, fileId: string, doc: PdfDocument): Promise<void> {
-  if (await db.collection("markImports").get(fileId)) return;
+export async function importPdfMarks(db: Database<ReadieSchema>, fileId: string, doc: PdfDocument, isCurrent: () => boolean = () => true): Promise<boolean> {
+  if (await db.collection("markImports").get(fileId)) return false;
   let complete = true;
+  let wrote = false;
   for (let number = 1; number <= doc.numPages; number++) {
+    if (!isCurrent()) return false;
     const page = await doc.getPage(number);
     const markup = await page.getMarkup();
     if (markup.length === 0) continue;
     const text = await page.getText();
     const { highlights, drawings } = recordsFromMarkup(markup, { number, view: page.view, text }, fileId, Date.now());
-    for (const highlight of highlights) if (!(await guardWrite(() => db.collection("highlights").put(highlight)))) complete = false;
-    for (const drawing of drawings) if (!(await guardWrite(() => db.collection("drawings").put(drawing)))) complete = false;
+    for (const highlight of highlights) {
+      if (await guardWrite(() => db.collection("highlights").put(highlight))) wrote = true;
+      else complete = false;
+    }
+    for (const drawing of drawings) {
+      if (await guardWrite(() => db.collection("drawings").put(drawing))) wrote = true;
+      else complete = false;
+    }
   }
   if (complete) await db.collection("markImports").put({ fileId, importedAt: Date.now() });
+  return wrote;
 }
 
