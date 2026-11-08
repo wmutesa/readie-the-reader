@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Public site, private repository: the home page has search and social-preview tags, a canonical address and a
+  structured-data description (free, no account). `robots.txt` and `sitemap.xml` let search engines index the home
+  page; the web app is not indexed. The home page no longer links to the private repository or its releases.
 - The old website Worker (`readie-site`) is deleted; its redirect and config are removed from the repository.
   Its address no longer answers: use https://readie.engineering-willy-mutesa.workers.dev/ instead.
 - Web: the home page and the web app are one site on one Cloudflare Worker (`readie`): the home page at `/`, the app at

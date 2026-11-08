@@ -11,7 +11,19 @@
   <link rel="icon" href="favicon-r-192.png" type="image/png" sizes="192x192" />
   <link rel="icon" href="favicon-r.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon-r.png" />
-  <!-- Install Readie right from this page: the installed app opens the reader (see app.html). -->
+  <link rel="canonical" href="https://readie.engineering-willy-mutesa.workers.dev/" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Readie" />
+  <meta property="og:title" content="Readie — read closely, keep your own notes" />
+  <meta property="og:description" content="A free, private reader for PDFs, Word files and web pages. Mark up, write notes as you read, and export to PDF, Word or Google Docs. No account." />
+  <meta property="og:url" content="https://readie.engineering-willy-mutesa.workers.dev/" />
+  <meta property="og:image" content="https://readie.engineering-willy-mutesa.workers.dev/icon-r-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Readie","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","description":"A private reader for PDFs, Word files and web pages: mark up exactly, write notes as you read, and export to PDF, Word or Google Docs. Free, no account, everything stays on your device.","url":"https://readie.engineering-willy-mutesa.workers.dev/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <!-- Install Readie right from this page: the installed app opens the reader at /app/. -->
   <link rel="manifest" href="site.webmanifest" />
   <meta name="apple-mobile-web-app-title" content="Readie" />
   <script src="theme-init.js"></script>
@@ -410,7 +422,7 @@
   </style>
 </head>
 <!-- The reader web app's address: every "Start reading" link uses it (see the script at the end). -->
-<body data-reader="/app/" data-downloads="https://github.com/wmutesa/readie-reader/releases/latest/download/">
+<body data-reader="/app/">
   <!-- Icons: Lucide (ISC), one consistent line style. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></symbol>
@@ -702,7 +714,7 @@
     </section>
 
     <!-- To publish the source link: set data-public="true" once the repository is public. -->
-    <section id="source" data-repo="https://github.com/wmutesa/readie-reader" data-public="false" style="padding-top: 0">
+    <section id="source" data-public="false" style="padding-top: 0">
       <div class="wrap">
         <div class="repo">
           <div>

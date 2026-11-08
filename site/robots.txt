@@ -1,0 +1,6 @@
+# Readie is public. Search engines may index the home page; the web app itself is a tool, not a page to find.
+User-agent: *
+Allow: /
+Disallow: /app/
+
+Sitemap: https://readie.engineering-willy-mutesa.workers.dev/sitemap.xml
