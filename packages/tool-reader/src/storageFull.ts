@@ -61,3 +61,21 @@ export function resetStorageFullForTests() {
   full = false;
   emit();
 }
+
+/** Share of the browser's space for this site in use (0–1), or null when the browser cannot say. */
+export async function storageShare(): Promise<number | null> {
+  try {
+    const estimate = await navigator.storage?.estimate?.();
+    if (!estimate || !estimate.quota) return null;
+    return (estimate.usage ?? 0) / estimate.quota;
+  } catch {
+    return null;
+  }
+}
+
+/** The early warning starts at 80% full (you can still save then; a full disk is handled above). */
+export const NEAR_FULL = 0.8;
+
+export function isNearFull(share: number | null): boolean {
+  return share !== null && share >= NEAR_FULL;
+}

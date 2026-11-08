@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Storage: Readie warns when the browser's space for it is 80% full (before anything fails), and says so again when
+  space runs out.
 - Public site, private repository: the home page has search and social-preview tags, a canonical address and a
   structured-data description (free, no account). `robots.txt` and `sitemap.xml` let search engines index the home
   page; the web app is not indexed. The home page no longer links to the private repository or its releases.

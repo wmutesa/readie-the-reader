@@ -27,3 +27,13 @@ describe("storage full", () => {
     expect(await guardWrite(() => Promise.resolve())).toBe(true);
   });
 });
+
+describe("near full", () => {
+  it("warns from 80% and not before", async () => {
+    const { isNearFull, NEAR_FULL } = await import("./storageFull");
+    expect(NEAR_FULL).toBe(0.8);
+    expect(isNearFull(0.79)).toBe(false);
+    expect(isNearFull(0.8)).toBe(true);
+    expect(isNearFull(null)).toBe(false);
+  });
+});

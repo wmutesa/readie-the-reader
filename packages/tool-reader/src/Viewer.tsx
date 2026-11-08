@@ -23,7 +23,7 @@ import { useAnnotations } from "./useAnnotations";
 import { useNotebook } from "./useNotebook";
 import type { ActiveFile } from "./useDocument";
 import { fitScale, MAX_SCALE, MIN_SCALE, stepScale } from "./zoom";
-import { useStorageFull } from "./storageFull";
+import { isNearFull, storageShare, useStorageFull } from "./storageFull";
 
 const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
@@ -94,6 +94,15 @@ export interface ViewerProps {
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
 export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
+  // How full the browser says Readie's space is; checked when a document opens and after each save.
+  const [share, setShare] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void storageShare().then((value) => live && setShare(value));
+    return () => {
+      live = false;
+    };
+  }, [active?.id, storageFull]);
   const pages = useMemo(() => active?.pages ?? [], [active]);
   const annotations = useAnnotations(db, active?.id ?? null);
   const { highlights, summaries, drawings } = annotations;
@@ -573,6 +582,11 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
         <p className="rd-busy rd-busy--quiet" role="status">
           <span className="rd-spinner" aria-hidden="true" /> Reading pages… {pages.length.toLocaleString()} of {pageCount.toLocaleString()}
           {query.trim() ? " · search covers the pages read so far" : ""}
+        </p>
+      )}
+      {!storageFull && isNearFull(share) && (
+        <p className="rd-warn" role="status">
+          Storage on this device is {Math.round((share ?? 0) * 100)}% full. Export or remove what you no longer need before it fills up.
         </p>
       )}
       {storageFull && (
