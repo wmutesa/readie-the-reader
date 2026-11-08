@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BookOpen, Copy, StickyNote, X } from "lucide-react";
 import { StrikeIcon, UnderlineIcon } from "./icons";
 import type { ColorTone, HighlightColor, MarkupStyle } from "@readie/storage";
@@ -6,23 +6,61 @@ import { fillColor, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
 import type { Definition } from "./dictionary";
 import type { PendingSelection } from "./types";
 
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform || navigator.userAgent);
-const BAR_HALF = 300;
 
-/** Where a floating bar goes: above the text when there is room, otherwise below it. */
-function barStyle(left: number, top: number, bottom: number) {
-  const x = clamp(left, BAR_HALF, window.innerWidth - BAR_HALF);
-  return top > 100 ? { left: x, top, transform: "translate(-50%, calc(-100% - 10px))" } : { left: x, top: bottom + 10, transform: "translateX(-50%)" };
+/** The selection on screen: its centre across, its top and bottom edges. */
+interface Anchor {
+  left: number;
+  top: number;
+  bottom: number;
+}
+const MARGIN = 8; // keep floating things this far from the window's edges
+const GAP = 10; // and this far from the selection
+
+/**
+ * Places an element beside the selection and keeps all of it inside the window. The element is measured
+ * (not guessed): above the selection if it fits there, else below, else pinned to the nearer edge.
+ */
+function fitBeside(el: HTMLElement, anchor: Anchor) {
+  const { width, height } = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const above = anchor.top - GAP - height;
+  const below = anchor.bottom + GAP;
+  let top: number;
+  if (above >= MARGIN) top = above;
+  else if (below + height <= vh - MARGIN) top = below;
+  else top = Math.min(Math.max(MARGIN, above), Math.max(MARGIN, vh - height - MARGIN));
+  const left = Math.min(Math.max(anchor.left - width / 2, MARGIN), Math.max(MARGIN, vw - width - MARGIN));
+  el.style.transform = "none";
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.visibility = "visible";
 }
 
-function cardStyle(left: number, top: number, bottom: number) {
-  const below = top > 100 ? bottom : bottom + 54;
-  return { left: clamp(left, 200, window.innerWidth - 200), top: below + 10 };
+/** Keeps a floating element fitted to its selection: when placed, when the window resizes, and when its size changes. */
+function useFitted<T extends HTMLElement>(anchor: Anchor) {
+  const ref = useRef<T>(null);
+  const { left, top, bottom } = anchor;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const run = () => fitBeside(el, { left, top, bottom });
+    run();
+    const observer = new ResizeObserver(run);
+    observer.observe(el);
+    window.addEventListener("resize", run);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", run);
+    };
+  }, [left, top, bottom]);
+  return ref;
 }
 
-function DefineCard({ term, define, onClose, style }: { term: string; define(text: string): Promise<Definition | null>; onClose(): void; style: React.CSSProperties }) {
+function DefineCard({ term, define, onClose, anchor }: { term: string; define(text: string): Promise<Definition | null>; onClose(): void; anchor: Anchor }) {
   const [result, setResult] = useState<Definition | null | "loading">("loading");
+  const ref = useFitted<HTMLDivElement>(anchor);
   useEffect(() => {
     let cancelled = false;
     void define(term).then((d) => !cancelled && setResult(d));
@@ -32,7 +70,7 @@ function DefineCard({ term, define, onClose, style }: { term: string; define(tex
   }, [term, define]);
 
   return (
-    <div className="rd-card rd-define" role="dialog" aria-label="Definition" style={style} onMouseDown={(e) => e.preventDefault()}>
+    <div ref={ref} className="rd-card rd-define" role="dialog" aria-label="Definition" style={{ visibility: "hidden" }} onMouseDown={(e) => e.preventDefault()}>
       <button type="button" className="rd-icon rd-icon--small rd-card-close" aria-label="Close" onClick={onClose}>
         <X size={14} aria-hidden="true" />
       </button>
@@ -95,14 +133,17 @@ export interface SelectionBarProps {
 export function SelectionBar({ pending, color, tone, onMark, onNote, onCopy, define }: SelectionBarProps) {
   const [mode, setMode] = useState<"bar" | "define">("bar");
   const quote = pending.pieces.map((p) => p.quote).join(" … ");
+  const anchor = { left: pending.left, top: pending.top, bottom: pending.bottom };
+  const barRef = useFitted<HTMLDivElement>(anchor);
 
   return (
     <>
       <div
+        ref={barRef}
         className="rd-floatbar"
         role="toolbar"
         aria-label="Selected text"
-        style={barStyle(pending.left, pending.top, pending.bottom)}
+        style={{ visibility: "hidden" }}
         // Keep the text selection while the bar's buttons are pressed.
         onMouseDown={(e) => e.preventDefault()}
       >
@@ -126,7 +167,7 @@ export function SelectionBar({ pending, color, tone, onMark, onNote, onCopy, def
         </button>
       </div>
 
-      {mode === "define" && <DefineCard term={quote} define={define} onClose={() => setMode("bar")} style={cardStyle(pending.left, pending.top, pending.bottom)} />}
+      {mode === "define" && <DefineCard term={quote} define={define} onClose={() => setMode("bar")} anchor={anchor} />}
     </>
   );
 }

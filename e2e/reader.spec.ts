@@ -1147,3 +1147,43 @@ test("the tour in the web app does not ask where notes are saved", async ({ page
   await expect(page.getByRole("dialog", { name: "Tour: Welcome to Readie" })).toBeVisible();
   await expect(page.getByText("Where your notes are saved")).toHaveCount(0);
 });
+
+// ---------------------------------------------------------------- floating bar and card stay on screen
+
+async function insideWindow(page: Page, locator: ReturnType<Page["locator"]>) {
+  const box = await locator.boundingBox();
+  const size = page.viewportSize()!;
+  expect(box, "the element should be on screen").not.toBeNull();
+  expect(box!.x, "left edge").toBeGreaterThanOrEqual(0);
+  expect(box!.y, "top edge").toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width, "right edge").toBeLessThanOrEqual(size.width);
+  expect(box!.y + box!.height, "bottom edge").toBeLessThanOrEqual(size.height);
+}
+
+test("the selection bar and the definition card stay inside a small window, wherever the selection is", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openSample(page);
+  // On a phone-width window the notes panel would cover the text: close it first.
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  for (const phrase of ["Energy is conserved", "quick brown"]) {
+    // A phone-sized page is long: bring the phrase into view first, as a person would scroll to it.
+    await page.evaluate((text) => {
+      for (const span of Array.from(document.querySelectorAll<HTMLElement>(".rd-textlayer span"))) {
+        if (span.textContent?.includes(text)) {
+          span.scrollIntoView({ block: "center" });
+          break;
+        }
+      }
+    }, phrase);
+    await page.waitForTimeout(150);
+    await selectPhrase(page, phrase);
+    const bar = page.getByRole("toolbar", { name: "Selected text" });
+    await expect(bar).toBeVisible();
+    await insideWindow(page, bar);
+    await page.getByRole("button", { name: "Define" }).click();
+    const card = page.getByRole("dialog", { name: "Definition" });
+    await expect(card).toBeVisible();
+    await insideWindow(page, card);
+    await page.getByRole("button", { name: "Close" }).last().click();
+  }
+});

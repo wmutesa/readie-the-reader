@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The selection bar and the Define card are measured after they show and kept inside the window: above the selection when
+  there is room, otherwise below, pinned to the edges on small windows. Their colours come from palette tokens.
 - Storage: Readie warns when the browser's space for it is 80% full (before anything fails), and says so again when
   space runs out.
 - Public site, private repository: the home page has search and social-preview tags, a canonical address and a
