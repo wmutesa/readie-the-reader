@@ -48,6 +48,19 @@ export interface RenderHandle {
   cancel(): void;
 }
 
+/** A markup annotation the PDF itself carries (a highlight, underline, strike-through, squiggle or ink stroke). */
+export interface MarkupAnnotation {
+  subtype: "Highlight" | "Underline" | "StrikeOut" | "Squiggly" | "Ink";
+  /** Text marks: one box per line, as eight numbers (four corners) in PDF user space. */
+  quads: number[][];
+  /** Ink: each stroke as flat x, y pairs in PDF user space. */
+  inkPaths: number[][];
+  /** The mark's colour as 0–255 values, when the PDF gives one. */
+  color: [number, number, number] | null;
+}
+
+const MARKUP_SUBTYPES = new Set(["Highlight", "Underline", "StrikeOut", "Squiggly", "Ink"]);
+
 export interface PdfPage {
   /** 1-based page number. */
   readonly number: number;
@@ -59,6 +72,8 @@ export interface PdfPage {
   getTextItems(): Promise<PdfTextItem[]>;
   /** Text of the page with offsets (what selections and highlights refer to). */
   getText(): Promise<PageText & { items: PdfTextItem[] }>;
+  /** The markup the PDF itself carries on this page (see MarkupAnnotation). */
+  getMarkup(): Promise<MarkupAnnotation[]>;
   /**
    * Draws the page onto a canvas at `scale` (1 = 72 dpi). The canvas gets `pixelRatio` device
    * pixels per CSS pixel (the screen's density, so text stays sharp on Retina displays); size it
@@ -216,6 +231,34 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
           const items = await getTextItems();
           return { ...buildPageText(items), items };
         },
+        async getMarkup() {
+          const annotations = await page.getAnnotations({ intent: "display" });
+          const out: MarkupAnnotation[] = [];
+          for (const a of annotations as unknown as {
+            subtype?: string;
+            quadPoints?: ArrayLike<number>;
+            rect?: number[];
+            inkLists?: ArrayLike<number>[];
+            color?: ArrayLike<number>;
+          }[]) {
+            if (!a.subtype || !MARKUP_SUBTYPES.has(a.subtype)) continue;
+            const color = a.color && a.color.length >= 3 ? ([a.color[0], a.color[1], a.color[2]] as [number, number, number]) : null;
+            const subtype = a.subtype as MarkupAnnotation["subtype"];
+            if (subtype === "Ink") {
+              out.push({ subtype, quads: [], inkPaths: (a.inkLists ?? []).map((path) => Array.from(path)), color });
+              continue;
+            }
+            const flat = Array.from(a.quadPoints ?? []);
+            const quads: number[][] = [];
+            for (let i = 0; i + 8 <= flat.length; i += 8) quads.push(flat.slice(i, i + 8));
+            if (quads.length === 0 && a.rect && a.rect.length === 4) {
+              const [x1, y1, x2, y2] = a.rect as [number, number, number, number];
+              quads.push([x1, y2, x2, y2, x1, y1, x2, y1]);
+            }
+            out.push({ subtype, quads, inkPaths: [], color });
+          }
+          return out;
+        },
         render(canvas, scale, pixelRatio = defaultPixelRatio()) {
           const viewport = page.getViewport({ scale });
           // The page is shown at a whole number of CSS pixels (see pageBox), and the canvas gets exactly
@@ -233,6 +276,8 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
           offContext.fillStyle = "#fff";
           offContext.fillRect(0, 0, deviceWidth, deviceHeight);
           const task = page.render({
+            // The PDF's own markup is not drawn here: it is imported as Readie marks, so the eraser can clear it.
+            annotationMode: pdfjs.AnnotationMode.DISABLE,
             canvasContext: offContext,
             viewport,
             canvas: off,
@@ -263,7 +308,7 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
           if (!offContext) throw new Error("Canvas is not available");
           offContext.fillStyle = "#fff";
           offContext.fillRect(0, 0, deviceWidth, deviceHeight);
-          const task = page.render({ canvasContext: offContext, viewport, canvas: off, transform: [sx, 0, 0, sy, 0, -Math.round(top * ratio)] });
+          const task = page.render({ annotationMode: pdfjs.AnnotationMode.DISABLE, canvasContext: offContext, viewport, canvas: off, transform: [sx, 0, 0, sy, 0, -Math.round(top * ratio)] });
           const done = task.promise.then(() => {
             canvas.width = deviceWidth;
             canvas.height = deviceHeight;

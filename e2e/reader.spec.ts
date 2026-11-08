@@ -1211,3 +1211,26 @@ test("notes can be highlighted, and the highlight is kept after a reload", async
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Your notes" }).locator("span[style*='background']")).toHaveText("friction matters");
 });
+
+test("a highlight inside an imported PDF becomes a mark: the eraser clears it, and the text stays", async ({ page }) => {
+  const SOURCE = path.join(process.cwd(), "tests/fixtures/with-highlight.pdf");
+  await page.locator("input[type=file]").first().setInputFiles(SOURCE);
+  // The PDF's own highlight is now a Readie mark (not drawn into the page image), so it can be erased.
+  await expect(page.locator(".rd-highlight").first()).toBeVisible();
+  const imported = await stored<{ quote: string }>(page, "highlights");
+  expect(imported).toHaveLength(1);
+  expect(imported[0]!.quote).toBe("Energy is conserved in a closed system.");
+
+  // The built-in eraser clears it, like any other mark.
+  await page.getByRole("button", { name: "Eraser", exact: true }).click();
+  await page.getByRole("button", { name: "Eraser options" }).click();
+  await page.getByRole("button", { name: "Clear this page" }).click();
+  await page.getByRole("button", { name: "Clear page 1?" }).click();
+  await expect(page.locator(".rd-highlight")).toHaveCount(0);
+  await expect(page.locator(".rd-textlayer")).toContainText("Friction converts it into heat.");
+
+  // It stays cleared after a reload, and the import does not bring it back.
+  await page.reload();
+  await expect(page.locator(".rd-textlayer")).toContainText("Energy is conserved");
+  await expect(page.locator(".rd-highlight")).toHaveCount(0);
+});

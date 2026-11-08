@@ -113,6 +113,12 @@ export interface SummaryRecord {
 }
 
 /** The reader's notes for one file: one free-form document, written like a page of thoughts. */
+/** One per file whose marks inside the PDF (highlights, ink) were turned into Readie marks, so it happens once. */
+export interface MarkImportRecord {
+  fileId: string;
+  importedAt: number;
+}
+
 export interface NotebookRecord {
   /** The file's id: one notebook per file. */
   id: string;
@@ -133,6 +139,7 @@ export interface ReadieSchema {
   summaries: SummaryRecord;
   drawings: DrawingRecord;
   notebooks: NotebookRecord;
+  markImports: MarkImportRecord;
   discussions: RemovedRecord;
   boardItems: RemovedRecord;
   classmateMemory: RemovedRecord;
@@ -174,6 +181,12 @@ export const READIE_MIGRATIONS: readonly Migration<ReadieSchema>[] = [
     version: 5,
     stores: {
       notebooks: { key: "id", indexes: ["fileId"] },
+    },
+  },
+  {
+    version: 6,
+    stores: {
+      markImports: { key: "fileId" },
     },
   },
 ];

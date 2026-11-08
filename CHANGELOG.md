@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Imported PDFs: the highlights, underlines, strike-throughs and ink a PDF already carries become Readie marks when the
+  file is first opened. The eraser clears them like any other mark, and the text and page quality stay as they were.
+  "PDF with my annotations" leaves out the PDF's own markup, so an erased mark does not come back in the download.
 - Notes: highlight text in the notes (yellow, green or pink, and remove). The highlight is kept when the notes are saved.
   The PDF and Word downloads do not show the highlight yet; the text is kept.
 - The selection bar and the Define card are measured after they show and kept inside the window: above the selection when

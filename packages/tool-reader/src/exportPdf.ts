@@ -1,7 +1,7 @@
 // "PDF with my annotations": the original PDF with highlights, underlines, strike-throughs, pen and
 // marker strokes drawn into its pages, and an appendix with the notes document, the summaries and a
 // list of marks. Made in the browser with pdf-lib; nothing leaves the device.
-import { BlendMode, LineCapStyle, PDFDocument, rgb, type RGB } from "pdf-lib";
+import { BlendMode, LineCapStyle, PDFArray, PDFDict, PDFDocument, PDFName, PDFObject, PDFPage, rgb, type RGB } from "pdf-lib";
 import { resolveAnchor } from "@readie/pdf";
 import type { DrawingRecord, HighlightRecord, SummaryRecord } from "@readie/storage";
 import { darkModeColor, fillColor, INK_COLORS } from "./colors";
@@ -69,6 +69,26 @@ export interface AnnotatedInput {
   dark?: boolean;
 }
 
+const MARKUP = new Set(["/Highlight", "/Underline", "/StrikeOut", "/Squiggly", "/Ink"]);
+
+/** Removes the markup annotations a page carries (they are drawn from Readie's marks instead). */
+function stripMarkupAnnotations(doc: PDFDocument, page: PDFPage) {
+  const raw = page.node.get(PDFName.of("Annots"));
+  if (!raw) return; // most pages have no annotations at all
+  const annots = doc.context.lookup(raw);
+  if (!(annots instanceof PDFArray)) return;
+  const kept: PDFObject[] = [];
+  let removed = false;
+  for (let i = 0; i < annots.size(); i++) {
+    const entry = annots.get(i);
+    const dict = doc.context.lookup(entry);
+    const subtype = dict instanceof PDFDict ? dict.get(PDFName.of("Subtype")) : undefined;
+    if (subtype instanceof PDFName && MARKUP.has(subtype.toString())) removed = true;
+    else if (entry) kept.push(entry);
+  }
+  if (removed) page.node.set(PDFName.of("Annots"), doc.context.obj(kept));
+}
+
 export async function annotatedPdf({ data, name, pages, highlights, drawings, notebook, summaries, measure = canvasMeasure, dark = false }: AnnotatedInput): Promise<Uint8Array> {
   let doc: PDFDocument;
   try {
@@ -78,6 +98,9 @@ export async function annotatedPdf({ data, name, pages, highlights, drawings, no
   }
   const pdfPages = doc.getPages();
   const originalCount = pdfPages.length;
+  // The PDF's own highlights and ink are Readie marks now (see importMarks): take them out of the copy, so
+  // an erased mark does not come back in the download and marks are not drawn twice.
+  for (const page of pdfPages) stripMarkupAnnotations(doc, page);
   // In dark mode the pages are inverted first; marks then go on top in their dark-mode colors.
   // Highlights use "screen" on black paper, the dark-mode twin of "multiply" on white.
   if (dark) invertPages(doc);

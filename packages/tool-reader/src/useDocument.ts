@@ -5,6 +5,7 @@ import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
 import { guardWrite, storageMessage } from "./storageFull";
+import { importPdfMarks } from "./importMarks";
 
 export interface FileInfo {
   id: string;
@@ -80,6 +81,9 @@ export function useDocument(db: Database<ReadieSchema>) {
           );
         const pages: LoadedPage[] = await read(1, Math.min(FIRST_PAGES, total));
         if (mine !== requestRef.current) throw new Error("superseded");
+        // Marks the PDF carries inside itself become Readie marks, once, before the document is shown, so
+        // they load with it and the eraser can clear them. A problem here must not stop the document opening.
+        await importPdfMarks(db, id, doc).catch(() => undefined);
         const info: DocumentInfo = {
           ...(await doc.getInfo().catch(() => ({}))),
           fileSize: record.data.byteLength,
