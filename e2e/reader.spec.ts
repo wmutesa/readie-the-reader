@@ -1205,7 +1205,8 @@ test("notes can be highlighted, and the highlight is kept after a reload", async
     selection.removeAllRanges();
     selection.addRange(range);
   });
-  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Highlight in notes: yellow" }).click();
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Highlight in notes", exact: true }).click();
+  await page.getByRole("button", { name: "Highlight in notes: light yellow" }).click();
   await expect(notes.locator("span[style*='background']")).toHaveText("friction matters");
   await expect.poll(() => savedNotes(page)).toContain("background");
   await page.reload();
@@ -1235,7 +1236,7 @@ test("a highlight inside an imported PDF becomes a mark: the eraser clears it, a
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
 });
 
-test("a highlight in the notes can be removed: with the text selected, or with only the cursor inside it", async ({ page }) => {
+test("notes: pick a colour to highlight; press the same colour on highlighted text to remove it", async ({ page }) => {
   await openSample(page);
   const notes = page.getByRole("textbox", { name: "Your notes" });
   const toolbar = page.getByRole("toolbar", { name: "Formatting" });
@@ -1255,18 +1256,24 @@ test("a highlight in the notes can be removed: with the text selected, or with o
       selection.removeAllRanges();
       selection.addRange(range);
     }, word);
+  const pick = async (name: string) => {
+    await toolbar.getByRole("button", { name: "Highlight in notes", exact: true }).click();
+    await page.getByRole("button", { name }).click();
+  };
 
-  // Highlight two phrases, then remove the first with its text selected.
+  // Two colours: a light yellow and a solid green.
   await selectText("friction matters");
-  await toolbar.getByRole("button", { name: "Highlight in notes: yellow" }).click();
+  await pick("Highlight in notes: light yellow");
   await selectText("Momentum matters");
-  await toolbar.getByRole("button", { name: "Highlight in notes: green" }).click();
+  await pick("Highlight in notes: solid green");
   await expect(notes.locator("span[style*='background']")).toHaveCount(2);
+
+  // The same colour on the yellow text takes the highlight off.
   await selectText("friction matters");
-  await toolbar.getByRole("button", { name: "Clear highlight in notes" }).click();
+  await pick("Highlight in notes: light yellow");
   await expect(notes.locator("span[style*='background']")).toHaveCount(1);
 
-  // Then remove the second with only the cursor inside it.
+  // With only the cursor inside the green highlight, the same colour removes it.
   await notes.evaluate((el) => {
     const span = el.querySelector("span[style*='background']")!;
     const range = document.createRange();
@@ -1276,7 +1283,7 @@ test("a highlight in the notes can be removed: with the text selected, or with o
     selection.removeAllRanges();
     selection.addRange(range);
   });
-  await toolbar.getByRole("button", { name: "Clear highlight in notes" }).click();
+  await pick("Highlight in notes: solid green");
   await expect(notes.locator("span[style*='background']")).toHaveCount(0);
   await expect.poll(() => savedNotes(page)).toContain("Momentum matters too.");
 });

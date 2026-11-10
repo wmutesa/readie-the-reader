@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Notes: a highlight palette with nine colours, each in a light and a solid tone. Pressing the colour of the text that is
+  already highlighted removes the highlight (the separate clear button is gone). The notes card has no visible scroll bar.
 - Notes: remove a highlight in the notes, with the text selected or with only the cursor inside it (Clear highlight in notes).
 - Opening a PDF is quicker again: the import of its own marks runs in the background after the document is shown.
   Nothing is removed by opening a file; a PDF's marks are cleared only when you choose to, with the eraser.

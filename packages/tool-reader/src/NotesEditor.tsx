@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { Bold, Eraser, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
-import { HIGHLIGHT_COLORS } from "./colors";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Bold, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
+import { HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
 import { notesToHtml } from "./notesDoc";
 
 export interface QuoteRequest {
@@ -24,30 +24,32 @@ function command(name: string, value?: string) {
   document.execCommand(name, false, value);
 }
 
-/** Highlights the selection in a light colour. Written as CSS, so the colour is kept when the notes are saved. */
-function highlight(color: string) {
-  document.execCommand("styleWithCSS", false, "true");
-  document.execCommand("hiliteColor", false, color);
+/** True when a CSS colour (as the browser stores it) is the same as a hex colour. */
+function sameColor(css: string, hex: string): boolean {
+  const probe = document.createElement("span");
+  probe.style.backgroundColor = hex;
+  return probe.style.backgroundColor === css;
 }
 
 /**
- * Removes the highlight from the selected text. With only the cursor inside a highlight, the whole highlight
- * it sits in is selected first, so one click clears it.
+ * Highlights the selection in a colour, as CSS so the colour is kept when the notes are saved. If the text
+ * already has that colour, the highlight is taken off instead: pressing the same colour again removes it.
  */
-function clearHighlight() {
+function toggleHighlight(color: string) {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode;
-  if (selection && selection.isCollapsed && anchor) {
-    const element = anchor instanceof Element ? anchor : anchor.parentElement;
-    const marked = element?.closest("span[style*='background']");
-    if (marked) {
-      const range = document.createRange();
-      range.selectNodeContents(marked);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
+  const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
+  const marked = element?.closest<HTMLElement>("span[style*='background']") ?? null;
+  const already = marked !== null && sameColor(marked.style.backgroundColor, color);
+  if (already && selection && selection.isCollapsed) {
+    // Only the cursor is inside the highlight: select the whole highlight first.
+    const range = document.createRange();
+    range.selectNodeContents(marked!);
+    selection.removeAllRanges();
+    selection.addRange(range);
   }
-  highlight("transparent");
+  document.execCommand("styleWithCSS", false, "true");
+  document.execCommand("hiliteColor", false, already ? "transparent" : color);
 }
 
 /**
@@ -56,6 +58,7 @@ function clearHighlight() {
  */
 export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
   const emitted = useRef<string | null>(null);
   // Where the caret was, so a quoted passage lands where the reader was writing.
@@ -240,14 +243,18 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
       <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
         {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
-        {(["yellow", "green", "pink"] as const).map((c) =>
-          tool(
-            `Highlight in notes: ${c}`,
-            <span className="rd-notes-swatch" style={{ background: HIGHLIGHT_COLORS[c] }} aria-hidden="true" />,
-            () => highlight(HIGHLIGHT_COLORS[c]),
-          ),
-        )}
-        {tool("Clear highlight in notes", <Eraser size={15} aria-hidden="true" />, clearHighlight)}
+        <button
+          type="button"
+          className="rd-icon rd-notes-tool"
+          aria-label="Highlight in notes"
+          aria-haspopup="true"
+          aria-expanded={paletteOpen}
+          title="Highlight (press the same colour on highlighted text to remove it)"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setPaletteOpen((open) => !open)}
+        >
+          <span className="rd-notes-swatch" style={{ background: HIGHLIGHT_COLORS.yellow }} aria-hidden="true" />
+        </button>
         {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
         <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
@@ -255,6 +262,37 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
         {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
         {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
       </div>
+      {paletteOpen && (
+        <div className="rd-notes-palette" role="group" aria-label="Highlight colours">
+          {(["light", "solid"] as const).map((tone) => (
+            <div key={tone}>
+              <p className="rd-pop-label">{tone === "light" ? "Light" : "Solid"}</p>
+              <div className="rd-color-row">
+                {HIGHLIGHT_COLOR_NAMES.map((color) => {
+                  const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      className="rd-swatch"
+                      aria-label={`Highlight in notes: ${tone} ${color}`}
+                      title={`${tone === "light" ? "Light" : "Solid"} ${color}`}
+                      style={{ background: fill }}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        ref.current?.focus();
+                        toggleHighlight(fill);
+                        setPaletteOpen(false);
+                        emit();
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="rd-notes-paper">
         <div
           ref={ref}
