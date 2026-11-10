@@ -1234,3 +1234,49 @@ test("a highlight inside an imported PDF becomes a mark: the eraser clears it, a
   await expect(page.locator(".rd-textlayer")).toContainText("Energy is conserved");
   await expect(page.locator(".rd-highlight")).toHaveCount(0);
 });
+
+test("a highlight in the notes can be removed: with the text selected, or with only the cursor inside it", async ({ page }) => {
+  await openSample(page);
+  const notes = page.getByRole("textbox", { name: "Your notes" });
+  const toolbar = page.getByRole("toolbar", { name: "Formatting" });
+  await notes.click();
+  await page.keyboard.type("Key idea: friction matters a lot. Momentum matters too.");
+  await expect.poll(() => savedNotes(page)).toContain("Momentum matters");
+  const selectText = (word: string) =>
+    notes.evaluate((el, w) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node && !(node.textContent ?? "").includes(w)) node = walker.nextNode();
+      const start = (node?.textContent ?? "").indexOf(w);
+      const range = document.createRange();
+      range.setStart(node!, start);
+      range.setEnd(node!, start + w.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, word);
+
+  // Highlight two phrases, then remove the first with its text selected.
+  await selectText("friction matters");
+  await toolbar.getByRole("button", { name: "Highlight in notes: yellow" }).click();
+  await selectText("Momentum matters");
+  await toolbar.getByRole("button", { name: "Highlight in notes: green" }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveCount(2);
+  await selectText("friction matters");
+  await toolbar.getByRole("button", { name: "Clear highlight in notes" }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveCount(1);
+
+  // Then remove the second with only the cursor inside it.
+  await notes.evaluate((el) => {
+    const span = el.querySelector("span[style*='background']")!;
+    const range = document.createRange();
+    range.setStart(span.firstChild!, 2);
+    range.collapse(true);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await toolbar.getByRole("button", { name: "Clear highlight in notes" }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+  await expect.poll(() => savedNotes(page)).toContain("Momentum matters too.");
+});

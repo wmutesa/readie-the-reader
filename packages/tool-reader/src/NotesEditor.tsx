@@ -31,6 +31,26 @@ function highlight(color: string) {
 }
 
 /**
+ * Removes the highlight from the selected text. With only the cursor inside a highlight, the whole highlight
+ * it sits in is selected first, so one click clears it.
+ */
+function clearHighlight() {
+  const selection = window.getSelection();
+  const anchor = selection?.anchorNode;
+  if (selection && selection.isCollapsed && anchor) {
+    const element = anchor instanceof Element ? anchor : anchor.parentElement;
+    const marked = element?.closest("span[style*='background']");
+    if (marked) {
+      const range = document.createRange();
+      range.selectNodeContents(marked);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+  highlight("transparent");
+}
+
+/**
  * The notes page: a light document editor (bold, italic, headings, bullets, numbering, boxes, dividers)
  * on a white paper page. It saves as you type. "Note" in the reader quotes a passage where you were writing.
  */
@@ -227,7 +247,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
             () => highlight(HIGHLIGHT_COLORS[c]),
           ),
         )}
-        {tool("Clear highlight in notes", <Eraser size={15} aria-hidden="true" />, () => highlight("transparent"))}
+        {tool("Clear highlight in notes", <Eraser size={15} aria-hidden="true" />, clearHighlight)}
         {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
         <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}

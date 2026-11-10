@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Notes: remove a highlight in the notes, with the text selected or with only the cursor inside it (Clear highlight in notes).
 - Opening a PDF is quicker again: the import of its own marks runs in the background after the document is shown.
   Nothing is removed by opening a file; a PDF's marks are cleared only when you choose to, with the eraser.
 - Imported PDFs: the highlights, underlines, strike-throughs and ink a PDF already carries become Readie marks when the
