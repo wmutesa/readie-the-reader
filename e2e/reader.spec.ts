@@ -1287,3 +1287,38 @@ test("notes: pick a colour to highlight; press the same colour on highlighted te
   await expect(notes.locator("span[style*='background']")).toHaveCount(0);
   await expect.poll(() => savedNotes(page)).toContain("Momentum matters too.");
 });
+
+test("notes: the same colour buttons highlight, switch the colour, and remove the highlight", async ({ page }) => {
+  await openSample(page);
+  const notes = page.getByRole("textbox", { name: "Your notes" });
+  const toolbar = page.getByRole("toolbar", { name: "Formatting" });
+  await notes.click();
+  await page.keyboard.type("Key idea: friction matters a lot.");
+  await notes.evaluate((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const node = walker.nextNode()!;
+    const start = (node.textContent ?? "").indexOf("friction matters");
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, start + "friction matters".length);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  const pick = async (name: string) => {
+    await toolbar.getByRole("button", { name: "Highlight in notes", exact: true }).click();
+    await page.getByRole("button", { name, exact: true }).click();
+  };
+  const background = () => notes.locator("span[style*='background']").first().evaluate((el) => (el as HTMLElement).style.backgroundColor);
+
+  await pick("Highlight in notes: light yellow");
+  await expect(notes.locator("span[style*='background']")).toHaveCount(1);
+  // Another colour on the same highlighted text switches it.
+  const yellow = await background();
+  await pick("Highlight in notes: solid green");
+  await expect.poll(background).not.toBe(yellow);
+  await expect(notes.locator("span[style*='background']")).toHaveCount(1);
+  // The same colour again takes the highlight off.
+  await pick("Highlight in notes: solid green");
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+});

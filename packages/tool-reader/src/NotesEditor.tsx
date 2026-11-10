@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Bold, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
-import { HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
+import { HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
+
+/** The two highlight colours on the palette (each in a light and a solid tone). */
+const NOTE_COLORS = ["yellow", "green"] as const;
 import { notesToHtml } from "./notesDoc";
 
 export interface QuoteRequest {
@@ -40,14 +43,15 @@ function toggleHighlight(color: string) {
   const anchor = selection?.anchorNode;
   const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
   const marked = element?.closest<HTMLElement>("span[style*='background']") ?? null;
-  const already = marked !== null && sameColor(marked.style.backgroundColor, color);
-  if (already && selection && selection.isCollapsed) {
-    // Only the cursor is inside the highlight: select the whole highlight first.
+  if (marked && selection && selection.isCollapsed) {
+    // Only the cursor is inside a highlight: select the whole highlight, so the colour acts on it.
     const range = document.createRange();
-    range.selectNodeContents(marked!);
+    range.selectNodeContents(marked);
     selection.removeAllRanges();
     selection.addRange(range);
   }
+  // The same colour as the highlight already there takes it off; another colour switches it.
+  const already = marked !== null && sameColor(marked.style.backgroundColor, color);
   document.execCommand("styleWithCSS", false, "true");
   document.execCommand("hiliteColor", false, already ? "transparent" : color);
 }
@@ -268,7 +272,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
             <div key={tone}>
               <p className="rd-pop-label">{tone === "light" ? "Light" : "Solid"}</p>
               <div className="rd-color-row">
-                {HIGHLIGHT_COLOR_NAMES.map((color) => {
+                {NOTE_COLORS.map((color) => {
                   const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
                   return (
                     <button
