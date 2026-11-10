@@ -1,8 +1,8 @@
 # Changelog
 
 ## Unreleased
-- Notes: two highlight colours (yellow and green), each in a light and a solid tone. The same button highlights, switches
-  the colour of an existing highlight, or removes it when it is the colour already there.
+- Notes: two highlight colours (yellow and green), each in a light and a solid tone, shown as buttons in the toolbar. The same
+  button highlights, switches the colour of an existing highlight, or removes it when it is the colour already there.
 - Notes: a highlight palette with nine colours, each in a light and a solid tone. Pressing the colour of the text that is
   already highlighted removes the highlight (the separate clear button is gone). The notes card has no visible scroll bar.
 - Notes: remove a highlight in the notes, with the text selected or with only the cursor inside it (Clear highlight in notes).

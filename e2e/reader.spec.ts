@@ -1205,8 +1205,7 @@ test("notes can be highlighted, and the highlight is kept after a reload", async
     selection.removeAllRanges();
     selection.addRange(range);
   });
-  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Highlight in notes", exact: true }).click();
-  await page.getByRole("button", { name: "Highlight in notes: light yellow" }).click();
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Highlight in notes: light yellow" }).click();
   await expect(notes.locator("span[style*='background']")).toHaveText("friction matters");
   await expect.poll(() => savedNotes(page)).toContain("background");
   await page.reload();
@@ -1257,8 +1256,7 @@ test("notes: pick a colour to highlight; press the same colour on highlighted te
       selection.addRange(range);
     }, word);
   const pick = async (name: string) => {
-    await toolbar.getByRole("button", { name: "Highlight in notes", exact: true }).click();
-    await page.getByRole("button", { name }).click();
+    await toolbar.getByRole("button", { name, exact: true }).click();
   };
 
   // Two colours: a light yellow and a solid green.
@@ -1306,8 +1304,7 @@ test("notes: the same colour buttons highlight, switch the colour, and remove th
     selection.addRange(range);
   });
   const pick = async (name: string) => {
-    await toolbar.getByRole("button", { name: "Highlight in notes", exact: true }).click();
-    await page.getByRole("button", { name, exact: true }).click();
+    await toolbar.getByRole("button", { name, exact: true }).click();
   };
   const background = () => notes.locator("span[style*='background']").first().evaluate((el) => (el as HTMLElement).style.backgroundColor);
 

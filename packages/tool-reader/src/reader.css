@@ -392,10 +392,6 @@
 .rd-root .rd-notes-page, .rd-notes-doc { scrollbar-width: none; }
 .rd-root .rd-notes-page::-webkit-scrollbar { display: none; }
 /* The highlight palette: nine colours in a row, each in a light and a solid tone. */
-.rd-notes-palette { padding: 4px 12px 10px; border-bottom: 0.5px solid var(--pr-line); }
-.rd-notes-palette .rd-pop-label:first-child { margin-top: 0; }
-.rd-notes-palette .rd-color-row { display: grid; grid-template-columns: repeat(2, 24px); gap: 6px; justify-content: start; }
-.rd-notes-palette .rd-swatch { width: 24px !important; height: 24px; margin: 0; }
 .rd-notes-page::placeholder { color: var(--pr-faint); font-style: italic; }
 .rd-notes-foot { margin: 0; padding: 6px 14px; font-size: 11px; color: var(--pr-faint); border-top: 0.5px solid var(--pr-line); }
 
