@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Phones: Single page and Two pages are on the toolbar (they were hidden on narrow screens and only in the zoom menu), and the
+  toolbar wraps onto more lines instead of running past the screen edge. Every reading control fits a phone screen.
 - Notes: two highlight colours (yellow and green), each in a light and a solid tone, shown as buttons in the toolbar. The same
   button highlights, switches the colour of an existing highlight, or removes it when it is the colour already there.
 - Notes: a highlight palette with nine colours, each in a light and a solid tone. Pressing the colour of the text that is

@@ -1319,3 +1319,18 @@ test("notes: the same colour buttons highlight, switch the colour, and remove th
   await pick("Highlight in notes: solid green");
   await expect(notes.locator("span[style*='background']")).toHaveCount(0);
 });
+
+test("on a phone every reading control is on screen, including single and two-page reading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openSample(page);
+  const toolbar = page.locator(".rd-toolbar");
+  const widthOk = await page.evaluate(() => document.querySelector<HTMLElement>(".rd-toolbar")!.scrollWidth <= window.innerWidth + 1);
+  expect(widthOk, "the toolbar fits the screen width").toBe(true);
+  for (const name of ["Single page", "Two pages", "Zoom and layout", "Find in document", "More", "Notes"]) {
+    await expect(toolbar.getByRole("button", { name, exact: name === "Notes" || name === "More" }).or(toolbar.getByLabel(name, { exact: true })).first()).toBeVisible();
+  }
+  await toolbar.getByRole("button", { name: "Two pages", exact: true }).click();
+  await expect(toolbar.getByRole("button", { name: "Two pages", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await toolbar.getByRole("button", { name: "Single page", exact: true }).click();
+  await expect(toolbar.getByRole("button", { name: "Single page", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
