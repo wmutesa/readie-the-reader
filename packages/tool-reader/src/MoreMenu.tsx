@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, Sun, Trash2, FolderOpen } from "lucide-react";
+import { Check, Columns2, Compass, Download, Ellipsis, FilePlus2, Globe, Info, Monitor, Moon, Search, Sun, Trash2, FolderOpen, ZoomIn, ZoomOut } from "lucide-react";
 import { ACCEPTED_FILES } from "./fileTypes";
 import { LinkForm } from "./LinkForm";
 import { usePopover } from "./popover";
@@ -27,8 +27,20 @@ export interface FileActions {
   onRemove(): void;
 }
 
+/** On phones the reading controls that do not fit the top bar live here. */
+export interface PhoneControls {
+  view: "single" | "two";
+  onView(view: "single" | "two"): void;
+  onZoomIn(): void;
+  onZoomOut(): void;
+  onFit(): void;
+  onFind(): void;
+}
+
 export interface MoreMenuProps {
   file: FileActions;
+  /** Shown only on phone-sized screens (where the top bar hides these controls). */
+  phone?: PhoneControls;
   theme: Theme;
   onTheme(theme: Theme): void;
   onTour(): void;
@@ -39,7 +51,7 @@ export interface MoreMenuProps {
 }
 
 /** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, Download. */
-export function MoreMenu({ file, theme, onTheme, onTour, onNotesFolder, onExport }: MoreMenuProps) {
+export function MoreMenu({ file, phone, theme, onTheme, onTour, onNotesFolder, onExport }: MoreMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [linking, setLinking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -108,6 +120,29 @@ export function MoreMenu({ file, theme, onTheme, onTour, onNotesFolder, onExport
           {file.name && (
             <>
               <div className="rd-menu-sep" role="separator" />
+              {phone && (
+                <div className="rd-phone-only">
+                  <p className="rd-pop-label">Reading</p>
+                  <button type="button" role="menuitemradio" aria-checked={phone.view === "single"} onClick={item(() => phone.onView("single"))}>
+                    <span className="rd-menu-check">{phone.view === "single" && <Check size={14} aria-hidden="true" />}</span>Single page
+                  </button>
+                  <button type="button" role="menuitemradio" aria-checked={phone.view === "two"} onClick={item(() => phone.onView("two"))}>
+                    <span className="rd-menu-check">{phone.view === "two" && <Check size={14} aria-hidden="true" />}</span>Two pages
+                  </button>
+                  <button type="button" role="menuitem" onClick={item(phone.onZoomIn)}>
+                    <span className="rd-menu-check"><ZoomIn size={14} aria-hidden="true" /></span>Zoom in
+                  </button>
+                  <button type="button" role="menuitem" onClick={item(phone.onZoomOut)}>
+                    <span className="rd-menu-check"><ZoomOut size={14} aria-hidden="true" /></span>Zoom out
+                  </button>
+                  <button type="button" role="menuitem" onClick={item(phone.onFit)}>
+                    <span className="rd-menu-check"><Columns2 size={14} aria-hidden="true" /></span>Fit width
+                  </button>
+                  <button type="button" role="menuitem" onClick={item(phone.onFind)}>
+                    <span className="rd-menu-check"><Search size={14} aria-hidden="true" /></span>Find in document
+                  </button>
+                </div>
+              )}
               <p className="rd-pop-label">This document</p>
               <button type="button" role="menuitem" onClick={item(file.onInfo)}>
                 <span className="rd-menu-check"><Info size={14} aria-hidden="true" /></span>

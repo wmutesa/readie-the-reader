@@ -330,7 +330,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
         <>
       <div className="rd-toolbar-group rd-toolbar-doc">
         {p.hasPages && (
-          <button type="button" className="rd-icon" aria-label={p.thumbsOpen ? "Hide pages" : "Show pages"} aria-pressed={p.thumbsOpen} title="Pages sidebar" onClick={p.onThumbs}>
+          <button type="button" className="rd-icon rd-pages-toggle" aria-label={p.thumbsOpen ? "Hide pages" : "Show pages"} aria-pressed={p.thumbsOpen} title="Pages sidebar" onClick={p.onThumbs}>
             <PanelLeft size={17} aria-hidden="true" />
           </button>
         )}
@@ -450,7 +450,10 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
         </>
       )}
       <div className="rd-toolbar-more">
-        <MoreMenu file={p.file} theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onNotesFolder={p.onNotesFolder} onExport={p.hasPages ? p.onExport : undefined} />
+        <MoreMenu
+          file={p.file}
+          phone={p.hasPages ? { view: p.view, onView: p.onView, onZoomIn: p.onZoomIn, onZoomOut: p.onZoomOut, onFit: p.onFit, onFind: () => searchRef.current?.focus() } : undefined}
+          theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onNotesFolder={p.onNotesFolder} onExport={p.hasPages ? p.onExport : undefined} />
       </div>
         <button ref={hideRef} type="button" className="rd-icon rd-toolbar-hide" aria-label="Hide toolbar" aria-expanded={true} title="Hide toolbar" onClick={() => fold(true)}>
           <ChevronUp size={16} aria-hidden="true" />

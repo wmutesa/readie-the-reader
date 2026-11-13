@@ -1,8 +1,8 @@
 # Changelog
 
 ## Unreleased
-- Phones: Single page and Two pages are on the toolbar (they were hidden on narrow screens and only in the zoom menu), and the
-  toolbar wraps onto more lines instead of running past the screen edge. Every reading control fits a phone screen.
+- Phones: the toolbar is one row. Single page, Two pages, zoom and Find are in the ⋯ menu under Reading, and the page-sidebar
+  button and search box no longer take up space in the bar. Every control fits the screen, from 320 px wide.
 - Notes: two highlight colours (yellow and green), each in a light and a solid tone, shown as buttons in the toolbar. The same
   button highlights, switches the colour of an existing highlight, or removes it when it is the colour already there.
 - Notes: a highlight palette with nine colours, each in a light and a solid tone. Pressing the colour of the text that is

@@ -1320,17 +1320,33 @@ test("notes: the same colour buttons highlight, switch the colour, and remove th
   await expect(notes.locator("span[style*='background']")).toHaveCount(0);
 });
 
-test("on a phone every reading control is on screen, including single and two-page reading", async ({ page }) => {
+test("on a phone the toolbar is one row, and single and two-page reading are in the ⋯ menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await openSample(page);
   const toolbar = page.locator(".rd-toolbar");
   const widthOk = await page.evaluate(() => document.querySelector<HTMLElement>(".rd-toolbar")!.scrollWidth <= window.innerWidth + 1);
   expect(widthOk, "the toolbar fits the screen width").toBe(true);
-  for (const name of ["Single page", "Two pages", "Zoom and layout", "Find in document", "More", "Notes"]) {
-    await expect(toolbar.getByRole("button", { name, exact: name === "Notes" || name === "More" }).or(toolbar.getByLabel(name, { exact: true })).first()).toBeVisible();
+  // One row: every visible control in the bar starts on the same line.
+  const tops = await page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>(".rd-toolbar")!;
+    const first = bar.getBoundingClientRect().top;
+    return [...bar.querySelectorAll<HTMLElement>("button, input, form")]
+      .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).position !== "fixed")
+      .map((e) => Math.round(e.getBoundingClientRect().top - first));
+  });
+  expect(Math.max(...tops), "every control is on one row").toBeLessThan(24);
+  for (const name of ["More", "Notes"]) {
+    await expect(toolbar.getByRole("button", { name, exact: true })).toBeVisible();
   }
-  await toolbar.getByRole("button", { name: "Two pages", exact: true }).click();
-  await expect(toolbar.getByRole("button", { name: "Two pages", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await toolbar.getByRole("button", { name: "Single page", exact: true }).click();
-  await expect(toolbar.getByRole("button", { name: "Single page", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // Two-page and single-page reading, zoom and find live in ⋯ → Reading on a phone.
+  await toolbar.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Find in document" })).toBeVisible();
+  await page.getByRole("menuitemradio", { name: "Single page" }).waitFor();
+  await page.getByRole("menuitemradio", { name: "Two pages" }).click();
+  await toolbar.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Two pages" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("menuitemradio", { name: "Single page" }).click();
+  await toolbar.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Single page" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
 });

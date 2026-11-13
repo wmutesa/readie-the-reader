@@ -414,6 +414,7 @@
 .rd-toolbar-tools { flex: none; }
 .rd-tool-picker, .rd-search-toggle { display: none !important; }
 .rd-narrow-only { display: none !important; }
+.rd-phone-only { display: none !important; }
 @media (max-width: 1180px) {
   .rd-segmented--tools { display: none; }
   .rd-tool-picker { display: block !important; }
@@ -437,10 +438,15 @@
   .rd-panel--docked { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; width: min(340px, 100%); box-shadow: var(--pr-float-shadow); }
 }
 @media (max-width: 560px) {
-  /* Phones: each group keeps its natural width, and the bar wraps to a second line instead of overlapping. */
+  /* Phones: one row. Page layout, zoom and find move into the ⋯ menu (see MoreMenu, "Reading"). */
   .rd-toolbar { flex-wrap: wrap; }
   .rd-toolbar-group { flex: none; flex-wrap: wrap; min-width: auto; }
-  .rd-toolbar-end { flex: none; flex-wrap: wrap; width: 100%; margin-left: 0; justify-content: flex-start; }
+  .rd-toolbar-end { flex: none; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+  .rd-layout-toggle, .rd-zoom, .rd-search-toggle, .rd-pages-toggle { display: none !important; }
+  /* The search box is taken out of the bar's row: it opens under the bar when it gets the focus (⋯ → Find). */
+  .rd-root .rd-toolbar .rd-search { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .rd-root .rd-toolbar .rd-search:focus-within { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; height: 40px; padding: 0 10px 0 36px; overflow: visible; clip-path: none; z-index: 20; background: var(--pr-glass); box-shadow: var(--pr-float-shadow); }
+  .rd-phone-only { display: flex !important; flex-direction: column; }
   .rd-thumbs { display: none; }
   .rd-toolbar-end { gap: 2px; }
   .rd-menu--wide { min-width: min(320px, calc(100vw - 24px)); }
