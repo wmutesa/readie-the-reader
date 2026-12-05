@@ -34,6 +34,22 @@ function sameColor(css: string, hex: string): boolean {
   return probe.style.backgroundColor === css;
 }
 
+function clearHighlight(span: HTMLElement) {
+  span.style.removeProperty("background-color");
+  if (span.style.length) return;
+  span.removeAttribute("style");
+  if (span.attributes.length) return;
+  const selection = window.getSelection();
+  const anchor = selection?.anchorNode;
+  const focus = selection?.focusNode;
+  const anchorOffset = selection?.anchorOffset ?? 0;
+  const focusOffset = selection?.focusOffset ?? 0;
+  span.replaceWith(...span.childNodes);
+  if (anchor?.isConnected && focus?.isConnected) {
+    selection?.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset);
+  }
+}
+
 /**
  * Highlights the selection in a colour, as CSS so the colour is kept when the notes are saved. If the text
  * already has that colour, the highlight is taken off instead: pressing the same colour again removes it.
@@ -42,7 +58,14 @@ function toggleHighlight(color: string) {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode;
   const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
-  const marked = element?.closest<HTMLElement>("span[style*='background']") ?? null;
+  const editor = element?.closest<HTMLElement>(".rd-notes-page");
+  if (!editor) return;
+  const focus = selection?.focusNode;
+  const focusElement = focus instanceof Element ? focus : focus?.parentElement;
+  // WebKit may anchor at the end of the text preceding a formatted span.
+  const marked = element?.closest<HTMLElement>("span[style*='background']")
+    ?? focusElement?.closest<HTMLElement>("span[style*='background']")
+    ?? null;
   if (marked && selection && selection.isCollapsed) {
     // Only the cursor is inside a highlight: select the whole highlight, so the colour acts on it.
     const range = document.createRange();
@@ -53,7 +76,17 @@ function toggleHighlight(color: string) {
   // The same colour as the highlight already there takes it off; another colour switches it.
   const already = marked !== null && sameColor(marked.style.backgroundColor, color);
   document.execCommand("styleWithCSS", false, "true");
+  if (already && editor.contains(marked) && selection?.toString() === marked.textContent) {
+    clearHighlight(marked);
+    return;
+  }
   document.execCommand("hiliteColor", false, already ? "transparent" : color);
+  // Some engines leave explicit transparent styles behind after clearing a partial highlight.
+  for (const span of editor.querySelectorAll<HTMLElement>("span[style*='background']")) {
+    if (span.style.backgroundColor === "transparent" || span.style.backgroundColor === "rgba(0, 0, 0, 0)") {
+      clearHighlight(span);
+    }
+  }
 }
 
 /**

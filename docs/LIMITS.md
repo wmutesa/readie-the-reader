@@ -64,15 +64,16 @@ Total deployed: 892 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per 
 
 ## 3. Storage (on the device)
 
-- Everything is kept in the browser's IndexedDB for that site address. There is **no copy anywhere
-  else**; clearing site data deletes it.
-- Space: browsers allow a large share of free disk (Chrome/Edge up to ~60 % of the disk; Firefox up to
-  ~50 %; Safari asks or limits to about 1 GB per site). The reader asks for **persistent storage** so
-  Chrome and Firefox do not clear it under pressure.
-- **Safari:** a website's stored data may be removed after **7 days without a visit** (Intelligent
-  Tracking Prevention). Installed web apps (Add to Dock / Home Screen) are not affected. → install, or
-  visit regularly; an "export everything" backup is on the tracker.
-- Different browsers, profiles and devices do not share data; there is no sync yet.
+- Each browser profile, browser, device and site address has its own IndexedDB library.
+  Clearing site data deletes that library. Private browsing may discard data when the session ends.
+- Readie requests persistent storage where available. Browsers decide whether to grant it, and
+  storage quotas and automatic cleanup vary with the browser, device and available space.
+- In Safari, WebKit's tracking-prevention settings can remove script-writable storage after periods
+  without interaction. Home Screen web apps have separate storage and different retention behavior.
+  Verify the library before relying on a new install.
+- Use **Documents → Download library backup** and store the file somewhere private. Restore it from
+  the start screen of an empty library. Backups are unencrypted and contain documents and notes.
+  Very large libraries can require substantial memory to create or restore a backup.
 
 ## 4. Browsers and devices
 

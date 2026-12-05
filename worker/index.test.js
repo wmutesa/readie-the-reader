@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import worker, { withDesktopAccess } from "./index.js";
 
 const env = { ASSETS: { fetch: async () => new Response("asset") } };
@@ -20,5 +20,39 @@ describe("desktop access to the link fetcher", () => {
     expect(desktop.headers.get("access-control-expose-headers")).toContain("x-final-url");
     const other = withDesktopAccess(req("GET", "https://evil.example"), new Response("hi"));
     expect(other.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
+
+describe("web link request admission", () => {
+  it("rejects an unrelated browser origin without calling the rate limiter", async () => {
+    const limit = vi.fn();
+    const res = await worker.fetch(req("GET", "https://other.example"), { ...env, LINK_LIMITER: { limit } });
+    expect(res.status).toBe(403);
+    expect(limit).not.toHaveBeenCalled();
+  });
+
+  it("keeps link fetching unavailable when the limiter binding is missing", async () => {
+    const res = await worker.fetch(req("GET", "tauri://localhost"), env);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("access-control-allow-origin")).toBe("tauri://localhost");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("applies the limiter to a same-origin request and sends a retry hint", async () => {
+    const limit = vi.fn().mockResolvedValue({ success: false });
+    const request = req("GET", "https://reader.example");
+    request.headers.set("cf-connecting-ip", "192.0.2.5");
+    const res = await worker.fetch(request, { ...env, LINK_LIMITER: { limit } });
+    expect(limit).toHaveBeenCalledWith({ key: "192.0.2.5" });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+  });
+
+  it("preserves desktop CORS when the visitor has reached the limit", async () => {
+    const limit = vi.fn().mockResolvedValue({ success: false });
+    const res = await worker.fetch(req("GET", "tauri://localhost"), { ...env, LINK_LIMITER: { limit } });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("access-control-allow-origin")).toBe("tauri://localhost");
   });
 });

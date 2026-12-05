@@ -69,7 +69,7 @@ export interface ViewerProps {
   loading: boolean;
   error: string | null;
   /** The Documents menu: the list of saved documents. */
-  library: ReactNode;
+  library(flush: () => Promise<boolean>): ReactNode;
   /** Shown while a link or file is being opened, e.g. "Opening link…". */
   busy: string | null;
   onImport(file: File): void;
@@ -499,7 +499,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   return (
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
-        library={library}
+        library={library(notebook.flush)}
         file={{
           name: active?.name ?? null,
           onImport,
@@ -610,7 +610,7 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
                 <p className="rd-empty-title">{busy ?? (loading ? "Opening…" : "Open something to read")}</p>
                 {!loading && !busy && (
                   <p className="rd-empty-sub">
-                    Open a PDF, Word document, web page or text — or paste a link, or drop a file here. Everything you mark stays on this device.
+                    Open a PDF, Word document, web page or text. Your library lives in this browser. Clearing site data can delete it, so keep a library backup.
                   </p>
                 )}
                 {!loading && !busy && (

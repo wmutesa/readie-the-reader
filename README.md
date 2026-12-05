@@ -4,19 +4,26 @@
 
 **Read closely. Keep your own notes.**
 
-[![CI](https://github.com/wmutesa/readie-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/wmutesa/readie-reader/actions/workflows/ci.yml)
+[![CI](https://github.com/wmutesa/readie-the-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/wmutesa/readie-the-reader/actions/workflows/ci.yml)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-141414.svg)](LICENSE)
 
 [Open the reader](https://readie.engineering-willy-mutesa.workers.dev/app/) ·
 [Website](https://readie.engineering-willy-mutesa.workers.dev/) ·
-[Wiki](https://github.com/wmutesa/readie-reader/wiki)
+[Wiki](https://github.com/wmutesa/readie-the-reader/wiki) ·
+[Privacy and terms](https://readie.engineering-willy-mutesa.workers.dev/#privacy) ·
+[Support](SUPPORT.md)
 
 </div>
 
 Readie is a private reader for PDFs, Word files and web pages. Read the original layout, select text
 exactly, mark it up, write notes as you read, and export to **PDF, Word or Google Docs**.
 
-Your documents and notes stay on your device. There is no account, no cloud copy and no tracking.
+Readie processes imported files and notes on your device and works without an account.
+
+Your library is stored in this browser or desktop app. Use **Documents → Download library backup**
+to save a copy of your documents, reading positions, notes and marks. On the start screen of an empty
+library, choose **Restore library backup**. Store backups somewhere private because they contain your
+documents and notes. Clearing site data or switching browser profiles can make your library unavailable.
 
 ## Features
 
@@ -36,16 +43,15 @@ Your documents and notes stay on your device. There is no account, no cloud copy
 | Add to Home Screen or Dock | Use the install steps on the [website](https://readie.engineering-willy-mutesa.workers.dev/). |
 | Desktop apps (macOS, Windows) | Coming soon. |
 
-The desktop apps are not notarized yet. On a Mac, open Readie once, then choose **System Settings →
-Privacy & Security → Open Anyway**. On Windows, choose **More info → Run anyway**.
+Public desktop distribution is pending signing and installer verification.
 
 ## Run from source
 
 Requires Node 24 (see `.nvmrc`).
 
 ```bash
-npm install
-npm run dev          # the reader at http://localhost:5175
+npm ci
+npm run dev          # the reader at http://localhost:5175/app/
 npm run dev:site     # the website at http://localhost:5179
 ```
 
@@ -53,7 +59,8 @@ Useful commands:
 
 ```bash
 npm run check        # lint, typecheck and unit tests
-npm run e2e          # browser tests
+npx playwright install chromium
+npm run e2e          # Chromium browser tests
 npm run build        # production build
 npm run release:check
 ```
@@ -68,20 +75,20 @@ npm run release:check
 | `packages/pdf`, `packages/storage` | PDF.js wrapper and the IndexedDB schema |
 | `site/` | The public website |
 | `worker/` | Cloudflare Worker: static files and the link fetcher |
-| `docs/` | Development tracker, limits, architecture, wiki source (PDF copies in `docs/pdf/`) |
+| `docs/` | Development guide, limits, architecture, wiki source (PDF copies in `docs/pdf/`) |
 
 ## Documentation
 
-- [Development tracker](docs/DEVELOPMENT.md) · [Limits and performance](docs/LIMITS.md) ·
+- [Development guide](docs/DEVELOPMENT.md) · [Limits and performance](docs/LIMITS.md) ·
   [Architecture](docs/ARCHITECTURE.md)
 - [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) ·
   [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## Privacy
 
-Documents, notes and marks are stored in your browser (or in the desktop app's own data folder). They are
-never uploaded. The only server code is the link fetcher, which fetches a web link on your behalf and
-keeps nothing.
+Documents, notes and marks stay in your browser or desktop app. **Open link** sends the URL to
+Readie’s Cloudflare Worker so it can fetch the linked page or file. See the
+[privacy notice](https://readie.engineering-willy-mutesa.workers.dev/#privacy).
 
 ## License
 

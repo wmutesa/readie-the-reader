@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: https://github.com/wmutesa/readie-reader/blob/main/SECURITY.md
+    url: https://github.com/wmutesa/readie-the-reader/blob/main/SECURITY.md
     about: Please report security issues privately, not as an issue.
   - name: User guide (wiki)
-    url: https://github.com/wmutesa/readie-reader/wiki
+    url: https://github.com/wmutesa/readie-the-reader/wiki
     about: How to use Readie, and answers to common questions.

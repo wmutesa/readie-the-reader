@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Download a full library backup from Documents and restore it in an empty library.
+- Keep document deletion and legacy notes migration atomic. List saved documents without loading their PDFs.
 - Phones: the toolbar is one row. Single page, Two pages, zoom and Find are in the ⋯ menu under Reading, and the page-sidebar
   button and search box no longer take up space in the bar. Every control fits the screen, from 320 px wide.
 - Notes: two highlight colours (yellow and green), each in a light and a solid tone, shown as buttons in the toolbar. The same

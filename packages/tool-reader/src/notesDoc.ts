@@ -73,10 +73,41 @@ const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 /** Notes written in the editor are HTML; notes from earlier versions are plain text. */
 export const isNotesHtml = (text: string) => /^\s*</.test(text);
 
-/** Turns plain-text notes into the editor's HTML (quotes, bullets and paragraphs kept). HTML passes through. */
+const NOTE_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "b", "strong", "i", "em", "u", "s", "span", "blockquote", "ol", "ul", "li"]);
+
+/** Keeps the editor's formatting while treating loaded note HTML as untrusted input. */
+function safeNoteHtml(html: string): string {
+  const source = document.createElement("template");
+  source.innerHTML = html;
+  const output = document.createElement("div");
+  const append = (from: ParentNode, to: HTMLElement) => {
+    for (const child of from.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) to.append(child.textContent ?? "");
+      if (!(child instanceof HTMLElement)) continue;
+      const tag = child.localName;
+      if (!NOTE_TAGS.has(tag)) {
+        if (!["script", "style", "template", "iframe", "object"].includes(tag)) append(child, to);
+        continue;
+      }
+      const el = document.createElement(tag);
+      if (tag === "p" && child.classList.contains("nq")) el.className = "nq";
+      if (tag === "span") {
+        el.style.backgroundColor = child.style.backgroundColor;
+        el.style.fontWeight = child.style.fontWeight;
+        el.style.fontStyle = child.style.fontStyle;
+      }
+      append(child, el);
+      to.append(el);
+    }
+  };
+  append(source.content, output);
+  return output.innerHTML;
+}
+
+/** Turns plain-text notes into the editor's HTML (quotes, bullets and paragraphs kept). Only supported formatting is rendered. */
 export function notesToHtml(text: string): string {
   if (!text.trim()) return "";
-  if (isNotesHtml(text)) return text;
+  if (isNotesHtml(text)) return safeNoteHtml(text);
   return notebookBlocks(text)
     .map((b) => {
       if (b.kind === "quote") return `<p class="nq">${escapeHtml(b.text)}</p>`;

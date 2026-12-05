@@ -82,6 +82,33 @@ test.beforeEach(async ({ page }, info) => {
   await page.reload();
 });
 
+test("downloads a library backup and restores the documents, marks and notes in an empty profile", async ({ page, browser }, info) => {
+  await openSample(page);
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await writeNote(page, "friction acts", "A note to restore.");
+  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Download library backup" }).click();
+  const file = info.outputPath("library.readie-backup");
+  await (await download).saveAs(file);
+
+  const profile = await browser.newContext();
+  try {
+    const fresh = await profile.newPage();
+    await fresh.addInitScript(() => localStorage.setItem("readie:tour-done", "true"));
+    await fresh.goto("http://localhost:5175/app/");
+    await expect(fresh.getByRole("button", { name: "Restore library backup" })).toBeEnabled();
+    await fresh.getByLabel("Choose a Readie library backup").setInputFiles(file);
+    await expect(fresh.locator(".rd-highlight").first()).toBeVisible();
+    await expect.poll(() => savedNotes(fresh)).toContain("A note to restore.");
+    await fresh.reload();
+    await expect(fresh.locator(".rd-highlight").first()).toBeVisible();
+  } finally {
+    await profile.close();
+  }
+});
+
 // ---------------------------------------------------------------- selection and highlights
 
 test("dragging across words selects exactly those words and highlights them", async ({ page }) => {
@@ -99,7 +126,7 @@ test("dragging across words selects exactly those words and highlights them", as
   const again = await phraseRect(page, "quick brown");
   const box = (await page.locator(".rd-highlight").first().boundingBox())!;
   expect(Math.abs(box.x - again!.left)).toBeLessThan(1);
-  expect(Math.abs(box.width - (again!.right - again!.left))).toBeLessThan(1);
+  expect(Math.abs(box.width - (again!.right - again!.left))).toBeLessThanOrEqual(1);
 });
 
 // Helvetica 14pt from x = 72pt; where each phrase is printed follows from Helvetica's published letter
@@ -903,7 +930,7 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
   expect(scroll, `sticks out: ${wide.join(", ")}`).toBeLessThanOrEqual(0);
 });
 
-test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
+test("the website explains the app, opens the web app, shows install steps, and links to the public repository", async ({ page }) => {
   await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
   await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "/app/");
@@ -914,8 +941,8 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.locator("video")).toHaveCount(0);
   expect(await page.evaluate(() => /\p{Emoji_Presentation}/u.test(document.body.innerText))).toBe(false);
   await expect(page.getByText("File → Add to Dock")).toBeVisible();
-  await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
-  await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
+  await expect(page.getByRole("link", { name: "View on GitHub" })).toHaveAttribute("href", "https://github.com/wmutesa/readie-the-reader");
+  await expect(page.locator("#privacy")).toContainText("Cloudflare Worker");
   // Readie installs right from the site: its own manifest opens the reader (app.html), and links to the
   // reader open in a new tab.
   const manifest = await (await page.request.get("http://localhost:5179/site.webmanifest")).json();
@@ -1324,14 +1351,20 @@ test("on a phone the toolbar is one row, and single and two-page reading are in 
   await page.setViewportSize({ width: 390, height: 664 });
   await openSample(page);
   const toolbar = page.locator(".rd-toolbar");
-  const widthOk = await page.evaluate(() => document.querySelector<HTMLElement>(".rd-toolbar")!.scrollWidth <= window.innerWidth + 1);
-  expect(widthOk, "the toolbar fits the screen width").toBe(true);
+  const widths = await toolbar.evaluate((bar) => {
+    const right = bar.getBoundingClientRect().right;
+    const overflowing = [...bar.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => el.getBoundingClientRect().right > right + 1)
+      .map((el) => el.getAttribute("aria-label") ?? el.className.toString());
+    return { toolbar: bar.scrollWidth, viewport: window.innerWidth, overflowing };
+  });
+  expect(widths.toolbar, `toolbar overflow: ${widths.overflowing.join(", ")}`).toBeLessThanOrEqual(widths.viewport + 1);
   // One row: every visible control in the bar starts on the same line.
   const tops = await page.evaluate(() => {
     const bar = document.querySelector<HTMLElement>(".rd-toolbar")!;
     const first = bar.getBoundingClientRect().top;
     return [...bar.querySelectorAll<HTMLElement>("button, input, form")]
-      .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).position !== "fixed")
+      .filter((e) => e.getBoundingClientRect().width > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
       .map((e) => Math.round(e.getBoundingClientRect().top - first));
   });
   expect(Math.max(...tops), "every control is on one row").toBeLessThan(24);

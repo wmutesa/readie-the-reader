@@ -74,7 +74,7 @@
   background: var(--pr-hover); color: var(--pr-text); line-height: 1.5; box-shadow: inset 0 0 0 0.5px var(--pr-line);
 }
 .rd-root textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--pr-accent-soft), inset 0 0 0 1px var(--pr-accent); }
-.rd-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.rd-hidden-input { display: none; }
 
 /* ---------- toolbar ---------- */
 .rd-toolbar {
@@ -444,8 +444,8 @@
   .rd-toolbar-end { flex: none; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
   .rd-layout-toggle, .rd-zoom, .rd-search-toggle, .rd-pages-toggle { display: none !important; }
   /* The search box is taken out of the bar's row: it opens under the bar when it gets the focus (⋯ → Find). */
-  .rd-root .rd-toolbar .rd-search { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .rd-root .rd-toolbar .rd-search:focus-within { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; height: 40px; padding: 0 10px 0 36px; overflow: visible; clip-path: none; z-index: 20; background: var(--pr-glass); box-shadow: var(--pr-float-shadow); }
+  .rd-root .rd-toolbar .rd-search { position: absolute; left: 0; right: auto; top: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .rd-root .rd-toolbar .rd-search:focus-within { left: 12px; right: 12px; top: calc(100% + 6px); width: auto; height: 40px; padding: 0 10px 0 36px; overflow: visible; clip-path: none; z-index: 20; background: var(--pr-glass); box-shadow: var(--pr-float-shadow); }
   .rd-phone-only { display: flex !important; flex-direction: column; }
   .rd-thumbs { display: none; }
   .rd-toolbar-end { gap: 2px; }

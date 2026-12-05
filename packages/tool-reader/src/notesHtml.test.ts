@@ -16,6 +16,11 @@ describe("formatted notes (HTML from the notes editor)", () => {
     expect(notesToHtml("<p>kept</p>")).toBe("<p>kept</p>");
   });
 
+  it("preserves supported note formatting and drops active content from a backup", () => {
+    const html = notesToHtml('<p class="nq" id="ignored"><span style="background-color: yellow; position: fixed">quote</span><img src="https://example.com/image.png"><script>ignored</script></p>');
+    expect(html).toBe('<p class="nq"><span style="background-color: yellow;">quote</span></p>');
+  });
+
   it("reads headings, bullets, numbering, boxes, dividers and quotes for the downloads", () => {
     const blocks = htmlNotesBlocks('<h3>Method</h3><ul><li>one</li></ul><ol><li>first</li></ol><blockquote>boxed</blockquote><hr><p class="nq">“q” (p. 1)</p><p><b>bold</b> text</p>');
     expect(blocks.map((b) => b.kind)).toEqual(["heading", "item", "item", "quote", "rule", "quote", "paragraph"]);

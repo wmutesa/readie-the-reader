@@ -16,6 +16,9 @@ export interface LibraryMenuProps {
   onDownload(id: string): void;
   /** Removes a document and everything written about it. */
   onRemove(id: string): void;
+  onBackup(): void;
+  onRestore(file: File): void;
+  busy: boolean;
 }
 
 const KIND: Record<string, string> = { pdf: "PDF", docx: "Word", web: "Web page", html: "HTML", markdown: "Markdown", text: "Text", image: "Picture" };
@@ -37,12 +40,13 @@ function docMeta(f: FileInfo): string {
 }
 
 /** The folder button: the list of saved documents, to switch between them. (Open, info and remove are in the ⋯ menu.) */
-export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove }: LibraryMenuProps) {
+export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onBackup, onRestore, busy }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,8 +92,23 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
         <button type="button" className="rd-open" aria-expanded={linking} onClick={() => setLinking((v) => !v)}>
           <Globe size={15} aria-hidden="true" /> Open link
         </button>
-        {linking && <LinkForm autoFocus onOpen={onOpenLink} />}
         {input}
+        <button type="button" className="rd-open" disabled={busy || files.length > 0} onClick={() => backupRef.current?.click()}>
+          Restore library backup
+        </button>
+        <input
+          ref={backupRef}
+          type="file"
+          accept=".readie-backup"
+          className="rd-hidden-input"
+          aria-label="Choose a Readie library backup"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onRestore(file);
+            e.target.value = "";
+          }}
+        />
+        {linking && <LinkForm autoFocus onOpen={onOpenLink} />}
       </div>
     );
   }
@@ -153,6 +172,9 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
               </label>
             )}
           </div>
+          <button type="button" role="menuitem" disabled={busy} onClick={item(onBackup)}>
+            <Download size={15} aria-hidden="true" /> Download library backup
+          </button>
           {shown.map((f) => (
             <div key={f.id} className="rd-doc-row">
               <button

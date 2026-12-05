@@ -1,21 +1,20 @@
 ---
-title: Readie — Development and publishing tracker
+title: Readie — Development and publishing guide
 subtitle: What is done, what is open, and what stands between today and public testing
 ---
 
-# Readie — development and publishing tracker
+# Readie — development and publishing guide
 
-> **Living document.** Update it in the same commit as any change that finishes, adds or changes a
-> task, then run `npm run docs:pdf` (see `CLAUDE.md`). The PDF copy is in `docs/pdf/`.
+> [GitHub issue #24](https://github.com/wmutesa/readie-the-reader/issues/24) is the source of truth for
+> launch requirements, verification evidence and the launch decision.
 
 | | |
 |---|---|
-| Last updated | 2026-11-01 |
-| Stage | **Private alpha** → aiming for **public beta (web)** |
-| Live reader and website | https://readie.engineering-willy-mutesa.workers.dev/ (home page) and https://readie.engineering-willy-mutesa.workers.dev/app/ (the web app), one Cloudflare Worker (`readie`), auto-deploys from `main` |
-| Old website address | Removed: the `readie-site` Worker was deleted on 2026-11-08. Its address no longer answers. |
-| Repository | `wmutesa/readie-reader` (private) |
-| Checks | lint, typecheck, 95 unit tests, 52 browser tests — all passing; CI runs them on every push |
+| Stage | Web beta preparation |
+| Live website and reader | https://readie.engineering-willy-mutesa.workers.dev/ and https://readie.engineering-willy-mutesa.workers.dev/app/ |
+| Deployment | Cloudflare Worker `readie`, deployed from `main` |
+| Repository | [wmutesa/readie-the-reader](https://github.com/wmutesa/readie-the-reader), public |
+| Checks | [GitHub Actions](https://github.com/wmutesa/readie-the-reader/actions) records the checks for each revision. |
 
 ## 1. Where things stand
 
@@ -51,22 +50,12 @@ subtitle: What is done, what is open, and what stands between today and public t
 - **One palette:** nine hues × light/strong plus white and black, for every tool. The summary page was
   removed (old summaries are kept and still exported).
 
-### Not pushed / not online
-- Everything in the repository is pushed to `main`; the reader auto-deploys.
-- **GitHub repository description/topics** — set them in GitHub → *About* (suggested text in §5).
+## 2. Launch verification
 
-## 2. Blockers before public testing
-
-| # | Blocker | Why it matters | Who | Status |
-|---|---|---|---|---|
-| B1 | Website online | People need a page to learn about and find the reader | Owner | **Done** — live at readie-site…workers.dev |
-| B2 | Turn on the link rate limit (`LINK_LIMITER` binding) | Stops one visitor using the link fetcher as a free proxy | Owner + dev | Code ready, binding not added |
-| B3 | Privacy note and terms page | Required before strangers use it; explains local storage, the link fetcher and Cloudflare's logs | Owner (+ legal review) | Open |
-| B4 | Feedback channel (email address or form) | Testers need a way to report problems | Owner | Open |
-| B5 | Test by hand in Safari (Mac, iPad) and Firefox | Automated tests run in Chromium only | Dev | Open |
-| B6 | "Export everything" backup (all documents, notes, marks as one file) and import | Data lives only in one browser; testers must be able to keep it | Dev | Open |
-| B7 | Warn Safari users to install the app or keep visiting | Safari may clear a website's stored data after 7 days without a visit | Dev | Open |
-| B8 | Sign and notarize the Mac app; sign the Windows app | Unsigned apps are blocked on first open (macOS: Open Anyway in Privacy & Security; Windows: SmartScreen) | Owner (Apple Developer Program, certificates) + dev (workflow ready) | Open |
+Track status in [issue #24](https://github.com/wmutesa/readie-the-reader/issues/24). The checklist includes
+the link proxy, policies, feedback, browser and device checks, backup and storage retention. Before
+distributing desktop builds, verify installer signing, notarization and first launch on real devices.
+See [the device checklist](DEVICE_CHECKLIST.md).
 
 ## 3. Should fix soon (not blocking)
 
@@ -85,7 +74,7 @@ subtitle: What is done, what is open, and what stands between today and public t
 
 | Phase | Goal | Main work |
 |---|---|---|
-| **1. Public beta (web)** | Strangers can use it safely | Blockers B1–B7, custom domain (optional), feedback loop |
+| **1. Public beta (web)** | Strangers can use it safely | Web launch requirements in issue #24 |
 | **2. Desktop and iPad apps** | Store-ready apps from the same code | macOS and Windows built (Tauri 2, `apps/desktop`); next: signing, auto-update, native file dialogs, iPad |
 | **3. Accounts and sync** | Same library on every device | Optional accounts, end-to-end-encrypted sync (Cloudflare D1 / R2 / Durable Objects) |
 | **4. Paid plans** | Sustainable product | Pricing, store purchases, licence checks |
@@ -119,6 +108,7 @@ To do on github.com (settings the tools here cannot change):
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | Launch audit in issue #24. Added local backup and restore, transaction-safe library changes, and a metadata-only document list. Updated public repository links and privacy disclosures. |
 | 2026-11-02 | Desktop: notes folder — one combined PDF and/or Word file in a folder the user chooses, updated automatically (2 s after a change). Desktop-only (`@readie/desktop`, Tauri dialog and fs plugins). Runtime not yet tested on a Mac or PC; checked by the desktop build and unit tests. PR #10 (download-artifact 8) merged. |
 | 2026-11-03 | Fixed: notes-folder dialog had no background (its colour variables were scoped to the reader, which it now sits outside). Added to the same rule lists as the tour. |
 | 2026-11-08 | Imported PDFs: their own highlights, underlines, strike-throughs and ink become Readie marks once (new `markImports` store, migration 6), so the eraser can clear them. Pages are drawn without the PDF's own markup. Export strips it. |
