@@ -44,7 +44,7 @@ jobs:
           TEST_BROWSER: ${{ matrix.browser }}
       - name: Browser tests
         run: |
-          args=(--project="$TEST_BROWSER")
+          args=(--project="$TEST_BROWSER" --reporter=list,html,github)
           if [[ -n "$TEST_GREP" ]]; then args+=(--grep "$TEST_GREP"); fi
           npx playwright test "${args[@]}"
         env:
@@ -53,6 +53,7 @@ jobs:
           PW_FIREFOX: ${{ matrix.enable_firefox }}
           TEST_BROWSER: ${{ matrix.browser }}
           TEST_GREP: ${{ inputs.grep }}
+          PLAYWRIGHT_HTML_OPEN: never
       - uses: actions/upload-artifact@v7
         if: always()
         with:
