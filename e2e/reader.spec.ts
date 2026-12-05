@@ -1320,7 +1320,10 @@ test("notes edit, indent, paste formatted text and clear highlights", async ({ p
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", "Copied text");
     clipboardData.setData("text/html", '<p><strong>Copied</strong> <u>text</u><style>p { display: none }</style></p>');
-    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+    // Gecko ignores clipboard payloads passed to the synthetic ClipboardEvent constructor.
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: clipboardData });
+    el.dispatchEvent(paste);
   });
   const copied = notes.getByText("Copied", { exact: true });
   await expect(copied).toHaveCSS("font-weight", /^(bold|[6-9]00)$/);
