@@ -26,13 +26,20 @@ const BROWSER_HEADERS = {
 
 /** Private and local addresses are never fetched (unless allowLocal, for the local dev server). */
 export function isPrivateHost(hostname) {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  return (
-    h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") ||
-    h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80") ||
-    /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h) || /^0\./.test(h) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(h)
-  );
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  // Conservatively reject IPv6 literals; public DNS names remain supported.
+  if (h.includes(":")) return true;
+  if (!h.includes(".") || /\.(localhost|local|internal|home\.arpa)$/.test(h)) return true;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(h)) {
+    const [a, b, c] = h.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) ||
+      (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+      (a === 203 && b === 0 && c === 113);
+  }
+  return false;
 }
 
 /** Passes bytes through, and stops the download if it grows past MAX_BYTES. */
@@ -65,6 +72,7 @@ export async function handleFetchProxy(request, options = {}) {
       return reply(400, "That is not a valid link.");
     }
     if (target.protocol !== "http:" && target.protocol !== "https:") return reply(400, "Only web links (http or https) can be opened.");
+    if (target.username || target.password) return reply(400, "Links containing credentials cannot be opened.");
     if (!options.allowLocal && isPrivateHost(target.hostname)) return reply(400, "Links to private or local addresses cannot be opened.");
 
     // The timer only covers waiting for the site to answer; it is cleared as soon as the answer starts.
