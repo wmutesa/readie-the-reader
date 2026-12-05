@@ -34,6 +34,22 @@ function sameColor(css: string, hex: string): boolean {
   return probe.style.backgroundColor === css;
 }
 
+function clearHighlight(span: HTMLElement) {
+  span.style.removeProperty("background-color");
+  if (span.style.length) return;
+  span.removeAttribute("style");
+  if (span.attributes.length) return;
+  const selection = window.getSelection();
+  const anchor = selection?.anchorNode;
+  const focus = selection?.focusNode;
+  const anchorOffset = selection?.anchorOffset ?? 0;
+  const focusOffset = selection?.focusOffset ?? 0;
+  span.replaceWith(...span.childNodes);
+  if (anchor?.isConnected && focus?.isConnected) {
+    selection?.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset);
+  }
+}
+
 /**
  * Highlights the selection in a colour, as CSS so the colour is kept when the notes are saved. If the text
  * already has that colour, the highlight is taken off instead: pressing the same colour again removes it.
@@ -61,14 +77,14 @@ function toggleHighlight(color: string) {
   const already = marked !== null && sameColor(marked.style.backgroundColor, color);
   document.execCommand("styleWithCSS", false, "true");
   if (already && editor.contains(marked) && selection?.toString() === marked.textContent) {
-    marked.style.removeProperty("background-color");
+    clearHighlight(marked);
     return;
   }
   document.execCommand("hiliteColor", false, already ? "transparent" : color);
   // Some engines leave explicit transparent styles behind after clearing a partial highlight.
   for (const span of editor.querySelectorAll<HTMLElement>("span[style*='background']")) {
     if (span.style.backgroundColor === "transparent" || span.style.backgroundColor === "rgba(0, 0, 0, 0)") {
-      span.style.removeProperty("background-color");
+      clearHighlight(span);
     }
   }
 }
