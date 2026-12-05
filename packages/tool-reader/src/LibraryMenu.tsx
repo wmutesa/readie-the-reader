@@ -110,7 +110,7 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
             e.target.value = "";
           }}
         />
-        {linking && <LinkForm autoFocus onOpen={onOpenLink} />}
+        {linking && <LinkForm autoFocus showTabShortcut onOpen={onOpenLink} />}
       </div>
     );
   }

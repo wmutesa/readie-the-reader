@@ -2,18 +2,15 @@
 
 | Workflow | What works in this change | What still needs work |
 |---|---|---|
-| Saving and recovery | Documents offers a ZIP containing Preview-readable copies, notes in PDF and text, and an exact Readie restore file. Desktop ZIP export uses the native folder picker. | The live library still lives in its browser or desktop webview profile. A Finder folder is an export destination. |
+| Saving and recovery | Documents offers a ZIP containing Preview-readable copies, notes in PDF and text, and an exact Readie restore file. | The live library still lives in its browser or desktop webview profile. A Finder folder is an export destination. |
 | Imported sources | Converted pages preserve safe clickable links in PDF, expose page links in web Document info, and give audio, video and frames explicit source links. Canva and Slides get a source page for notes. | Interactive presentations play at their original source with its own permissions. A PDF cannot carry an interactive copy of these sites. |
-| Annotating a live tab | The prototype extension captures a selection and a note on the explicitly activated page, saves locally, and exports editable Markdown. | Visual highlights last for the page session. Automatic Readie library handoff and restoring in-page highlights after reload remain open. |
+| Reading from another tab | The web bookmark opens the current address in Readie after confirmation and resumes an existing library copy when available. | Markup is saved with the Readie copy. Copy and paste the address if a browser PDF viewer blocks the bookmark. Download and open the PDF manually when the fetcher cannot access it. |
 | Multiple versions | Copies stay independent, and repeated names are labeled in the document list. The ZIP also uses distinct filenames. | Version comparison and grouping by source are future work. |
 | Reading controls | Extra notes colors stay behind a disclosure to keep the common tools visible. Dictionary lookups recognize possessives and retry after temporary failures. | Dictionary coverage is still limited to the bundled English lexicon. |
 
-Browser download histories label a download with its origin. A preview frame or
-hosting domain can therefore appear as the source even when the exported file
-has a Readie filename. Native ZIP export uses the operating system's folder
-picker instead. Archives contain private files in readable form.
+Browser download histories display the site's origin. The ZIP uses a Readie
+filename and contains private files in readable form.
 
-The browser extension uses only active-tab access, scripting and local storage.
-There is no account or cloud synchronization. Check the extension on the
-target browser and the folder picker on a signed macOS or Windows build before
-distributing them.
+The web library saves to the current browser profile. Open Documents on the
+same device and profile to continue reading. A ZIP backup can move the library
+to a different profile.

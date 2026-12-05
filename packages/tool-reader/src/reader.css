@@ -847,3 +847,13 @@ html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }
 
 .rd-source-links { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
 .rd-notes-toolbar button[aria-expanded] { font-size: 12px; }
+
+.rd-tab-shortcut { max-width: min(320px, calc(100vw - 36px)); padding: 4px 8px; font: 13px/1.4 system-ui, sans-serif; }
+.rd-tab-shortcut summary { cursor: pointer; }
+.rd-tab-shortcut textarea { box-sizing: border-box; width: 100%; resize: vertical; }
+.rd-tab-source { width: min(430px, calc(100vw - 48px)); box-sizing: border-box; padding: 20px; border: 1px solid GrayText; border-radius: 16px; background: Canvas; color: CanvasText; font: 14px/1.45 system-ui, sans-serif; }
+.rd-tab-source::backdrop { background: #0008; }
+.rd-tab-source h2 { margin: 0; font-size: 18px; }
+.rd-tab-source-address { overflow-wrap: anywhere; }
+.rd-tab-source-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.rd-tab-source-actions button { padding: 6px 12px; border-radius: 8px; font: inherit; }

@@ -111,6 +111,7 @@ export function MoreMenu({ file, phone, theme, onTheme, onTour, onNotesFolder, o
           {linking && (
             <LinkForm
               autoFocus
+              showTabShortcut
               onOpen={(url) => {
                 setOpen(false);
                 file.onOpenLink(url);

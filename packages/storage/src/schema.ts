@@ -22,6 +22,8 @@ export interface ReaderFileRecord {
   /** What it was before conversion (missing means a PDF), and where a web page came from. */
   sourceType?: "pdf" | "image" | "text" | "markdown" | "html" | "docx" | "web";
   sourceUrl?: string;
+  /** The address entered before any redirects. */
+  requestedUrl?: string;
   pageCount: number;
   lastPage: number;
   addedAt: number;
@@ -132,10 +134,18 @@ interface RemovedRecord {
   [field: string]: unknown;
 }
 
-export type LibraryFileInfo = Pick<ReaderFileRecord, "id" | "name" | "addedAt" | "sourceType" | "pageCount">;
+export type LibraryFileInfo = Pick<ReaderFileRecord, "id" | "name" | "addedAt" | "sourceType" | "pageCount" | "sourceUrl" | "requestedUrl">;
 
-export function libraryFileInfo({ id, name, addedAt, sourceType, pageCount }: ReaderFileRecord): LibraryFileInfo {
+function legacyFileInfo({ id, name, addedAt, sourceType, pageCount }: ReaderFileRecord): LibraryFileInfo {
   return { id, name, addedAt, sourceType, pageCount };
+}
+
+export function libraryFileInfo(file: ReaderFileRecord): LibraryFileInfo {
+  return {
+    ...legacyFileInfo(file),
+    ...(file.sourceUrl ? { sourceUrl: file.sourceUrl } : {}),
+    ...(file.requestedUrl ? { requestedUrl: file.requestedUrl } : {}),
+  };
 }
 
 export interface ReadieSchema {
@@ -199,6 +209,11 @@ export const READIE_MIGRATIONS: readonly Migration<ReadieSchema>[] = [
   {
     version: 7,
     stores: { fileInfo: { key: "id" } },
+    upgrade: (ctx) => ctx.copyMapped("readerFiles", "fileInfo", legacyFileInfo),
+  },
+  {
+    version: 8,
+    stores: { fileInfo: { key: "id", indexes: ["sourceUrl", "requestedUrl"] } },
     upgrade: (ctx) => ctx.copyMapped("readerFiles", "fileInfo", libraryFileInfo),
   },
 ];

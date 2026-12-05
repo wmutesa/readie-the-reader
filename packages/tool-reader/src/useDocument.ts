@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chooseFolder, isDesktop, joinPath, writeFile } from "@readie/desktop";
 import { openPdf, type PdfDocument, type PdfInfo } from "@readie/pdf";
 import { deleteLibraryFile, exportLibrary, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
@@ -7,6 +6,7 @@ import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
 import { guardWrite, storageMessage } from "./storageFull";
 import { importPdfMarks } from "./importMarks";
+import { webAddress } from "./webSource";
 
 export type FileInfo = LibraryFileInfo;
 
@@ -162,7 +162,7 @@ export function useDocument(db: Database<ReadieSchema>) {
 
   /** Saves a converted document (always a PDF by now) and opens it. */
   const save = useCallback(
-    async (converted: Converted) => {
+    async (converted: Converted, requestedUrl?: string) => {
       // Read it once first, so a file that is not a readable PDF is never saved.
       let pageCount: number;
       try {
@@ -179,7 +179,7 @@ export function useDocument(db: Database<ReadieSchema>) {
       const saved = await guardWrite(() =>
         putLibraryFile(db, {
           id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
-          sourceType: converted.sourceType, sourceUrl: converted.sourceUrl,
+          sourceType: converted.sourceType, sourceUrl: converted.sourceUrl, requestedUrl,
         }),
       );
       // A full disk: the file is not kept, so the open fails with the storage message.
@@ -220,19 +220,32 @@ export function useDocument(db: Database<ReadieSchema>) {
 
   /** Opens a web link (a page, a PDF, a Word file or text on the web). */
   const importUrl = useCallback(
-    async (url: string) => {
+    async (url: string, reuseSavedCopy = false) => {
       setError(null);
       setBusy("Opening link…");
       try {
-        const { convertUrl } = await import("./convert");
-        await open(await save(await convertUrl(url)));
+        const { convertUrl, normalizeUrl } = await import("./convert");
+        const requestedUrl = webAddress(normalizeUrl(url));
+        if (!requestedUrl) throw new Error("Use a web link without a username or password.");
+        if (reuseSavedCopy) {
+          const files = db.collection("fileInfo");
+          const matches = (await Promise.all([
+            files.where("sourceUrl", requestedUrl),
+            files.where("requestedUrl", requestedUrl),
+          ])).flat().sort((a, b) => b.addedAt - a.addedAt);
+          if (matches[0]) {
+            await open(matches[0].id);
+            return;
+          }
+        }
+        await open(await save(await convertUrl(requestedUrl), requestedUrl));
       } catch (e) {
         setError(storageMessage(e, messageOf(e)));
       } finally {
         setBusy(null);
       }
     },
-    [open, save],
+    [db, open, save],
   );
 
   const removeFile = useCallback(
@@ -301,16 +314,10 @@ export function useDocument(db: Database<ReadieSchema>) {
     setError(null);
     setBusy("Preparing library ZIP…");
     try {
-      const folder = isDesktop() ? await chooseFolder("Save Readie library ZIP") : null;
-      if (isDesktop() && !folder) return;
       if (!(await flush())) throw new Error("Your latest notes could not be saved. Free space and try again.");
       const { portableLibrary } = await import("./portableLibrary");
       const bytes = await portableLibrary(db);
       const name = `Readie-Library-${new Date().toISOString().replace(/[:.]/g, "-")}.zip`;
-      if (folder) {
-        await writeFile(joinPath(folder, name), bytes);
-        return;
-      }
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
       const link = document.createElement("a");
       link.href = url;

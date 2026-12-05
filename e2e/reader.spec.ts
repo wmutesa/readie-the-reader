@@ -816,6 +816,33 @@ test("opens a web link: the page is fetched by the site's own server and marked 
   await expect(page.getByRole("dialog", { name: "Document info" })).toContainText("Web page · http://localhost:5175/__fixtures/article.html");
 });
 
+test("a web tab handoff saves PDF marks and opens the same saved copy", async ({ page, context }) => {
+  const source = "http://localhost:5175/__fixtures/sample.pdf";
+  await page.getByRole("button", { name: "Open link" }).click();
+  await page.getByText("Annotate from another tab", { exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Readie bookmark address" })).toHaveValue(/^javascript:/);
+
+  const reader = await context.newPage();
+  const handoff = `http://localhost:5175/app/#annotate=${encodeURIComponent(source)}`;
+  await reader.goto(handoff);
+  const dialog = reader.getByRole("dialog", { name: "Annotate this link in Readie?" });
+  await expect(dialog).toContainText(source);
+  expect(await stored(reader, "readerFiles")).toHaveLength(0);
+  await dialog.getByRole("button", { name: "Open for annotation" }).click();
+  await expect(reader.locator(".rd-textlayer").first()).toContainText("quick brown");
+  await selectPhrase(reader, "quick brown");
+  await reader.getByRole("button", { name: "Highlight yellow" }).click();
+  await expect(reader.locator(".rd-highlight").first()).toBeVisible();
+  await expect.poll(() => stored(reader, "readerFiles")).toHaveLength(1);
+
+  const reopened = await context.newPage();
+  await reopened.route("**/api/fetch?**", (route) => route.abort());
+  await reopened.goto(handoff);
+  await reopened.getByRole("button", { name: "Open for annotation" }).click();
+  await expect(reopened.locator(".rd-highlight").first()).toBeVisible();
+  expect(await stored(reopened, "readerFiles")).toHaveLength(1);
+});
+
 test("a link that cannot be opened says why", async ({ page }) => {
   await page.getByRole("button", { name: "Open link" }).click();
   await page.getByLabel("Web link").fill("http://localhost:5175/__fixtures/missing.html");

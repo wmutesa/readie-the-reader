@@ -18,6 +18,7 @@ const numbers = (row: Record<string, unknown>, ...keys: string[]) => keys.every(
 const validate: Record<BackupStore, (row: Record<string, unknown>) => boolean> = {
   readerFiles: (row) => strings(row, "name", "data") && numbers(row, "addedAt", "pageCount", "lastPage")
     && (row.sourceUrl === undefined || typeof row.sourceUrl === "string")
+    && (row.requestedUrl === undefined || typeof row.requestedUrl === "string")
     && (row.sourceType === undefined || oneOf(row.sourceType, "pdf", "image", "text", "markdown", "html", "docx", "web")),
   highlights: (row) => strings(row, "quote", "prefix", "suffix") && numbers(row, "page", "start", "end", "createdAt")
     && isColor(row.color) && isTone(row.tone)
