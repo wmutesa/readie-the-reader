@@ -82,6 +82,7 @@
   background: var(--pr-bar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--pr-line);
 }
+.rd-toolbar:has([aria-haspopup="menu"][aria-expanded="true"]) { z-index: 26; }
 .rd-toolbar-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
 /* Folding the toolbar away: a thin strip with one button to bring it back. */
 .rd-toolbar--collapsed { min-height: 0; padding: 3px 12px; justify-content: center; border-bottom: 0.5px solid var(--pr-line); }
