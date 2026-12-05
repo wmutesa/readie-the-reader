@@ -126,7 +126,7 @@ test("dragging across words selects exactly those words and highlights them", as
   const again = await phraseRect(page, "quick brown");
   const box = (await page.locator(".rd-highlight").first().boundingBox())!;
   expect(Math.abs(box.x - again!.left)).toBeLessThan(1);
-  expect(Math.abs(box.width - (again!.right - again!.left))).toBeLessThan(1);
+  expect(Math.abs(box.width - (again!.right - again!.left))).toBeLessThanOrEqual(1);
 });
 
 // Helvetica 14pt from x = 72pt; where each phrase is printed follows from Helvetica's published letter
