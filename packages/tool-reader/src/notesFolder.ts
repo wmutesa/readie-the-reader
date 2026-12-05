@@ -41,7 +41,7 @@ export function onNotesChanged(listen: () => void): () => void {
 
 /** Every document's notes, summaries and marks, in the order the documents were added. */
 export async function gatherNotes(db: Database<ReadieSchema>, dark: boolean): Promise<NotesInput[]> {
-  const files = [...(await db.collection("readerFiles").list())].sort((a, b) => a.addedAt - b.addedAt);
+  const files = [...(await db.collection("fileInfo").list())].sort((a, b) => a.addedAt - b.addedAt);
   const inputs: NotesInput[] = [];
   for (const file of files) {
     const notebook = (await db.collection("notebooks").get(file.id))?.text ?? "";

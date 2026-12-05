@@ -1,7 +1,6 @@
-name: WebKit
+name: Browser compatibility
 
-# Runs the browser tests in WebKit — Safari's engine, which the macOS app uses too — on a Mac.
-# CI on Linux covers Chromium; this catches Safari-only problems. Run by hand or weekly.
+# Run WebKit on macOS and Firefox on Linux. The main CI workflow runs Chromium.
 
 on:
   workflow_dispatch:
@@ -17,8 +16,21 @@ permissions:
   contents: read
 
 jobs:
-  webkit:
-    runs-on: macos-latest
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: webkit
+            runner: macos-latest
+            enable_webkit: "1"
+            enable_firefox: ""
+          - browser: firefox
+            runner: ubuntu-latest
+            enable_webkit: ""
+            enable_firefox: "1"
+    name: ${{ matrix.browser }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -27,16 +39,24 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install webkit
-      - name: Browser tests in WebKit
-        run: npx playwright test --project=webkit ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
+      - run: npx playwright install --with-deps "$TEST_BROWSER"
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+      - name: Browser tests
+        run: |
+          args=(--project="$TEST_BROWSER")
+          if [[ -n "$TEST_GREP" ]]; then args+=(--grep "$TEST_GREP"); fi
+          npx playwright test "${args[@]}"
         env:
           CI: "true"
-          PW_WEBKIT: "1"
+          PW_WEBKIT: ${{ matrix.enable_webkit }}
+          PW_FIREFOX: ${{ matrix.enable_firefox }}
+          TEST_BROWSER: ${{ matrix.browser }}
+          TEST_GREP: ${{ inputs.grep }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: webkit-report
+          name: ${{ matrix.browser }}-report
           path: |
             playwright-report
             test-results

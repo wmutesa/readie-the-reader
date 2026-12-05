@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openPdf, type PdfDocument, type PdfInfo } from "@readie/pdf";
-import type { Database, ReadieSchema } from "@readie/storage";
+import { deleteLibraryFile, exportLibrary, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
 import { guardWrite, storageMessage } from "./storageFull";
 import { importPdfMarks } from "./importMarks";
 
-export interface FileInfo {
-  id: string;
-  name: string;
-  addedAt: number;
-  /** What it was opened from (PDF, Word, web page…), for its icon in the list. */
-  sourceType?: string;
-  pageCount?: number;
-}
+export type FileInfo = LibraryFileInfo;
 
 /** What the Info panel shows about the open PDF. */
 export interface DocumentInfo extends PdfInfo {
@@ -58,18 +51,25 @@ export function useDocument(db: Database<ReadieSchema>) {
   const docRef = useRef<PdfDocument | null>(null);
   // Only the most recent open request may show its result.
   const requestRef = useRef(0);
+  const activeId = useRef<string | null>(null);
+  const opening = useRef<{ id: string; controller: AbortController } | null>(null);
   const pageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const open = useCallback(
     async (id: string) => {
       const mine = ++requestRef.current;
+      opening.current?.controller.abort();
+      const controller = new AbortController();
+      opening.current = { id, controller };
       setLoading(true);
       setError(null);
       let opened: PdfDocument | null = null;
       try {
         const record = await db.collection("readerFiles").get(id);
         if (!record) throw new Error("That file is no longer saved.");
-        opened = await openPdf(record.data);
+        if (mine !== requestRef.current) return;
+        opened = await openPdf(record.data, controller.signal);
+        if (mine !== requestRef.current) return;
         // The first pages are read straight away and the document is shown; the rest are read in the
         // background in parallel batches (PDF.js answers many requests at once), filling in as they come.
         const doc = opened;
@@ -82,7 +82,7 @@ export function useDocument(db: Database<ReadieSchema>) {
             }),
           );
         const pages: LoadedPage[] = await read(1, Math.min(FIRST_PAGES, total));
-        if (mine !== requestRef.current) throw new Error("superseded");
+        if (mine !== requestRef.current) return;
         const info: DocumentInfo = {
           ...(await doc.getInfo().catch(() => ({}))),
           fileSize: record.data.byteLength,
@@ -90,17 +90,19 @@ export function useDocument(db: Database<ReadieSchema>) {
           sourceType: record.sourceType ?? "pdf",
           sourceUrl: record.sourceUrl,
         };
+        if (mine !== requestRef.current) return;
         const previous = docRef.current;
         docRef.current = doc;
-        void previous?.destroy();
+        activeId.current = id;
+        void previous?.destroy().catch(() => undefined);
         setActive({ id, name: record.name, lastPage: record.lastPage, pages: [...pages], pageCount: total, complete: pages.length === total, info });
         opened = null;
         if (mine === requestRef.current) setLoading(false);
         // Marks the PDF carries inside itself become Readie marks, once, in the background (the document is
         // already on screen). A problem here must not stop anything.
-        void importPdfMarks(db, id, doc, () => requestRef.current === mine)
+        void importPdfMarks(db, id, doc, () => docRef.current === doc)
           .then((changed) => {
-            if (changed && requestRef.current === mine) {
+            if (changed && docRef.current === doc) {
               setActive((prev) => (prev && prev.id === id ? { ...prev, marksVersion: (prev.marksVersion ?? 0) + 1 } : prev));
             }
           })
@@ -108,8 +110,9 @@ export function useDocument(db: Database<ReadieSchema>) {
         for (let from = pages.length + 1; from <= total; from += PAGE_BATCH) {
           // Let the page breathe between steps, so scrolling and drawing stay smooth.
           await new Promise((resolve) => setTimeout(resolve, 0));
+          if (docRef.current !== doc) return;
           const more = await read(from, Math.min(from + PAGE_BATCH - 1, total));
-          if (mine !== requestRef.current) return;
+          if (docRef.current !== doc) return;
           pages.push(...more);
           const snapshot = [...pages];
           setActive((prev) => (prev && prev.id === id ? { ...prev, pages: snapshot, complete: snapshot.length === total } : prev));
@@ -117,8 +120,11 @@ export function useDocument(db: Database<ReadieSchema>) {
       } catch (e) {
         if (mine === requestRef.current) setError(storageMessage(e, messageOf(e)));
       } finally {
-        void opened?.destroy();
-        if (mine === requestRef.current) setLoading(false);
+        void opened?.destroy().catch(() => undefined);
+        if (mine === requestRef.current) {
+          opening.current = null;
+          setLoading(false);
+        }
       }
     },
     [db],
@@ -128,10 +134,7 @@ export function useDocument(db: Database<ReadieSchema>) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const records = await db.collection("readerFiles").list();
-      const infos = records
-        .map(({ id, name, addedAt, sourceType, pageCount }) => ({ id, name, addedAt, sourceType, pageCount }))
-        .sort((a, b) => b.addedAt - a.addedAt);
+      const infos = (await db.collection("fileInfo").list()).sort((a, b) => b.addedAt - a.addedAt);
       if (cancelled) return;
       setFiles(infos);
       const latest = infos[0];
@@ -145,6 +148,14 @@ export function useDocument(db: Database<ReadieSchema>) {
     });
     return () => {
       cancelled = true;
+      // Invalidate whichever request is active when this reader unmounts.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      requestRef.current++;
+      opening.current?.controller.abort();
+      opening.current = null;
+      void docRef.current?.destroy().catch(() => undefined);
+      docRef.current = null;
+      activeId.current = null;
     };
   }, [db, open]);
 
@@ -165,7 +176,7 @@ export function useDocument(db: Database<ReadieSchema>) {
       const id = crypto.randomUUID();
       const addedAt = Date.now();
       const saved = await guardWrite(() =>
-        db.collection("readerFiles").put({
+        putLibraryFile(db, {
           id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
           sourceType: converted.sourceType, sourceUrl: converted.sourceUrl,
         }),
@@ -213,26 +224,29 @@ export function useDocument(db: Database<ReadieSchema>) {
 
   const removeFile = useCallback(
     async (id: string) => {
-      for (const store of ["highlights", "readerNotes", "summaries", "drawings", "notebooks"] as const) {
-        const collection = db.collection(store);
-        for (const record of await collection.where("fileId", id)) await collection.delete(record.id);
-      }
-      await db.collection("readerFiles").delete(id);
-      notesChanged();
-      const remaining = files.filter((f) => f.id !== id);
-      setFiles(remaining);
-      if (active?.id === id) {
-        const next = remaining[0];
-        if (next) await open(next.id);
-        else {
+      try {
+        await deleteLibraryFile(db, id);
+        notesChanged();
+        const remaining = (await db.collection("fileInfo").list()).sort((a, b) => b.addedAt - a.addedAt);
+        setFiles(remaining);
+        if (opening.current?.id === id) {
           requestRef.current++;
-          void docRef.current?.destroy();
-          docRef.current = null;
-          setActive(null);
+          opening.current.controller.abort();
+          opening.current = null;
+          setLoading(false);
         }
+        if (activeId.current === id) {
+          void docRef.current?.destroy().catch(() => undefined);
+          docRef.current = null;
+          activeId.current = null;
+          setActive(null);
+          if (!opening.current && remaining[0]) await open(remaining[0].id);
+        }
+      } catch (e) {
+        setError(storageMessage(e, "Could not delete this document."));
       }
     },
-    [db, files, active, open],
+    [db, open],
   );
 
   /** Remembers the page the reader is on (saved shortly after they stop scrolling). */
@@ -242,10 +256,8 @@ export function useDocument(db: Database<ReadieSchema>) {
       if (!id) return;
       clearTimeout(pageTimer.current);
       pageTimer.current = setTimeout(() => {
-        void db
-          .collection("readerFiles")
-          .get(id)
-          .then((record) => (record ? guardWrite(() => db.collection("readerFiles").put({ ...record, lastPage: page })) : undefined));
+        void guardWrite(() => updateLastPage(db, id, page))
+          .catch((e: unknown) => setError(storageMessage(e, "Could not save your reading position.")));
       }, 500);
     },
     [db, active?.id],
@@ -253,5 +265,42 @@ export function useDocument(db: Database<ReadieSchema>) {
 
   useEffect(() => () => clearTimeout(pageTimer.current), []);
 
-  return { files, active, loading, error, busy, setError, open, importFile, importUrl, removeFile, rememberPage };
+  async function downloadBackup(flush: () => Promise<boolean>) {
+    setError(null);
+    setBusy("Preparing library backup…");
+    try {
+      if (!(await flush())) throw new Error("Your latest notes could not be saved. Free space and try the backup again.");
+      const backup = await exportLibrary(db);
+      const url = URL.createObjectURL(backup);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `readie-library-${new Date().toISOString().slice(0, 10)}.readie-backup`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError(storageMessage(e, "Could not create a library backup."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function importBackup(file: File) {
+    setError(null);
+    setBusy("Restoring library backup…");
+    try {
+      const saved = await guardWrite(() => restoreLibrary(db, file));
+      if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
+      void navigator.storage?.persist?.().catch(() => false);
+      const restored = (await db.collection("fileInfo").list()).sort((a, b) => b.addedAt - a.addedAt);
+      setFiles(restored);
+      notesChanged();
+      if (restored[0]) await open(restored[0].id);
+    } catch (e) {
+      setError(storageMessage(e, "Could not restore the library backup."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return { files, active, loading, error, busy, setError, open, importFile, importUrl, removeFile, rememberPage, downloadBackup, importBackup };
 }

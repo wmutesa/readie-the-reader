@@ -82,6 +82,33 @@ test.beforeEach(async ({ page }, info) => {
   await page.reload();
 });
 
+test("downloads a library backup and restores the documents, marks and notes in an empty profile", async ({ page, browser }, info) => {
+  await openSample(page);
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await writeNote(page, "friction acts", "A note to restore.");
+  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Download library backup" }).click();
+  const file = info.outputPath("library.readie-backup");
+  await (await download).saveAs(file);
+
+  const profile = await browser.newContext();
+  try {
+    const fresh = await profile.newPage();
+    await fresh.addInitScript(() => localStorage.setItem("readie:tour-done", "true"));
+    await fresh.goto("http://localhost:5175/app/");
+    await expect(fresh.getByRole("button", { name: "Restore library backup" })).toBeEnabled();
+    await fresh.getByLabel("Choose a Readie library backup").setInputFiles(file);
+    await expect(fresh.locator(".rd-highlight").first()).toBeVisible();
+    await expect.poll(() => savedNotes(fresh)).toContain("A note to restore.");
+    await fresh.reload();
+    await expect(fresh.locator(".rd-highlight").first()).toBeVisible();
+  } finally {
+    await profile.close();
+  }
+});
+
 // ---------------------------------------------------------------- selection and highlights
 
 test("dragging across words selects exactly those words and highlights them", async ({ page }) => {

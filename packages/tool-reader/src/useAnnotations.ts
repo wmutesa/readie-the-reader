@@ -195,9 +195,13 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
 
   const replaceDrawing = useCallback(
     async (id: string, pieces: DrawingRecord[]) => {
-      change((prev) => ({ ...prev, drawings: [...prev.drawings.filter((d) => d.id !== id), ...pieces] }));
-      await db.collection("drawings").delete(id);
-      for (const piece of pieces) await guardWrite(() => db.collection("drawings").put(piece));
+      const saved = await guardWrite(() => db.transaction("rw", ["drawings"], async () => {
+        const drawings = db.collection("drawings");
+        if (!(await drawings.get(id))) return;
+        await drawings.delete(id);
+        for (const piece of pieces) await drawings.put(piece);
+      }));
+      if (saved) change((prev) => ({ ...prev, drawings: [...prev.drawings.filter((d) => d.id !== id), ...pieces] }));
     },
     [db, change],
   );
@@ -206,10 +210,12 @@ export function useAnnotations(db: Database<ReadieSchema>, fileId: string | null
     async ({ highlights: hs, drawings: ds }: { highlights: string[]; drawings: string[] }) => {
       const h = new Set(hs);
       const d = new Set(ds);
+      await db.transaction("rw", ["highlights", "drawings"], async () => {
+        for (const id of hs) await db.collection("highlights").delete(id);
+        for (const id of ds) await db.collection("drawings").delete(id);
+      });
       change((prev) => ({ ...prev, highlights: prev.highlights.filter((x) => !h.has(x.id)), drawings: prev.drawings.filter((x) => !d.has(x.id)) }));
-      for (const id of hs) await db.collection("highlights").delete(id);
       notesChanged();
-      for (const id of ds) await db.collection("drawings").delete(id);
     },
     [db, change],
   );

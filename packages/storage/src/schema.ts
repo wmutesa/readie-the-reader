@@ -132,7 +132,14 @@ interface RemovedRecord {
   [field: string]: unknown;
 }
 
+export type LibraryFileInfo = Pick<ReaderFileRecord, "id" | "name" | "addedAt" | "sourceType" | "pageCount">;
+
+export function libraryFileInfo({ id, name, addedAt, sourceType, pageCount }: ReaderFileRecord): LibraryFileInfo {
+  return { id, name, addedAt, sourceType, pageCount };
+}
+
 export interface ReadieSchema {
+  fileInfo: LibraryFileInfo;
   readerFiles: ReaderFileRecord;
   highlights: HighlightRecord;
   readerNotes: NoteRecord;
@@ -188,6 +195,11 @@ export const READIE_MIGRATIONS: readonly Migration<ReadieSchema>[] = [
     stores: {
       markImports: { key: "fileId" },
     },
+  },
+  {
+    version: 7,
+    stores: { fileInfo: { key: "id" } },
+    upgrade: (ctx) => ctx.copyMapped("readerFiles", "fileInfo", libraryFileInfo),
   },
 ];
 

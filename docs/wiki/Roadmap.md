@@ -8,4 +8,4 @@
 | 4. Paid plans | Sustainable product | Pricing, store purchases |
 
 The live tracker with every task and blocker:
-[`docs/DEVELOPMENT.md`](https://github.com/wmutesa/readie-reader/blob/main/docs/DEVELOPMENT.md).
+[`docs/DEVELOPMENT.md`](https://github.com/wmutesa/readie-the-reader/blob/main/docs/DEVELOPMENT.md).

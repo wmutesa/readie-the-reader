@@ -1,7 +1,7 @@
 # Release notes
 
 The complete history is in
-[`CHANGELOG.md`](https://github.com/wmutesa/readie-reader/blob/main/CHANGELOG.md). Highlights:
+[`CHANGELOG.md`](https://github.com/wmutesa/readie-the-reader/blob/main/CHANGELOG.md). Highlights:
 
 ## 0.10.2 — 2026-11-03
 - The notes-folder dialog shows its panel and text again (it had lost its background in 0.10.1).

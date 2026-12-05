@@ -6,12 +6,11 @@ security" in the subject. Include steps to reproduce. You will get an answer wit
 Please do not open a public issue for security problems.
 
 ## What Readie protects
-- Documents, notes and marks stay in the user's browser (IndexedDB). They are never uploaded.
-- The site only talks to itself. A strict Content-Security-Policy and other headers are sent with every
-  response (`apps/reader/public/_headers`).
-- The only server code is the link fetcher (`worker/proxy.js`): GET only, custom-header check,
-  http/https only, private addresses refused, length/size/time limits, responses sandboxed, optional
-  rate limit. See `docs/ARCHITECTURE.md` §6.
+- Imported files, notes and marks are processed locally and saved to IndexedDB.
+- Open link sends the requested URL to Readie's Cloudflare Worker, which fetches the URL and
+  returns the result. See the [privacy notice](https://readie.engineering-willy-mutesa.workers.dev/#privacy).
+- The Worker serves fetched content with sandboxing and no-store headers. Follow the
+  [launch checklist](https://github.com/wmutesa/readie-the-reader/issues/24) for verification status.
 
 ## Supported versions
 Only the latest deployment of `main` is supported during the beta.

@@ -15,7 +15,7 @@ for use, redistribution and open-sourcing need a written agreement. Third-party 
 licences (`THIRD_PARTY_LICENSES.md`).
 
 **Name.** The app is called **Readie** (formerly PRIME Reader; the wordmark is lowercase "readie"). The repository is
-`wmutesa/readie-reader` (renamed from `prime-reader`; GitHub forwards old links). Every internal name now
+`wmutesa/readie-the-reader` (renamed from `prime-reader`; GitHub forwards old links). Every internal name now
 says readie too: the packages (`@readie/*`), the schema and migrations (`ReadieSchema`, `READIE_MIGRATIONS`),
 the IndexedDB database (`readie-reader`), the preference keys (`readie:*`), the link-fetcher header (`X-Readie`)
 and the Workers addresses. The logo's source is `site/icon-r.svg` and the wordmark `site/wordmark.svg` (letter outlines from IM
@@ -128,9 +128,13 @@ inverted pages in dark mode) and appends the notes; notes alone go to PDF (pdf-l
 | `summaries` (v3) | `fileId:scope:from-to` | Summaries from earlier versions (kept and still exported; no longer editable) |
 | `drawings` (v4) | id | Pen/marker strokes (points in PDF units) |
 | `notebooks` (v5) | fileId | The notes page: simple HTML from the notes editor (p, h3, ul/ol, blockquote, hr, b/i); plain text from older versions is read too and turned into paragraphs when edited |
+| `markImports` (v6) | fileId | Completion marker for markup imported from a PDF |
+| `fileInfo` (v7) | id | PDF-free metadata used for library lists. The upgrade populates it from `readerFiles`. |
 
-Rules: new versions are **appended** to `READIE_MIGRATIONS`, never edited; deleting a document deletes
-its rows in every store.
+Append migrations to `READIE_MIGRATIONS`. A transaction keeps document changes and dependent records
+consistent. Backups are versioned JSON files containing the seven library data stores and base64 PDF
+bytes. Restore validates the snapshot before writing and recreates the metadata index atomically.
+Browser preferences and desktop folder settings are stored separately from the library.
 
 ## 6. Security
 
@@ -143,8 +147,8 @@ its rows in every store.
   cannot send it without permission); http/https only; refuses private/local addresses and links over
   4,096 characters; 25 s connect timeout; 50 MB cap while streaming; responses carry
   `Content-Security-Policy: sandbox`, so fetched pages can never run as part of this site; optional
-  per-visitor rate limit (`LINK_LIMITER` binding). Cloudflare's network cannot reach private networks,
-  which limits server-side request forgery further.
+  per-visitor rate limit (`LINK_LIMITER` binding). Host string checks alone cannot verify the address selected by DNS. The launch checklist tracks
+  production egress and rate-limit verification.
 - **Untrusted documents** are parsed in the browser: HTML via `DOMParser` (scripts never run; only text,
   structure and image addresses are read); PDFs by PDF.js 6, which never uses eval.
 - **Supply chain:** exact dependency versions, lockfile, Dependabot weekly, `npm audit` in CI for

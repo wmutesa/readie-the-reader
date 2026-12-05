@@ -13,6 +13,8 @@ export {
 
 export {
   READIE_MIGRATIONS,
+  libraryFileInfo,
+  type LibraryFileInfo,
   openReadieDatabase,
   type ColorTone,
   type DrawingRecord,
@@ -29,3 +31,6 @@ export {
   type SummaryRecord,
   type SummaryScope,
 } from "./schema";
+
+export { deleteLibraryFile, putLibraryFile, updateLastPage, LIBRARY_STORES } from "./library";
+export { exportLibrary, restoreLibrary } from "./backup";

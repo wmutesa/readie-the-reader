@@ -166,8 +166,9 @@ export function stripsFor(width: number, height: number, pixelRatio: number): { 
   return strips;
 }
 
-export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocument> {
+export async function openPdf(data: ArrayBuffer | Uint8Array, signal?: AbortSignal): Promise<PdfDocument> {
   const pdfjs = await loadPdfJs();
+  signal?.throwIfAborted();
   // PDF.js may transfer the buffer to the worker, so give it a private copy.
   const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
   // PDF.js 6 never uses eval, so it works under the strict Content-Security-Policy the site sends.
@@ -184,7 +185,12 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDocume
       wasmUrl: `${base}wasm/`,
     }),
   });
-  const doc = await task.promise;
+  const abort = () => { void task.destroy().catch(() => undefined); };
+  signal?.addEventListener("abort", abort, { once: true });
+  const doc = await task.promise.catch(async (error: unknown) => {
+    if (!signal?.aborted) await task.destroy().catch(() => undefined);
+    throw error;
+  }).finally(() => signal?.removeEventListener("abort", abort));
 
   return {
     numPages: doc.numPages,

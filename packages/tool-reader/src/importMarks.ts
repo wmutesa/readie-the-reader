@@ -129,31 +129,30 @@ export function recordsFromMarkup(
 
 /**
  * Imports the markup a PDF carries, once per file. Runs in the background after the document is shown.
- * Stops when `isCurrent` says the document is no longer open. If something cannot be saved (the disk is
- * full), the file is not marked as done, so the import is tried again next time. Resolves true when any
- * mark was written.
+ * Stops when `isCurrent` says the document is no longer open. Commits the marks and the completion
+ * flag together, so interrupted imports leave no duplicate marks. Resolves true if marks were saved.
  */
 export async function importPdfMarks(db: Database<ReadieSchema>, fileId: string, doc: PdfDocument, isCurrent: () => boolean = () => true): Promise<boolean> {
   if (await db.collection("markImports").get(fileId)) return false;
-  let complete = true;
-  let wrote = false;
+  const highlights: HighlightRecord[] = [];
+  const drawings: DrawingRecord[] = [];
   for (let number = 1; number <= doc.numPages; number++) {
     if (!isCurrent()) return false;
     const page = await doc.getPage(number);
     const markup = await page.getMarkup();
     if (markup.length === 0) continue;
     const text = await page.getText();
-    const { highlights, drawings } = recordsFromMarkup(markup, { number, view: page.view, text }, fileId, Date.now());
-    for (const highlight of highlights) {
-      if (await guardWrite(() => db.collection("highlights").put(highlight))) wrote = true;
-      else complete = false;
-    }
-    for (const drawing of drawings) {
-      if (await guardWrite(() => db.collection("drawings").put(drawing))) wrote = true;
-      else complete = false;
-    }
+    const marks = recordsFromMarkup(markup, { number, view: page.view, text }, fileId, Date.now());
+    for (const mark of marks.highlights) highlights.push(mark);
+    for (const mark of marks.drawings) drawings.push(mark);
   }
-  if (complete) await db.collection("markImports").put({ fileId, importedAt: Date.now() });
-  return wrote;
+  let wrote = false;
+  const saved = await guardWrite(() => db.transaction("rw", ["fileInfo", "markImports", "highlights", "drawings"], async () => {
+    if (!isCurrent() || !(await db.collection("fileInfo").get(fileId)) || await db.collection("markImports").get(fileId)) return;
+    for (const mark of highlights) await db.collection("highlights").put(mark);
+    for (const mark of drawings) await db.collection("drawings").put(mark);
+    await db.collection("markImports").put({ fileId, importedAt: Date.now() });
+    wrote = highlights.length > 0 || drawings.length > 0;
+  }));
+  return saved && wrote;
 }
-

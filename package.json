@@ -8,10 +8,10 @@
   "homepage": "https://readie.engineering-willy-mutesa.workers.dev/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wmutesa/readie-reader.git"
+    "url": "git+https://github.com/wmutesa/readie-the-reader.git"
   },
   "bugs": {
-    "url": "https://github.com/wmutesa/readie-reader/issues"
+    "url": "https://github.com/wmutesa/readie-the-reader/issues"
   },
   "keywords": [
     "pdf-reader",

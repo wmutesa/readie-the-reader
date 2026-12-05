@@ -10,6 +10,7 @@ export interface Notebook {
   ready: boolean;
   saving: boolean;
   setText(text: string): void;
+  flush(): Promise<boolean>;
 }
 
 const SAVE_DELAY = 400;
@@ -28,26 +29,36 @@ export function useNotebook(db: Database<ReadieSchema>, fileId: string | null): 
     clearTimeout(timer.current);
     const p = pending.current;
     pending.current = null;
-    if (!p) return;
-    await guardWrite(() => db.collection("notebooks").put({ id: p.fileId, fileId: p.fileId, text: p.text, updatedAt: Date.now() }));
-    notesChanged();
+    if (!p) return true;
+    const saved = await guardWrite(() => db.transaction("rw", ["fileInfo", "notebooks"], async () => {
+      if (await db.collection("fileInfo").get(p.fileId)) {
+        await db.collection("notebooks").put({ id: p.fileId, fileId: p.fileId, text: p.text, updatedAt: Date.now() });
+      }
+    }));
+    if (!saved && !pending.current) pending.current = p;
+    if (saved) notesChanged();
     if (!pending.current) setSaving(false);
+    return saved;
   }, [db]);
 
   useEffect(() => {
     if (!fileId) return;
     let cancelled = false;
     void (async () => {
-      const saved = await db.collection("notebooks").get(fileId);
-      let text = saved?.text ?? "";
-      if (!saved) {
-        const old = await db.collection("readerNotes").where("fileId", fileId);
-        if (old.length > 0) {
-          text = legacyNotesToText(old);
-          await guardWrite(() => db.collection("notebooks").put({ id: fileId, fileId, text, updatedAt: Date.now() }));
-          for (const n of old) await db.collection("readerNotes").delete(n.id);
-        }
-      }
+      let text = "";
+      await guardWrite(() => db.transaction("rw", ["fileInfo", "notebooks", "readerNotes"], async () => {
+        if (!(await db.collection("fileInfo").get(fileId))) return;
+        const notebooks = db.collection("notebooks");
+        const saved = await notebooks.get(fileId);
+        text = saved?.text ?? "";
+        if (saved) return;
+        const notes = db.collection("readerNotes");
+        const old = await notes.where("fileId", fileId);
+        if (old.length === 0) return;
+        text = legacyNotesToText(old);
+        await notebooks.put({ id: fileId, fileId, text, updatedAt: Date.now() });
+        for (const note of old) await notes.delete(note.id);
+      }));
       if (!cancelled) setState({ fileId, text });
     })();
     return () => {
@@ -69,5 +80,5 @@ export function useNotebook(db: Database<ReadieSchema>, fileId: string | null): 
   );
 
   const current = state && state.fileId === fileId ? state : null;
-  return { text: current?.text ?? "", ready: current !== null, saving, setText };
+  return { text: current?.text ?? "", ready: current !== null, saving, setText, flush };
 }

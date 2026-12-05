@@ -14,6 +14,9 @@ export interface StoreSpec<T> {
 
 /** Lets a migration rewrite existing records when the schema changes. */
 export interface UpgradeContext<S> {
+  copyMapped<From extends keyof S & string, To extends keyof S & string>(
+    from: From, to: To, map: (record: S[From]) => S[To],
+  ): Promise<void>;
   modifyAll<K extends keyof S & string>(store: K, change: (record: S[K]) => void): Promise<void>;
 }
 
@@ -39,6 +42,7 @@ export interface Collection<T> {
 export interface Database<S> {
   readonly name: string;
   collection<K extends keyof S & string>(store: K): Collection<S[K]>;
+  transaction<T>(mode: "r" | "rw", stores: readonly (keyof S & string)[], run: () => Promise<T>): Promise<T>;
   close(): void;
 }
 
@@ -65,6 +69,11 @@ export function openDatabase<S extends { [K in keyof S]: object }>(options: {
     if (upgrade) {
       version.upgrade((tx) =>
         upgrade({
+          copyMapped: async (from, to, map) => {
+            const rows: ReturnType<typeof map>[] = [];
+            await tx.table(from).each((record) => { rows.push(map(record)); });
+            await tx.table(to).bulkPut(rows);
+          },
           modifyAll: async (store, change) => {
             await tx.table(store).toCollection().modify((record) => change(record));
           },
@@ -88,6 +97,7 @@ export function openDatabase<S extends { [K in keyof S]: object }>(options: {
         count: () => table.count(),
       };
     },
+    transaction: (mode, stores, run) => dexie.transaction(mode, [...stores], run),
     close: () => dexie.close(),
   };
 }
