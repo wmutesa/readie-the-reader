@@ -32,6 +32,13 @@ describe("web link request admission", () => {
     expect(limit).not.toHaveBeenCalled();
   });
 
+  it("keeps link fetching unavailable when the limiter binding is missing", async () => {
+    const res = await worker.fetch(req("GET", "tauri://localhost"), env);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("access-control-allow-origin")).toBe("tauri://localhost");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("applies the limiter to a same-origin request and sends a retry hint", async () => {
     const limit = vi.fn().mockResolvedValue({ success: false });
     const request = req("GET", "https://reader.example");

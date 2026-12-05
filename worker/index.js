@@ -43,12 +43,13 @@ export default {
       if (request.method !== "GET" || request.headers.get("x-readie") !== "1") {
         return withDesktopAccess(request, await handleFetchProxy(request));
       }
-      // Rate limit per visitor using the configured Cloudflare binding.
-      if (env.LINK_LIMITER) {
-        const key = request.headers.get("cf-connecting-ip") ?? "anonymous";
-        const { success } = await env.LINK_LIMITER.limit({ key });
-        if (!success) return withDesktopAccess(request, new Response("Too many links at once. Wait a minute and try again.", { status: 429, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "60" } }));
+      // A missing binding must not leave the public proxy unmetered.
+      if (!env.LINK_LIMITER) {
+        return withDesktopAccess(request, new Response("Opening links is temporarily unavailable.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } }));
       }
+      const key = request.headers.get("cf-connecting-ip") ?? "anonymous";
+      const { success } = await env.LINK_LIMITER.limit({ key });
+      if (!success) return withDesktopAccess(request, new Response("Too many links at once. Wait a minute and try again.", { status: 429, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "60" } }));
       return withDesktopAccess(request, await handleFetchProxy(request));
     }
     // The web app lives under /app. Files under it are served as they are; any other address under
