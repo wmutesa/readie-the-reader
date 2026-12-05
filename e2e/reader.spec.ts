@@ -848,8 +848,9 @@ test("a web tab handoff saves PDF marks and opens the same saved copy", async ({
 });
 
 for (const entry of ["file", "link", "sample"] as const) {
-  test(`a first-time iPhone reader opens a ${entry} from the start screen`, async ({ browser }) => {
-    const context = await browser.newContext(devices["iPhone 13"]);
+  test(`a first-time iPhone reader opens a ${entry} from the start screen`, async ({ browser, browserName }) => {
+    // Firefox supports the viewport and touch input, while its context cannot emulate mobile layout.
+    const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
     try {
       const phone = await context.newPage();
       await phone.goto("http://localhost:5175/app/");
