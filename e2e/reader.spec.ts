@@ -1339,6 +1339,10 @@ test("notes edit, indent, paste formatted text and clear highlights", async ({ p
   await expect(notes.locator("span[style*='background']").first()).toBeVisible();
   await formatting.getByRole("button", { name: "Clear note highlight" }).click();
   await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+  await notes.press("ControlOrMeta+z");
+  await expect(notes.locator("span[style*='background']").first()).toBeVisible();
+  await notes.press("ControlOrMeta+Shift+z");
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
   await expect.poll(() => savedNotes(page)).toContain("Copied");
   await page.reload();
   await expect(notes).toContainText("Copied text");

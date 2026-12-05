@@ -22,6 +22,37 @@ export interface NotesEditorProps {
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+interface NoteSnapshot {
+  html: string;
+  caret?: { path: number[]; offset: number };
+}
+
+function snapshot(editor: HTMLElement, html: string): NoteSnapshot {
+  const selection = window.getSelection();
+  let node = selection?.focusNode;
+  if (!selection || !node || !editor.contains(node)) return { html };
+  const path: number[] = [];
+  while (node !== editor && node.parentNode) {
+    const parent: ParentNode = node.parentNode;
+    path.unshift(Array.from(parent.childNodes).indexOf(node as ChildNode));
+    node = parent;
+  }
+  return { html, caret: { path, offset: selection.focusOffset } };
+}
+
+function restoreCaret(editor: HTMLElement, caret: NoteSnapshot["caret"]) {
+  let node: Node | undefined = editor;
+  for (const index of caret?.path ?? []) node = node?.childNodes[index];
+  const selection = window.getSelection();
+  if (caret && node) {
+    const length = node.nodeType === Node.TEXT_NODE ? (node.textContent ?? "").length : node.childNodes.length;
+    selection?.collapse(node, Math.min(caret.offset, length));
+  } else {
+    selection?.selectAllChildren(editor);
+    selection?.collapseToEnd();
+  }
+}
+
 /** Runs a formatting command on the selection (the browser's built-in rich-text commands). */
 function command(name: string, value?: string) {
   document.execCommand(name, false, value);
@@ -106,12 +137,20 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
   const saved = useRef<Range | null>(null);
   const applied = useRef<number | null>(null);
   const moveFocus = useRef(false);
+  const undo = useRef<NoteSnapshot[]>([]);
+  const redo = useRef<NoteSnapshot[]>([]);
+  const current = useRef<NoteSnapshot>({ html: "" });
+  const typing = useRef<{ type: string; at: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !ready || value === emitted.current) return;
     saved.current = null;
     el.innerHTML = notesToHtml(value);
+    undo.current = [];
+    redo.current = [];
+    current.current = { html: el.innerHTML };
+    typing.current = null;
     emitted.current = value;
   }, [value, ready]);
 
@@ -183,13 +222,40 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     }
   }
 
-  function emit() {
+  function emit(inputType?: string) {
     const el = ref.current;
     if (!el) return;
     normalize();
     const html = el.textContent?.trim() || el.querySelector("hr, li") ? el.innerHTML : "";
+    if (html === current.current.html) return;
+    const at = Date.now();
+    if (!inputType || typing.current?.type !== inputType || at - typing.current.at > 700) {
+      undo.current.push(current.current);
+      if (undo.current.length > 40) undo.current.shift();
+    }
+    typing.current = inputType ? { type: inputType, at } : null;
+    redo.current = [];
+    current.current = snapshot(el, html);
     emitted.current = html;
     onChange(html);
+  }
+
+  function moveHistory(direction: "undo" | "redo") {
+    const el = ref.current;
+    if (!el || !ready) return;
+    const from = direction === "undo" ? undo.current : redo.current;
+    const to = direction === "undo" ? redo.current : undo.current;
+    const next = from.pop();
+    if (!next) return;
+    to.push(current.current);
+    typing.current = null;
+    saved.current = null;
+    current.current = next;
+    emitted.current = next.html;
+    el.innerHTML = next.html;
+    el.focus();
+    restoreCaret(el, next.caret);
+    onChange(next.html);
   }
 
   // Quote passages from the page where the caret was (or at the end), then put the caret on a fresh line.
@@ -295,8 +361,8 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
   return (
     <div className="rd-notes-editor">
       <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
-        {tool("Undo", <Undo2 size={15} aria-hidden="true" />, () => command("undo"), "Ctrl/⌘Z")}
-        {tool("Redo", <Redo2 size={15} aria-hidden="true" />, () => command("redo"))}
+        {tool("Undo", <Undo2 size={15} aria-hidden="true" />, () => moveHistory("undo"), "Ctrl/⌘Z")}
+        {tool("Redo", <Redo2 size={15} aria-hidden="true" />, () => moveHistory("redo"), "Ctrl/⌘Shift+Z")}
         {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
         {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
@@ -347,13 +413,20 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           spellCheck
           data-placeholder={"Write your thoughts as you read…\nSelect text in the document and choose Note to quote it here."}
           onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
-          onBlur={() => { moveFocus.current = false; }}
+          onPointerDown={() => { typing.current = null; }}
+          onBlur={() => {
+            moveFocus.current = false;
+            typing.current = null;
+          }}
           onInput={(e) => {
-            if (!(e.nativeEvent as InputEvent).isComposing) shortcuts();
-            emit();
+            const { inputType, isComposing } = e.nativeEvent as InputEvent;
+            if (!isComposing) shortcuts();
+            const canGroup = ["insertText", "insertCompositionText", "deleteContentBackward", "deleteContentForward"].includes(inputType);
+            emit(canGroup ? inputType : undefined);
           }}
           onPaste={(e) => {
             e.preventDefault();
+            typing.current = null;
             const rich = e.clipboardData.getData("text/html");
             const text = e.clipboardData.getData("text/plain");
             const html = (rich && safeNoteHtml(rich)) || escapeHtml(text).replace(/\r\n?|\n/g, "<br>");
@@ -364,15 +437,24 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
             if (e.nativeEvent.isComposing) return;
             const selection = window.getSelection();
-            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "a") {
-              e.preventDefault();
-              selection?.selectAllChildren(e.currentTarget);
-              return;
+            if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+              const key = e.key.toLowerCase();
+              if (key === "z" || key === "y") {
+                e.preventDefault();
+                moveHistory(key === "y" || e.shiftKey ? "redo" : "undo");
+                return;
+              }
+              if (key === "a") {
+                e.preventDefault();
+                selection?.selectAllChildren(e.currentTarget);
+                return;
+              }
             }
             if (e.key === "Escape") {
               moveFocus.current = true;
               return;
             }
+            if (/^(Arrow|Page)/.test(e.key) || e.key === "Home" || e.key === "End") typing.current = null;
             const allowFocus = moveFocus.current;
             moveFocus.current = false;
             if (e.key === "Enter" && !e.shiftKey && selection?.isCollapsed) {
