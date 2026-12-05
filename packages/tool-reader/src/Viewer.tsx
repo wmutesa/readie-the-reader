@@ -69,7 +69,9 @@ export interface ViewerProps {
   loading: boolean;
   error: string | null;
   /** The Documents menu: the list of saved documents. */
-  library(flush: () => Promise<boolean>): ReactNode;
+  library: ReactNode;
+  hasBackup: boolean;
+  onBackup(flush: () => Promise<boolean>): void;
   /** Shown while a link or file is being opened, e.g. "Opening link…". */
   busy: string | null;
   onImport(files: File[]): void;
@@ -92,7 +94,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, active, loading, error, library, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -499,7 +501,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   return (
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
-        library={library(notebook.flush)}
+        library={library}
+        onBackup={hasBackup ? () => onBackup(notebook.flush) : undefined}
         file={{
           name: active?.name ?? null,
           onImport,

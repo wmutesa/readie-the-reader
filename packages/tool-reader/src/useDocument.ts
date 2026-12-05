@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openPdf, type PdfDocument, type PdfInfo } from "@readie/pdf";
-import { deleteLibraryFile, exportLibrary, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
+import { deleteLibraryFile, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
@@ -293,25 +293,6 @@ export function useDocument(db: Database<ReadieSchema>) {
 
   async function downloadBackup(flush: () => Promise<boolean>) {
     setError(null);
-    setBusy("Preparing library backup…");
-    try {
-      if (!(await flush())) throw new Error("Your latest notes could not be saved. Free space and try the backup again.");
-      const backup = await exportLibrary(db);
-      const url = URL.createObjectURL(backup);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `readie-library-${new Date().toISOString().slice(0, 10)}.readie-backup`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setError(storageMessage(e, "Could not create a library backup."));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function downloadPortableLibrary(flush: () => Promise<boolean>) {
-    setError(null);
     setBusy("Preparing library ZIP…");
     try {
       if (!(await flush())) throw new Error("Your latest notes could not be saved. Free space and try again.");
@@ -335,7 +316,11 @@ export function useDocument(db: Database<ReadieSchema>) {
     setError(null);
     setBusy("Restoring library backup…");
     try {
-      const saved = await guardWrite(() => restoreLibrary(db, file));
+      const signature = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+      const backup = signature[0] === 0x50 && signature[1] === 0x4b
+        ? await (await import("./portableLibrary")).backupFromZip(file)
+        : file;
+      const saved = await guardWrite(() => restoreLibrary(db, backup));
       if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
       void navigator.storage?.persist?.().catch(() => false);
       const restored = (await db.collection("fileInfo").list()).sort((a, b) => b.addedAt - a.addedAt);
@@ -349,5 +334,5 @@ export function useDocument(db: Database<ReadieSchema>) {
     }
   }
 
-  return { files, active, loading, error, busy, setError, open, importFiles, importUrl, removeFile, rememberPage, downloadBackup, downloadPortableLibrary, importBackup };
+  return { files, active, loading, error, busy, setError, open, importFiles, importUrl, removeFile, rememberPage, downloadBackup, importBackup };
 }

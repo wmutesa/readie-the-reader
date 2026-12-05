@@ -16,8 +16,6 @@ export interface LibraryMenuProps {
   onDownload(id: string): void;
   /** Removes a document and everything written about it. */
   onRemove(id: string): void;
-  onBackup(): void;
-  onPortableExport(): void;
   onRestore(file: File): void;
   busy: boolean;
 }
@@ -41,7 +39,7 @@ function docMeta(f: FileInfo): string {
 }
 
 /** The folder button: the list of saved documents, to switch between them. (Open, info and remove are in the ⋯ menu.) */
-export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onBackup, onPortableExport, onRestore, busy }: LibraryMenuProps) {
+export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onRestore, busy }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
@@ -101,7 +99,7 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
         <input
           ref={backupRef}
           type="file"
-          accept=".readie-backup"
+          accept=".zip,.readie-backup"
           className="rd-hidden-input"
           aria-label="Choose a Readie library backup"
           onChange={(e) => {
@@ -181,12 +179,6 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
               </label>
             )}
           </div>
-          <button type="button" role="menuitem" disabled={busy} onClick={item(onBackup)}>
-            <Download size={15} aria-hidden="true" /> Download library backup
-          </button>
-          <button type="button" role="menuitem" disabled={busy} onClick={item(onPortableExport)}>
-            <Download size={15} aria-hidden="true" /> Download library as ZIP
-          </button>
           {shown.map((f) => (
             <div key={f.id} className="rd-doc-row">
               <button

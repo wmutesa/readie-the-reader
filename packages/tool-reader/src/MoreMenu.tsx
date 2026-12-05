@@ -39,6 +39,7 @@ export interface PhoneControls {
 
 export interface MoreMenuProps {
   file: FileActions;
+  onBackup?(): void;
   /** Shown only on phone-sized screens (where the top bar hides these controls). */
   phone?: PhoneControls;
   theme: Theme;
@@ -51,7 +52,7 @@ export interface MoreMenuProps {
 }
 
 /** The ⋯ menu: open a file or link, document info, remove, appearance — and, on small screens, Download. */
-export function MoreMenu({ file, phone, theme, onTheme, onTour, onNotesFolder, onExport }: MoreMenuProps) {
+export function MoreMenu({ file, onBackup, phone, theme, onTheme, onTour, onNotesFolder, onExport }: MoreMenuProps) {
   const { open, setOpen, ref } = usePopover();
   const [linking, setLinking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -118,6 +119,12 @@ export function MoreMenu({ file, phone, theme, onTheme, onTour, onNotesFolder, o
               }}
             />
           )}
+
+          <div className="rd-menu-sep" role="separator" />
+          <button type="button" role="menuitem" disabled={!onBackup} onClick={onBackup && item(onBackup)}>
+            <span className="rd-menu-check"><Download size={14} aria-hidden="true" /></span>
+            Download library backup <span className="rd-menu-hint rd-menu-hint--inline">ZIP</span>
+          </button>
 
           {file.name && (
             <>

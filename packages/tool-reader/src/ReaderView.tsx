@@ -77,7 +77,9 @@ export function ReaderView({ db }: ReaderViewProps) {
       onOpenLink={(url) => void library.importUrl(url)}
       onRemove={(id) => void library.removeFile(id)}
       onRememberPage={library.rememberPage}
-      library={(flush) =>
+      onBackup={(flush) => void library.downloadBackup(flush)}
+      hasBackup={library.files.length > 0 && !library.busy && !library.loading}
+      library={
         <LibraryMenu
           files={library.files}
           activeId={library.active?.id ?? null}
@@ -85,8 +87,6 @@ export function ReaderView({ db }: ReaderViewProps) {
           onOpen={(id) => void library.open(id)}
           onImport={(files) => void library.importFiles(files)}
           onOpenLink={(url) => void library.importUrl(url)}
-          onPortableExport={() => void library.downloadPortableLibrary(flush)}
-          onBackup={() => void library.downloadBackup(flush)}
           onRestore={(file) => void library.importBackup(file)}
           busy={library.busy !== null || library.loading}
           onDownload={(id) => void downloadFile(id)}

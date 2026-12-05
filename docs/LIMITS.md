@@ -71,7 +71,7 @@ Total deployed: 892 files, 24 MB (Cloudflare allows 20,000 files and 25 MiB per 
 - In Safari, WebKit's tracking-prevention settings can remove script-writable storage after periods
   without interaction. Home Screen web apps have separate storage and different retention behavior.
   Verify the library before relying on a new install.
-- Use **Documents → Download library backup** and store the file somewhere private. Restore it from
+- Use **More (⋯) → Download library backup** and store the file somewhere private. Restore it from
   the start screen of an empty library. Backups are unencrypted and contain documents and notes.
   Very large libraries can require substantial memory to create or restore a backup.
 

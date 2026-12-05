@@ -20,9 +20,9 @@ exactly, mark it up, write notes as you read, and export to **PDF, Word or Googl
 
 Readie processes imported files and notes on your device and works without an account.
 
-Your library is stored in this browser or desktop app. Use **Documents → Download library backup**
-to save a copy of your documents, reading positions, notes and marks. On the start screen of an empty
-library, choose **Restore library backup**. Store backups somewhere private because they contain your
+Your library is stored in this browser or desktop app. Use **More (⋯) → Download library backup**
+to save a ZIP with your documents, reading positions, notes and marks. On the start screen of an empty
+library, choose **Restore library backup** and select the ZIP. Store backups somewhere private because they contain your
 documents and notes. Clearing site data or switching browser profiles can make your library unavailable.
 
 ## Features
@@ -37,10 +37,9 @@ documents and notes. Clearing site data or switching browser profiles can make y
 
 ## Offline library and source notes
 
-- Choose **Documents → Download library as ZIP** for PDFs that open in Preview,
-  notes as PDF and plain text, and a Readie restore file. For a PDF with its
-  marks drawn in, use the open
-  document’s **Download** menu.
+- Choose **More (⋯) → Download library backup** for PDFs that open in Preview,
+  notes as PDF and plain text, and an exact library snapshot. For a PDF with its
+  marks drawn in, use the open document’s **Download** menu.
 - Select or drop multiple files at once. Readie keeps repeated imports as
   separate copies.
 - Paste a Canva design or Google Slides presentation link to save a source
