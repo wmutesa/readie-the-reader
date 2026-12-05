@@ -88,3 +88,44 @@ describe("isPrivateHost", () => {
     for (const h of ["example.com", "172.32.0.1", "8.8.8.8"]) expect(isPrivateHost(h)).toBe(false);
   });
 });
+
+describe("redirect safety", () => {
+  it("follows relative public redirects manually and preserves the final URL", async () => {
+    const calls = [];
+    const fetch = async (url, init) => {
+      calls.push(url);
+      expect(init.redirect).toBe("manual");
+      return calls.length === 1 ? new Response(null, { status: 302, headers: { location: "/final" } }) : new Response("ok");
+    };
+    const res = await handleFetchProxy(ask("https://example.com/start"), { fetch });
+    expect(res.status).toBe(200);
+    expect(calls).toEqual(["https://example.com/start", "https://example.com/final"]);
+    expect(res.headers.get("x-final-url")).toBe("https://example.com/final");
+    expect(await res.text()).toBe("ok");
+  });
+
+  it.each(["http://localhost/", "http://192.168.1.1/", "ftp://example.com/", "https://user:pass@example.com/"])("rejects unsafe redirect %s before fetching it", async (location) => {
+    let calls = 0;
+    const fetch = async () => {
+      calls++;
+      return new Response(null, { status: 302, headers: { location } });
+    };
+    expect((await handleFetchProxy(ask("https://example.com/"), { fetch })).status).toBe(400);
+    expect(calls).toBe(1);
+  });
+
+  it("stops redirect loops after five hops", async () => {
+    let calls = 0;
+    const fetch = async () => {
+      calls++;
+      return new Response(null, { status: 307, headers: { location: "/loop" } });
+    };
+    expect((await handleFetchProxy(ask("https://example.com/loop"), { fetch })).status).toBe(502);
+    expect(calls).toBe(6);
+  });
+
+  it("rejects redirects without a location", async () => {
+    const fetch = async () => new Response(null, { status: 302 });
+    expect((await handleFetchProxy(ask("https://example.com/"), { fetch })).status).toBe(502);
+  });
+});
