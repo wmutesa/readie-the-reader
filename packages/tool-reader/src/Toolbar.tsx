@@ -251,6 +251,7 @@ function ToolPicker({ tool, onTool }: { tool: Tool; onTool(tool: Tool): void }) 
 
 export interface ToolbarProps {
   library: ReactNode;
+  onBackup?(): void;
   file: FileActions;
   theme: Theme;
   onTheme(theme: Theme): void;
@@ -454,6 +455,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
       <div className="rd-toolbar-more">
         <MoreMenu
           file={p.file}
+          onBackup={p.onBackup}
           phone={p.hasPages ? { view: p.view, onView: p.onView, onZoomIn: p.onZoomIn, onZoomOut: p.onZoomOut, onFit: p.onFit, onFind: () => searchRef.current?.focus() } : undefined}
           theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onNotesFolder={p.onNotesFolder} onExport={p.hasPages ? p.onExport : undefined} />
       </div>

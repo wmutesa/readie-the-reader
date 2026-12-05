@@ -31,7 +31,7 @@ Open **https://readie.engineering-willy-mutesa.workers.dev/** (home page) and **
 - **Backup and restore:** download a library backup and restore it in an empty browser profile. Compare the documents, notes and marks, then reload.
 - **Slow connection:** throttle the connection, open a web link and verify a failed download leaves the current library intact. Retry when the connection recovers.
 - **Storage retention:** reopen after a browser restart. In a disposable profile, clear site data and verify the backup restores the library.
-- **Accessibility:** use the keyboard and a screen reader to open a file, reach the Documents menu, back up the library and restore it.
+- **Accessibility:** use the keyboard and a screen reader to open a file, reach the top-right More menu, back up the library and restore it.
 - **Storage full message:** only if you can fill the browser's space (for example with a large file); the reader still
   opens and shows the warning, and nothing already saved is lost.
 - **Install:** Safari on Mac: File → Add to Dock. iPhone: Share → Add to Home Screen. Chrome/Edge: install from the menu.

@@ -88,10 +88,10 @@ test("downloads a library backup and restores the documents, marks and notes in 
   await selectPhrase(page, "quick brown");
   await page.getByRole("button", { name: "Highlight yellow" }).click();
   await writeNote(page, "friction acts", "A note to restore.");
-  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "Download library backup" }).click();
-  const file = info.outputPath("library.readie-backup");
+  await page.getByRole("menuitem", { name: /Download library backup/ }).click();
+  const file = info.outputPath("library.zip");
   await (await download).saveAs(file);
 
   const profile = await browser.newContext();
@@ -111,6 +111,7 @@ test("downloads a library backup and restores the documents, marks and notes in 
 });
 
 test("imports two versions and exports the library as a portable ZIP", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
   const buffer = fs.readFileSync(SAMPLE);
   await page.getByLabel("Import PDF", { exact: true }).setInputFiles([
     { name: "Review.pdf", mimeType: "application/pdf", buffer },
@@ -119,8 +120,11 @@ test("imports two versions and exports the library as a portable ZIP", async ({ 
   await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
   await page.getByRole("button", { name: "Documents", exact: true }).click();
   await expect(page.getByRole("menuitemradio", { name: /Review/ })).toHaveCount(2);
+  await expect(page.getByRole("menuitem", { name: /Download library/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "More", exact: true }).click();
   const pending = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "Download library as ZIP" }).click();
+  await page.getByRole("menuitem", { name: /Download library backup/ }).click();
   const download = await pending;
   expect(download.suggestedFilename()).toMatch(/^Readie-Library-.*\.zip$/);
   const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
