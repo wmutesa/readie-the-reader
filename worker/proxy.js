@@ -72,7 +72,21 @@ export async function handleFetchProxy(request, options = {}) {
     const timer = setTimeout(() => controller.abort(), options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
     let upstream;
     try {
-      upstream = await (options.fetch ?? fetch)(target.toString(), { redirect: "follow", headers: BROWSER_HEADERS, signal: controller.signal });
+      for (let redirects = 0; ; redirects++) {
+        upstream = await (options.fetch ?? fetch)(target.toString(), { redirect: "manual", headers: BROWSER_HEADERS, signal: controller.signal });
+        if (![301, 302, 303, 307, 308].includes(upstream.status)) break;
+        const location = upstream.headers.get("location");
+        await upstream.body?.cancel();
+        if (!location || redirects >= 5) return reply(502, "The site returned an invalid or excessive redirect.");
+        let next;
+        try { next = new URL(location, target); }
+        catch { return reply(502, "The site returned an invalid redirect."); }
+        if (!["http:", "https:"].includes(next.protocol) || next.username || next.password ||
+            next.href.length > MAX_URL_LENGTH || (!options.allowLocal && isPrivateHost(next.hostname))) {
+          return reply(400, "The site redirected to a link that cannot be opened.");
+        }
+        target = next;
+      }
     } catch {
       return reply(504, controller.signal.aborted ? "The site took too long to answer. Try again in a moment." : "The site could not be reached.");
     } finally {
