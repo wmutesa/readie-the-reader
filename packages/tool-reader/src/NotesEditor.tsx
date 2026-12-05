@@ -361,8 +361,12 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
   return (
     <div className="rd-notes-editor">
       <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
-        {tool("Undo", <Undo2 size={15} aria-hidden="true" />, () => moveHistory("undo"), "Ctrl/⌘Z")}
-        {tool("Redo", <Redo2 size={15} aria-hidden="true" />, () => moveHistory("redo"), "Ctrl/⌘Shift+Z")}
+        <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
+          <Undo2 size={15} aria-hidden="true" />
+        </button>
+        <button type="button" className="rd-icon rd-notes-tool" aria-label="Redo" title="Redo (Ctrl/⌘Shift+Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("redo")}>
+          <Redo2 size={15} aria-hidden="true" />
+        </button>
         {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
         {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
