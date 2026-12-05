@@ -18,6 +18,7 @@ export interface LibraryMenuProps {
   onRemove(id: string): void;
   onRestore(file: File): void;
   busy: boolean;
+  phone: boolean;
 }
 
 const KIND: Record<string, string> = { pdf: "PDF", docx: "Word", web: "Web page", html: "HTML", markdown: "Markdown", text: "Text", image: "Picture" };
@@ -39,7 +40,7 @@ function docMeta(f: FileInfo): string {
 }
 
 /** The folder button: the list of saved documents, to switch between them. (Open, info and remove are in the ⋯ menu.) */
-export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onRestore, busy }: LibraryMenuProps) {
+export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onRestore, busy, phone }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
@@ -86,14 +87,22 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
   if (!activeId) {
     return (
       <div className="rd-library rd-library--start" ref={rootRef}>
-        <button type="button" className="rd-primary rd-open" onClick={() => inputRef.current?.click()}>
-          <FilePlus2 size={15} aria-hidden="true" /> Open file
-        </button>
+        {phone ? (
+          <label className="rd-primary rd-open rd-file-picker">
+            <FilePlus2 size={15} aria-hidden="true" /> Open file
+            {input}
+          </label>
+        ) : (
+          <button type="button" className="rd-primary rd-open" onClick={() => inputRef.current?.click()}>
+            <FilePlus2 size={15} aria-hidden="true" /> Open file
+          </button>
+        )}
         <button type="button" className="rd-open" aria-expanded={linking} onClick={() => setLinking((v) => !v)}>
           <Globe size={15} aria-hidden="true" /> Open link
         </button>
-        {input}
-        <button type="button" className="rd-open" disabled={busy || files.length > 0} onClick={() => backupRef.current?.click()}>
+        {!phone && input}
+        {linking && <LinkForm autoFocus={!phone} showTabShortcut={!phone} onOpen={onOpenLink} />}
+        <button type="button" className="rd-open rd-restore" disabled={busy || files.length > 0} onClick={() => backupRef.current?.click()}>
           Restore library backup
         </button>
         <input
@@ -108,7 +117,6 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
             e.target.value = "";
           }}
         />
-        {linking && <LinkForm autoFocus showTabShortcut onOpen={onOpenLink} />}
       </div>
     );
   }

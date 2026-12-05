@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isDesktop } from "@readie/desktop";
 import type { Database, ReadieSchema } from "@readie/storage";
 import { LibraryMenu } from "./LibraryMenu";
@@ -19,10 +19,24 @@ export interface ReaderViewProps {
 
 // The desktop app adds a step that asks where notes are saved; the web app's tour is unchanged.
 const TOUR = tourSteps(isDesktop());
+const PHONE_LAYOUT = "(max-width: 560px)";
+
+function subscribeToPhoneLayout(notify: () => void) {
+  const query = window.matchMedia?.(PHONE_LAYOUT);
+  query?.addEventListener("change", notify);
+  return () => query?.removeEventListener("change", notify);
+}
+
+function isPhoneLayout() {
+  return !isDesktop() && window.matchMedia?.(PHONE_LAYOUT).matches === true;
+}
 
 /** The whole Reader: your saved PDFs, and the one that is open. */
 export function ReaderView({ db }: ReaderViewProps) {
   const library = useDocument(db);
+  const phone = useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
+  const fetchingSample = useRef(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const { theme, setTheme, dark } = useTheme();
   // The notes folder lives here, not in the document view, so the tour and the menu can both reach it.
   const notesFolder = useNotesFolder(db, dark);
@@ -34,14 +48,29 @@ export function ReaderView({ db }: ReaderViewProps) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, [incoming]);
-  // New here? The tour starts by itself once; it can be replayed from the ⋯ menu.
-  const [tourOpen, setTourOpen] = useState(() => !readPref("tour-done", false, (v): v is boolean => typeof v === "boolean"));
+  // Touch users can open a document immediately and start the tour on demand.
+  const [tourOpen, setTourOpen] = useState(() => {
+    const touchWeb = !isDesktop() && window.matchMedia?.("(any-pointer: coarse)").matches === true;
+    return !touchWeb && !isPhoneLayout() && !readPref("tour-done", false, (v): v is boolean => typeof v === "boolean");
+  });
 
   async function openSample() {
-    const response = await fetch("/sample/welcome.pdf");
-    if (!response.ok) return;
-    const blob = await response.blob();
-    await library.importFiles([new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" })]);
+    if (fetchingSample.current || library.busy) return;
+    fetchingSample.current = true;
+    setSampleBusy(true);
+    library.setError(null);
+    try {
+      const response = await fetch("/sample/welcome.pdf");
+      if (!response.ok) throw new Error("Sample download failed");
+      const blob = await response.blob();
+      await library.importFiles([new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" })]);
+    } catch {
+      setTourOpen(false);
+      library.setError("Readie couldn’t download the sample paper. Check your connection and try again.");
+    } finally {
+      fetchingSample.current = false;
+      setSampleBusy(false);
+    }
   }
 
   /** Saves a document's PDF (as it was opened in the reader) to the computer. */
@@ -65,7 +94,8 @@ export function ReaderView({ db }: ReaderViewProps) {
       active={library.active}
       loading={library.loading}
       error={library.error}
-      busy={library.busy}
+      busy={library.busy ?? (sampleBusy ? "Downloading sample paper…" : null)}
+      phone={phone}
       theme={theme}
       dark={dark}
       onTheme={setTheme}
@@ -88,7 +118,8 @@ export function ReaderView({ db }: ReaderViewProps) {
           onImport={(files) => void library.importFiles(files)}
           onOpenLink={(url) => void library.importUrl(url)}
           onRestore={(file) => void library.importBackup(file)}
-          busy={library.busy !== null || library.loading}
+          busy={sampleBusy || library.busy !== null || library.loading}
+          phone={phone}
           onDownload={(id) => void downloadFile(id)}
           onRemove={(id) => void library.removeFile(id)}
         />
