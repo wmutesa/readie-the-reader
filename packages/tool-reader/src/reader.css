@@ -74,7 +74,7 @@
   background: var(--pr-hover); color: var(--pr-text); line-height: 1.5; box-shadow: inset 0 0 0 0.5px var(--pr-line);
 }
 .rd-root textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--pr-accent-soft), inset 0 0 0 1px var(--pr-accent); }
-.rd-hidden-input { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; clip-path: inset(50%); opacity: 0; pointer-events: none; }
+.rd-hidden-input { display: none; }
 
 /* ---------- toolbar ---------- */
 .rd-toolbar {
