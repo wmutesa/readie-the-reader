@@ -5,6 +5,7 @@
   "name": "readie",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-13",
+  "previews": {},
   "assets": {
     "directory": "./apps/reader/dist",
     "binding": "ASSETS",
