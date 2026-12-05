@@ -35,6 +35,14 @@ documents and notes. Clearing site data or switching browser profiles can make y
 - **Export** notes or the marked-up document as PDF, Word, or a file for Google Docs.
 - **Light, dark or system** appearance. Pure black and white.
 
+## Editing notes
+
+The notes toolbar has undo, redo, emphasis, highlight colors, a highlight
+eraser, lists, and indentation. Select text in the notes to format it.
+Paste can keep supported formatting such as bold, underlines, and lists.
+Use **Tab** and **Shift+Tab** to adjust indentation. Press **Escape**,
+then **Tab**, to move focus out of the editor.
+
 ## Offline library and source notes
 
 - Choose **More (⋯) → Download library backup** for PDFs that open in Preview,

@@ -1301,6 +1301,54 @@ test("the selection bar and the definition card stay inside a small window, wher
   }
 });
 
+test("notes edit, indent, paste formatted text and clear highlights", async ({ page }) => {
+  await openSample(page);
+  const notes = notesPage(page);
+  const formatting = page.getByRole("toolbar", { name: "Formatting" });
+  await notes.click();
+  await page.keyboard.type("First line");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Second linex");
+  await page.keyboard.press("Backspace");
+  await expect(notes).toContainText("Second line");
+  await page.keyboard.press("Tab");
+  await expect(notes.locator("blockquote, [style*='margin-left']")).toContainText("Second line");
+  await page.keyboard.press("Shift+Tab");
+
+  await notes.press("ControlOrMeta+a");
+  await notes.evaluate((el) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "Copied text");
+    clipboardData.setData("text/html", '<p><strong>Copied</strong> <u>text</u><style>p { display: none }</style></p>');
+    // Gecko ignores clipboard payloads passed to the synthetic ClipboardEvent constructor.
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: clipboardData });
+    el.dispatchEvent(paste);
+  });
+  const copied = notes.locator("strong, b");
+  await expect(copied).toHaveText("Copied");
+  await expect(notes.getByText("text", { exact: true })).toHaveCSS("text-decoration-line", /underline/);
+  await expect(notes.locator("style")).toHaveCount(0);
+  await expect(notes).not.toContainText("First line");
+  await formatting.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(notes).toContainText("First line");
+  await formatting.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(copied).toHaveText("Copied");
+  await notes.press("ControlOrMeta+a");
+  await formatting.getByRole("button", { name: "Highlight in notes: light yellow" }).click();
+  await expect(notes.locator("span[style*='background']").first()).toBeVisible();
+  await formatting.getByRole("button", { name: "Clear note highlight" }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+  await notes.press("ControlOrMeta+z");
+  await expect(notes.locator("span[style*='background']").first()).toBeVisible();
+  await notes.press("ControlOrMeta+Shift+z");
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+  await expect.poll(() => savedNotes(page)).toContain("Copied");
+  await page.reload();
+  await expect(notes).toContainText("Copied text");
+  await expect(notes.getByText("text", { exact: true })).toHaveCSS("text-decoration-line", /underline/);
+});
+
 test("notes can be highlighted, and the highlight is kept after a reload", async ({ page }) => {
   await openSample(page);
   const notes = page.getByRole("textbox", { name: "Your notes" });
