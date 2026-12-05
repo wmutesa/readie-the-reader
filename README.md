@@ -35,6 +35,22 @@ documents and notes. Clearing site data or switching browser profiles can make y
 - **Export** notes or the marked-up document as PDF, Word, or a file for Google Docs.
 - **Light, dark or system** appearance. Pure black and white.
 
+## Offline library and source notes
+
+- Choose **Documents → Download library as ZIP** for PDFs that open in Preview,
+  notes as PDF and plain text, and a Readie restore file. For a PDF with its
+  marks drawn in, use the open
+  document’s **Download** menu.
+- Select or drop multiple files at once. Readie keeps repeated imports as
+  separate copies.
+- Paste a Canva design or Google Slides presentation link to save a source
+  page for notes. Open the original from **Document info** in the web app to
+  use the slides, embedded links and media.
+- On the web, choose **Open link → Annotate from another tab** to set up a
+  Readie bookmark. Use it on an online document to open or resume a copy in
+  Readie. On phones, you can paste the link into **Open link**, then return to
+  that copy from **Documents**.
+
 ## Download
 
 | Platform | How |

@@ -3,9 +3,10 @@
 //   text and Markdown, HTML pages and website links, Word (.docx) → typeset with standard PDF fonts,
 //   keeping headings, bold, italic, links, nested lists, quotes, code, tables and pictures
 import {
-  BlendMode, fill, PDFArray, PDFDocument, PDFName, popGraphicsState, pushGraphicsState, rectangle, rgb, setFillingRgbColor, StandardFonts,
+  BlendMode, fill, PDFArray, PDFDocument, PDFHexString, PDFName, popGraphicsState, pushGraphicsState, rectangle, rgb, setFillingRgbColor, StandardFonts,
   type PDFFont, type PDFPage, type RGB,
 } from "pdf-lib";
+import { webAddress } from "./webSource";
 
 export type SourceType = "pdf" | "image" | "text" | "markdown" | "html" | "docx" | "web";
 
@@ -213,8 +214,15 @@ const hasBlockChildren = (el: Element) => Array.from(el.children).some((c) => BL
 export function htmlToBlocks(html: string, baseUrl?: string): { title?: string; blocks: Block[] } {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const title = doc.querySelector("meta[property='og:title']")?.getAttribute("content")?.trim() || doc.title.trim() || undefined;
-  doc.querySelectorAll(JUNK).forEach((el) => el.remove());
   const root = doc.querySelector("article") ?? doc.querySelector("main") ?? doc.querySelector("[role=main]") ?? doc.body;
+  const media = new Set<string>();
+  for (const node of root.querySelectorAll("video[src], audio[src], video source[src], audio source[src], iframe[src]")) {
+    if (node.closest("[hidden], [aria-hidden=true]")) continue;
+    const url = webAddress(node.getAttribute("src") ?? undefined, baseUrl);
+    if (url) media.add(url);
+    if (media.size >= 24) break;
+  }
+  doc.querySelectorAll(JUNK).forEach((el) => el.remove());
   const blocks: Block[] = [];
   const push = (b: Block | null) => b && blocks.push(b);
   const imageSrc = (img: Element) => {
@@ -279,6 +287,13 @@ export function htmlToBlocks(html: string, baseUrl?: string): { title?: string; 
   walk(root);
   // A page with no structure at all: fall back to its visible text.
   if (!blocks.some((b) => b.kind !== "image")) blocks.push(...textToBlocks(root.textContent ?? ""));
+  if (media.size) {
+    blocks.push({ kind: "heading", level: 2, text: "Media from the source" });
+    for (const link of media) {
+      const text = `Open media from ${new URL(link).hostname}`;
+      blocks.push({ kind: "paragraph", text, runs: [{ text, link }] });
+    }
+  }
   return { title, blocks };
 }
 
@@ -403,6 +418,7 @@ interface Piece {
   font: PDFFont;
   size: number;
   color: RGB;
+  link?: string;
 }
 interface Line {
   pieces: Piece[];
@@ -458,14 +474,15 @@ function breakRuns(runs: Run[], fonts: Fonts, base: TextStyle, width: number, ch
   };
   const add = (p: Piece, w: number) => {
     const last = line[line.length - 1];
-    if (last && last.font === p.font && last.size === p.size && last.color === p.color) last.text += p.text;
+    if (last && last.font === p.font && last.size === p.size && last.color === p.color && last.link === p.link) last.text += p.text;
     else line.push({ ...p });
     lineWidth += w;
   };
   for (const run of runs) {
     const font = fontFor(fonts, base, run);
     const size = run.code ? base.size * 0.9 : base.size;
-    const color = run.link ? LINK : (base.color ?? INK);
+    const link = webAddress(run.link);
+    const color = link ? LINK : (base.color ?? INK);
     const text = run.text.replace(/\u00a0/g, " ").replace(/\t/g, "    ").replace(/[\u2009\u200a\u202f]/g, " ").replace(/\u200b|\u200c|\u200d|\ufeff/g, "");
     for (const token of text.split(/(\n| +)/)) {
       if (token === "") continue;
@@ -474,7 +491,7 @@ function breakRuns(runs: Run[], fonts: Fonts, base: TextStyle, width: number, ch
         continue;
       }
       if (token.trim() === "") {
-        if (line.length) space = { text: " ", font, size, color };
+        if (line.length) space = { text: " ", font, size, color, link };
         continue;
       }
       const measure = (s: string) => font.widthOfTextAtSize(s, size);
@@ -486,7 +503,7 @@ function breakRuns(runs: Run[], fonts: Fonts, base: TextStyle, width: number, ch
       space = null;
       if (parts.length > 1 || parts[0]!.font !== font) {
         // A word with Greek or math signs: each part in the font that has it.
-        for (const part of parts) add({ text: part.text, font: part.font, size, color }, part.font.widthOfTextAtSize(part.text, size));
+        for (const part of parts) add({ text: part.text, font: part.font, size, color, link }, part.font.widthOfTextAtSize(part.text, size));
         continue;
       }
       let word = parts[0]!.text;
@@ -494,11 +511,11 @@ function breakRuns(runs: Run[], fonts: Fonts, base: TextStyle, width: number, ch
       while (measure(word) > width - lineWidth && word.length > 1) {
         let cut = word.length - 1;
         while (cut > 1 && measure(word.slice(0, cut)) > width - lineWidth) cut--;
-        add({ text: word.slice(0, cut), font, size, color }, measure(word.slice(0, cut)));
+        add({ text: word.slice(0, cut), font, size, color, link }, measure(word.slice(0, cut)));
         finish();
         word = word.slice(cut);
       }
-      add({ text: word, font, size, color }, measure(word));
+      add({ text: word, font, size, color, link }, measure(word));
     }
   }
   if (line.length || lines.length === 0) finish();
@@ -531,7 +548,20 @@ export async function layoutBlocks(doc: PDFDocument, fonts: Fonts, blocks: Block
     let at = x;
     for (const p of l.pieces) {
       if (p.text) page.drawText(p.text, { x: at, y: baseline, size: p.size, font: p.font, color: p.color });
-      at += p.font.widthOfTextAtSize(p.text, p.size);
+      const pieceWidth = p.font.widthOfTextAtSize(p.text, p.size);
+      if (p.link && pieceWidth > 0) {
+        // PDF URI actions use URL bytes, without the UTF-16 BOM of a PDF text string.
+        const uri = Array.from(new TextEncoder().encode(p.link), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const annotation = doc.context.obj({
+          Type: "Annot",
+          Subtype: "Link",
+          Rect: [at, baseline - p.size * 0.25, at + pieceWidth, baseline + p.size],
+          Border: [0, 0, 0],
+          A: { S: "URI", URI: PDFHexString.of(uri) },
+        });
+        page.node.addAnnot(doc.context.register(annotation));
+      }
+      at += pieceWidth;
     }
   }
 
@@ -841,6 +871,21 @@ const webImage: ImageLoader = async (src) => {
 
 export async function convertUrl(input: string): Promise<Converted> {
   const url = normalizeUrl(input);
+  if (!webAddress(url)) throw new Error("Use a web link without a username or password.");
+  const source = new URL(url);
+  const title = ["canva.com", "www.canva.com"].includes(source.hostname) && source.pathname.startsWith("/design/")
+    ? "Canva design"
+    : source.hostname === "docs.google.com" && source.pathname.startsWith("/presentation/")
+      ? "Google Slides presentation"
+      : null;
+  if (title) {
+    const label = `Open the original ${title}`;
+    const blocks: Block[] = [
+      { kind: "paragraph", text: label, runs: [{ text: label, link: url }] },
+      { kind: "paragraph", text: "Use the original for slides, links and playable media. This page gives you a place to keep notes and annotations about the source." },
+    ];
+    return { name: title, data: await blocksToPdf(blocks, { title }), sourceType: "web", sourceUrl: url };
+  }
   let response: Response;
   try {
     response = await fetchLink(url);

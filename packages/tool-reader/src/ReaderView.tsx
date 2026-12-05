@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { isDesktop } from "@readie/desktop";
 import type { Database, ReadieSchema } from "@readie/storage";
 import { LibraryMenu } from "./LibraryMenu";
@@ -8,6 +8,8 @@ import { readPref, writePref } from "./prefs";
 import { Tour, tourSteps } from "./Tour";
 import { useDocument } from "./useDocument";
 import { useTheme } from "./theme";
+import { TabSourceDialog } from "./TabSourceDialog";
+import { tabSource } from "./tabSource";
 import { Viewer } from "./Viewer";
 import "./reader.css";
 
@@ -25,6 +27,13 @@ export function ReaderView({ db }: ReaderViewProps) {
   // The notes folder lives here, not in the document view, so the tour and the menu can both reach it.
   const notesFolder = useNotesFolder(db, dark);
   const [folderOpen, setFolderOpen] = useState(false);
+  const [incoming, setIncoming] = useState(() => isDesktop() ? undefined : tabSource(window.location.hash));
+
+  useEffect(() => {
+    if (incoming && tabSource(window.location.hash) === incoming) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [incoming]);
   // New here? The tour starts by itself once; it can be replayed from the ⋯ menu.
   const [tourOpen, setTourOpen] = useState(() => !readPref("tour-done", false, (v): v is boolean => typeof v === "boolean"));
 
@@ -32,7 +41,7 @@ export function ReaderView({ db }: ReaderViewProps) {
     const response = await fetch("/sample/welcome.pdf");
     if (!response.ok) return;
     const blob = await response.blob();
-    await library.importFile(new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" }));
+    await library.importFiles([new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" })]);
   }
 
   /** Saves a document's PDF (as it was opened in the reader) to the computer. */
@@ -64,7 +73,7 @@ export function ReaderView({ db }: ReaderViewProps) {
       onTour={() => setTourOpen(true)}
       onDismissError={() => library.setError(null)}
       onSample={() => void openSample()}
-      onImport={(file) => void library.importFile(file)}
+      onImport={(files) => void library.importFiles(files)}
       onOpenLink={(url) => void library.importUrl(url)}
       onRemove={(id) => void library.removeFile(id)}
       onRememberPage={library.rememberPage}
@@ -74,8 +83,9 @@ export function ReaderView({ db }: ReaderViewProps) {
           activeId={library.active?.id ?? null}
           activeName={library.active?.name ?? ""}
           onOpen={(id) => void library.open(id)}
-          onImport={(file) => void library.importFile(file)}
+          onImport={(files) => void library.importFiles(files)}
           onOpenLink={(url) => void library.importUrl(url)}
+          onPortableExport={() => void library.downloadPortableLibrary(flush)}
           onBackup={() => void library.downloadBackup(flush)}
           onRestore={(file) => void library.importBackup(file)}
           busy={library.busy !== null || library.loading}
@@ -86,7 +96,7 @@ export function ReaderView({ db }: ReaderViewProps) {
     />
     <Tour
       open={tourOpen}
-      paused={folderOpen}
+      paused={folderOpen || !!incoming}
       steps={TOUR}
       hasDocument={library.active !== null}
       onSample={() => void openSample()}
@@ -97,6 +107,17 @@ export function ReaderView({ db }: ReaderViewProps) {
         writePref("tour-done", true);
       }}
     />
+    {incoming && (
+      <TabSourceDialog
+        source={incoming}
+        busy={library.loading || library.busy !== null}
+        onDismiss={() => setIncoming(undefined)}
+        onOpen={() => {
+          setIncoming(undefined);
+          void library.importUrl(incoming, true);
+        }}
+      />
+    )}
     {folderOpen && (
       <NotesFolderDialog
         settings={notesFolder.settings}

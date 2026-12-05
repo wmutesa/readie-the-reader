@@ -72,7 +72,7 @@ export interface ViewerProps {
   library(flush: () => Promise<boolean>): ReactNode;
   /** Shown while a link or file is being opened, e.g. "Opening link…". */
   busy: string | null;
-  onImport(file: File): void;
+  onImport(files: File[]): void;
   onOpenLink(url: string): void;
   onRemove(id: string): void;
   onRememberPage(page: number): void;
@@ -471,8 +471,8 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
   function onDrop(e: DragEvent) {
     e.preventDefault();
     setDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) onImport(file);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) onImport(files);
   }
 
   const hasPages = pages.length > 0;
@@ -561,12 +561,13 @@ export function Viewer({ db, active, loading, error, library, busy, onImport, on
           pageWidth={firstPage.width}
           pageHeight={firstPage.height}
           info={active.info}
+          activePage={pages[currentPage - 1]?.page}
           noteCount={notebook.text.trim() ? 1 : 0}
           markCount={highlights.length + drawings.length}
           onClose={() => setInfoOpen(false)}
         />
       )}
-      {error && <IssueCard kind="open" message={error} onClose={onDismissError} onImport={onImport} onOpenLink={onOpenLink} />}
+      {error && <IssueCard kind="open" message={error} onClose={onDismissError} onImport={(file) => onImport([file])} onOpenLink={onOpenLink} />}
       {exportError && <IssueCard kind="download" message={exportError} onClose={() => setExportError(null)} />}
       {exporting && <p className="rd-warn" aria-live="polite">Preparing your download…</p>}
       {busy && (

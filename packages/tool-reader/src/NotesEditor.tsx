@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Bold, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
-import { HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
+import { HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
 
 /** The two highlight colours on the palette (each in a light and a solid tone). */
 const NOTE_COLORS = ["yellow", "green"] as const;
@@ -95,6 +95,7 @@ function toggleHighlight(color: string) {
  */
 export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [moreColors, setMoreColors] = useState(false);
   // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
   const emitted = useRef<string | null>(null);
   // Where the caret was, so a quoted passage lands where the reader was writing.
@@ -280,7 +281,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
         {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
         <span className="rd-notes-sep" aria-hidden="true" />
-        {NOTE_COLORS.flatMap((color) =>
+        {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
           (["light", "solid"] as const).map((tone) => {
             const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
             return (
@@ -303,6 +304,9 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           }),
         )}
         <span className="rd-notes-sep" aria-hidden="true" />
+        <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
+          {moreColors ? "Hide highlight palette" : "Highlight palette"}
+        </button>
         {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
         <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}

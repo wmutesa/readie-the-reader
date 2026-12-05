@@ -50,6 +50,8 @@ const ENDINGS: [string, string][] = [
 /** The forms to try, best first: the word itself, then the word with a regular ending removed. */
 export function candidates(term: string): string[] {
   const forms = [term];
+  const base = term.replace(/'s$|s'$/, (ending) => ending === "'s" ? "" : "s");
+  if (base !== term) forms.push(...candidates(base));
   if (term.includes(" ")) return forms;
   for (const [ending, replacement] of ENDINGS) {
     if (term.length > ending.length + 1 && term.endsWith(ending)) {
@@ -67,7 +69,13 @@ export function createDictionary(load: ShardLoader) {
   const shard = (name: string) => {
     let promise = shards.get(name);
     if (!promise) {
-      promise = load(name).catch(() => null);
+      promise = Promise.resolve().then(() => load(name)).then((result) => {
+        if (!result) shards.delete(name);
+        return result;
+      }).catch(() => {
+        shards.delete(name);
+        return null;
+      });
       shards.set(name, promise);
     }
     return promise;

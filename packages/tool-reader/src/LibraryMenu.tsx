@@ -9,7 +9,7 @@ export interface LibraryMenuProps {
   activeId: string | null;
   activeName: string;
   onOpen(id: string): void;
-  onImport(file: File): void;
+  onImport(files: File[]): void;
   /** Opens a web link (a page, a PDF or a Word file). Used only before anything is open. */
   onOpenLink(url: string): void;
   /** Saves a document's PDF to the computer. */
@@ -17,6 +17,7 @@ export interface LibraryMenuProps {
   /** Removes a document and everything written about it. */
   onRemove(id: string): void;
   onBackup(): void;
+  onPortableExport(): void;
   onRestore(file: File): void;
   busy: boolean;
 }
@@ -40,7 +41,7 @@ function docMeta(f: FileInfo): string {
 }
 
 /** The folder button: the list of saved documents, to switch between them. (Open, info and remove are in the ⋯ menu.) */
-export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onBackup, onRestore, busy }: LibraryMenuProps) {
+export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onOpenLink, onDownload, onRemove, onBackup, onPortableExport, onRestore, busy }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
@@ -72,11 +73,12 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
       ref={inputRef}
       type="file"
       accept={ACCEPTED_FILES}
+      multiple
       className="rd-hidden-input"
       aria-label="Import PDF"
       onChange={(e) => {
-        const file = e.target.files?.[0];
-        if (file) onImport(file);
+        const files = Array.from(e.target.files ?? []);
+        if (files.length) onImport(files);
         e.target.value = "";
         setOpen(false);
       }}
@@ -108,12 +110,19 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
             e.target.value = "";
           }}
         />
-        {linking && <LinkForm autoFocus onOpen={onOpenLink} />}
+        {linking && <LinkForm autoFocus showTabShortcut onOpen={onOpenLink} />}
       </div>
     );
   }
 
   const needle = (query ?? "").trim().toLowerCase();
+  const counts = new Map<string, number>();
+  const versions = new Map<string, number>();
+  for (const file of [...files].reverse()) {
+    const version = (counts.get(file.name) ?? 0) + 1;
+    counts.set(file.name, version);
+    versions.set(file.id, version);
+  }
   const shown = needle ? files.filter((f) => f.name.toLowerCase().includes(needle)) : files;
 
   const item = (fn: () => void) => () => {
@@ -175,6 +184,9 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
           <button type="button" role="menuitem" disabled={busy} onClick={item(onBackup)}>
             <Download size={15} aria-hidden="true" /> Download library backup
           </button>
+          <button type="button" role="menuitem" disabled={busy} onClick={item(onPortableExport)}>
+            <Download size={15} aria-hidden="true" /> Download library as ZIP
+          </button>
           {shown.map((f) => (
             <div key={f.id} className="rd-doc-row">
               <button
@@ -188,7 +200,9 @@ export function LibraryMenu({ files, activeId, activeName, onOpen, onImport, onO
                 <span className="rd-doc-icon" aria-hidden="true">{docIcon(f.sourceType)}</span>
                 <span className="rd-doc-text">
                   <span className="rd-menu-name">{f.name}</span>
-                  <span className="rd-doc-meta">{docMeta(f)}</span>
+                  <span className="rd-doc-meta">
+                    {docMeta(f)}{(counts.get(f.name) ?? 0) > 1 ? ` · Copy ${versions.get(f.id)}` : ""}
+                  </span>
                 </span>
               </button>
               <span className="rd-doc-actions">
