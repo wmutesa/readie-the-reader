@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Bold, Heading, Italic, List, ListOrdered, Minus, SquareDashed } from "lucide-react";
+import { Bold, Eraser, Heading, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Minus, Redo2, SquareDashed, Strikethrough, Underline, Undo2 } from "lucide-react";
 import { HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
 
 /** The two highlight colours on the palette (each in a light and a solid tone). */
 const NOTE_COLORS = ["yellow", "green"] as const;
-import { notesToHtml } from "./notesDoc";
+import { notesToHtml, safeNoteHtml } from "./notesDoc";
 
 export interface QuoteRequest {
   quotes: { quote: string; page: number }[];
@@ -54,7 +54,7 @@ function clearHighlight(span: HTMLElement) {
  * Highlights the selection in a colour, as CSS so the colour is kept when the notes are saved. If the text
  * already has that colour, the highlight is taken off instead: pressing the same colour again removes it.
  */
-function toggleHighlight(color: string) {
+function toggleHighlight(color?: string) {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode;
   const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
@@ -74,9 +74,13 @@ function toggleHighlight(color: string) {
     selection.addRange(range);
   }
   // The same colour as the highlight already there takes it off; another colour switches it.
-  const already = marked !== null && sameColor(marked.style.backgroundColor, color);
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const already = !color || (!!marked && !!range
+    && sameColor(marked.style.backgroundColor, color)
+    && (range.toString() === marked.textContent
+      || (marked.contains(range.startContainer) && marked.contains(range.endContainer))));
   document.execCommand("styleWithCSS", false, "true");
-  if (already && editor.contains(marked) && selection?.toString() === marked.textContent) {
+  if (already && marked && editor.contains(marked) && selection?.toString() === marked.textContent) {
     clearHighlight(marked);
     return;
   }
@@ -101,10 +105,12 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
   // Where the caret was, so a quoted passage lands where the reader was writing.
   const saved = useRef<Range | null>(null);
   const applied = useRef<number | null>(null);
+  const moveFocus = useRef(false);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !ready || value === emitted.current) return;
+    saved.current = null;
     el.innerHTML = notesToHtml(value);
     emitted.current = value;
   }, [value, ready]);
@@ -113,7 +119,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     const remember = () => {
       const sel = window.getSelection();
       const el = ref.current;
-      if (sel && sel.rangeCount && el && el.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+      if (sel && sel.rangeCount && el && el.contains(sel.anchorNode) && el.contains(sel.focusNode)) saved.current = sel.getRangeAt(0).cloneRange();
     };
     document.addEventListener("selectionchange", remember);
     return () => document.removeEventListener("selectionchange", remember);
@@ -257,6 +263,21 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     }
   }
 
+  function applyFormatting(run: () => void) {
+    const el = ref.current;
+    if (!el || !ready) return;
+    const selection = window.getSelection();
+    const range = saved.current;
+    const inside = el.contains(selection?.anchorNode ?? null) && el.contains(selection?.focusNode ?? null);
+    el.focus();
+    if (!inside && range && el.contains(range.startContainer) && el.contains(range.endContainer)) {
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+    run();
+    emit();
+  }
+
   const tool = (label: string, icon: ReactNode, run: () => void, keys?: string) => (
     <button
       key={label}
@@ -265,11 +286,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
       aria-label={label}
       title={keys ? `${label} (${keys})` : label}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={() => {
-        ref.current?.focus();
-        run();
-        emit();
-      }}
+      onClick={() => applyFormatting(run)}
     >
       {icon}
     </button>
@@ -278,8 +295,12 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
   return (
     <div className="rd-notes-editor">
       <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
+        {tool("Undo", <Undo2 size={15} aria-hidden="true" />, () => command("undo"), "Ctrl/⌘Z")}
+        {tool("Redo", <Redo2 size={15} aria-hidden="true" />, () => command("redo"))}
         {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
+        {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
+        {tool("Strikethrough", <Strikethrough size={15} aria-hidden="true" />, () => command("strikeThrough"))}
         <span className="rd-notes-sep" aria-hidden="true" />
         {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
           (["light", "solid"] as const).map((tone) => {
@@ -292,11 +313,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
                 aria-label={`Highlight in notes: ${tone} ${color}`}
                 title={`${tone === "light" ? "Light" : "Solid"} ${color}: highlight, change colour, or press the same colour again to remove`}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  ref.current?.focus();
-                  toggleHighlight(fill);
-                  emit();
-                }}
+                onClick={() => applyFormatting(() => toggleHighlight(fill))}
               >
                 <span className="rd-notes-swatch" style={{ background: fill }} aria-hidden="true" />
               </button>
@@ -304,6 +321,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           }),
         )}
         <span className="rd-notes-sep" aria-hidden="true" />
+        {tool("Clear note highlight", <Eraser size={15} aria-hidden="true" />, () => toggleHighlight())}
         <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
           {moreColors ? "Hide highlight palette" : "Highlight palette"}
         </button>
@@ -311,6 +329,8 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
         <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
         {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
+        {tool("Decrease indent", <IndentDecrease size={15} aria-hidden="true" />, () => command("outdent"), "Shift+Tab")}
+        {tool("Increase indent", <IndentIncrease size={15} aria-hidden="true" />, () => command("indent"), "Tab")}
         {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
         {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
       </div>
@@ -321,26 +341,43 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           role="textbox"
           aria-multiline="true"
           aria-label="Your notes"
+          aria-description="Tab and Shift+Tab change indentation. Press Escape, then Tab to move focus."
           contentEditable={ready}
           suppressContentEditableWarning
           spellCheck
           data-placeholder={"Write your thoughts as you read…\nSelect text in the document and choose Note to quote it here."}
           onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
-          onInput={() => {
-            shortcuts();
+          onBlur={() => { moveFocus.current = false; }}
+          onInput={(e) => {
+            if (!(e.nativeEvent as InputEvent).isComposing) shortcuts();
             emit();
           }}
           onPaste={(e) => {
-            // Pasted text comes in plain, so notes stay clean.
             e.preventDefault();
+            const rich = e.clipboardData.getData("text/html");
             const text = e.clipboardData.getData("text/plain");
-            command("insertHTML", escapeHtml(text).replace(/\r?\n/g, "<br>"));
+            const html = (rich && safeNoteHtml(rich)) || escapeHtml(text).replace(/\r\n?|\n/g, "<br>");
+            if (!html) return;
+            command("insertHTML", html);
             emit();
           }}
           onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.nativeEvent.isComposing) return;
+            const selection = window.getSelection();
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "a") {
+              e.preventDefault();
+              selection?.selectAllChildren(e.currentTarget);
+              return;
+            }
+            if (e.key === "Escape") {
+              moveFocus.current = true;
+              return;
+            }
+            const allowFocus = moveFocus.current;
+            moveFocus.current = false;
+            if (e.key === "Enter" && !e.shiftKey && selection?.isCollapsed) {
               // Enter on an empty bullet ends the list (like a document editor), instead of adding empty bullets.
-              const node = window.getSelection()?.anchorNode;
+              const node = selection.anchorNode;
               const li = (node instanceof Element ? node : node?.parentElement)?.closest("li");
               const box = (node instanceof Element ? node : node?.parentElement)?.closest("blockquote");
               if (li && ref.current?.contains(li) && (li.textContent ?? "").trim() === "" && !li.querySelector("li")) {
@@ -353,8 +390,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
                 command("formatBlock", "p");
                 emit();
               }
-            } else if (e.key === "Tab") {
-              // Tab indents a list item; Shift+Tab brings it back.
+            } else if (e.key === "Tab" && !allowFocus && !e.ctrlKey && !e.metaKey && !e.altKey) {
               e.preventDefault();
               command(e.shiftKey ? "outdent" : "indent");
               emit();

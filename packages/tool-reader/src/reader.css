@@ -802,6 +802,7 @@
 .rd-notes-page li { margin: 0.15em 0; }
 .rd-notes-page li::marker { color: var(--pr-faint); }
 .rd-notes-page blockquote { margin: 0.4em 0 0.8em; padding: 10px 14px; border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 16px; background: var(--pr-hover); }
+.rd-notes-page blockquote[style*="margin-left"] { padding: 0; border: 0; background: transparent; }
 .rd-notes-page p.nq { padding: 2px 0 2px 12px; border-left: 3px solid var(--pr-hue-yellow); color: var(--pr-paper-muted); font-style: italic; }
 .rd-notes-page hr { border: 0; border-top: 1px solid rgba(0, 0, 0, 0.14); margin: 1em 0; }
 .rd-notes-page b, .rd-notes-page strong { font-weight: 650; }

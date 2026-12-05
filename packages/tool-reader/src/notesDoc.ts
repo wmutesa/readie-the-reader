@@ -76,7 +76,7 @@ export const isNotesHtml = (text: string) => /^\s*</.test(text);
 const NOTE_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "b", "strong", "i", "em", "u", "s", "span", "blockquote", "ol", "ul", "li"]);
 
 /** Keeps the editor's formatting while treating loaded note HTML as untrusted input. */
-function safeNoteHtml(html: string): string {
+export function safeNoteHtml(html: string): string {
   const source = document.createElement("template");
   source.innerHTML = html;
   const output = document.createElement("div");
@@ -91,10 +91,17 @@ function safeNoteHtml(html: string): string {
       }
       const el = document.createElement(tag);
       if (tag === "p" && child.classList.contains("nq")) el.className = "nq";
+      if (["blockquote", "div", "p"].includes(tag) && /^(40|80|120|160|200|240)px$/.test(child.style.marginLeft)) {
+        el.style.marginLeft = child.style.marginLeft;
+      }
       if (tag === "span") {
         el.style.backgroundColor = child.style.backgroundColor;
         el.style.fontWeight = child.style.fontWeight;
         el.style.fontStyle = child.style.fontStyle;
+        const decoration = child.style.textDecorationLine || child.style.textDecoration;
+        if (/^(underline|line-through)( (underline|line-through))?$/.test(decoration)) {
+          el.style.textDecorationLine = decoration;
+        }
       }
       append(child, el);
       to.append(el);
