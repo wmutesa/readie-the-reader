@@ -1325,15 +1325,15 @@ test("notes edit, indent, paste formatted text and clear highlights", async ({ p
     Object.defineProperty(paste, "clipboardData", { value: clipboardData });
     el.dispatchEvent(paste);
   });
-  const copied = notes.getByText("Copied", { exact: true });
-  await expect(copied).toHaveCSS("font-weight", /^(bold|[6-9]00)$/);
+  const copied = notes.locator("strong, b");
+  await expect(copied).toHaveText("Copied");
   await expect(notes.getByText("text", { exact: true })).toHaveCSS("text-decoration-line", /underline/);
   await expect(notes.locator("style")).toHaveCount(0);
   await expect(notes).not.toContainText("First line");
   await formatting.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(notes).toContainText("First line");
   await formatting.getByRole("button", { name: "Redo", exact: true }).click();
-  await expect(copied).toHaveCSS("font-weight", /^(bold|[6-9]00)$/);
+  await expect(copied).toHaveText("Copied");
   await notes.press("ControlOrMeta+a");
   await formatting.getByRole("button", { name: "Highlight in notes: light yellow" }).click();
   await expect(notes.locator("span[style*='background']").first()).toBeVisible();
