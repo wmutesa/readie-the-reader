@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import JSZip from "jszip";
 import { expect, test, type Page } from "@playwright/test";
 
 const SAMPLE = path.join(process.cwd(), "tests/fixtures/sample.pdf");
@@ -107,6 +108,50 @@ test("downloads a library backup and restores the documents, marks and notes in 
   } finally {
     await profile.close();
   }
+});
+
+test("imports two versions and exports the library as a portable ZIP", async ({ page }) => {
+  const buffer = fs.readFileSync(SAMPLE);
+  await page.getByLabel("Import PDF", { exact: true }).setInputFiles([
+    { name: "Review.pdf", mimeType: "application/pdf", buffer },
+    { name: "Review.pdf", mimeType: "application/pdf", buffer },
+  ]);
+  await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
+  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  await expect(page.getByRole("menuitemradio", { name: /Review/ })).toHaveCount(2);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Download library as ZIP" }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toMatch(/^Readie Library .*\.zip$/);
+  const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
+  expect(await zip.file("Documents/1 - Review.pdf")?.async("nodebuffer")).toEqual(buffer);
+  expect(await zip.file("Documents/2 - Review.pdf")?.async("nodebuffer")).toEqual(buffer);
+  expect((await zip.file("Readie Notes.pdf")?.async("string"))?.startsWith("%PDF-")).toBe(true);
+  const snapshot = JSON.parse((await zip.file("Restore in Readie.readie-backup")?.async("string"))!);
+  expect(snapshot.data.readerFiles).toHaveLength(2);
+});
+
+test("saves a Canva source and opens the original from document info", async ({ page }) => {
+  await page.getByRole("button", { name: "Open link" }).click();
+  await page.getByLabel("Web link").fill("https://www.canva.com/design/example/view");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.locator(".rd-textlayer")).toContainText("Open the original Canva design");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Document info" }).click();
+  await expect(page.getByRole("link", { name: "Open original source" })).toHaveAttribute("href", "https://www.canva.com/design/example/view");
+});
+
+test("keeps typed hyperlinks and media addresses accessible after import", async ({ page }) => {
+  const source = "https://example.com/video.mp4";
+  await page.getByLabel("Import PDF", { exact: true }).setInputFiles({
+    name: "Article.html", mimeType: "text/html",
+    buffer: Buffer.from(`<article><p><a href="https://example.com/guide">Guide</a></p><video src="${source}"></video></article>`),
+  });
+  await expect(page.locator(".rd-textlayer")).toContainText("Media from the source");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Document info" }).click();
+  await expect(page.getByRole("link", { name: source })).toHaveAttribute("href", source);
+  await expect(page.getByRole("link", { name: "https://example.com/guide" })).toBeVisible();
 });
 
 // ---------------------------------------------------------------- selection and highlights

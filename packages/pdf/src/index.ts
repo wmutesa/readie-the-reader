@@ -74,6 +74,7 @@ export interface PdfPage {
   getText(): Promise<PageText & { items: PdfTextItem[] }>;
   /** The markup the PDF itself carries on this page (see MarkupAnnotation). */
   getMarkup(): Promise<MarkupAnnotation[]>;
+  getExternalLinks(): Promise<string[]>;
   /**
    * Draws the page onto a canvas at `scale` (1 = 72 dpi). The canvas gets `pixelRatio` device
    * pixels per CSS pixel (the screen's density, so text stays sharp on Retina displays); size it
@@ -236,6 +237,12 @@ export async function openPdf(data: ArrayBuffer | Uint8Array, signal?: AbortSign
         async getText() {
           const items = await getTextItems();
           return { ...buildPageText(items), items };
+        },
+        async getExternalLinks() {
+          const annotations = await page.getAnnotations({ intent: "display" });
+          return [...new Set((annotations as { subtype?: string; url?: string }[])
+            .filter(({ subtype, url }) => subtype === "Link" && typeof url === "string")
+            .map(({ url }) => url!))];
         },
         async getMarkup() {
           const annotations = await page.getAnnotations({ intent: "display" });

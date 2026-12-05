@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StrikeIcon, UnderlineIcon } from "./icons";
 import { EXPORTS, MoreMenu, type ExportFormat, type FileActions, type Theme } from "./MoreMenu";
+import { webAddress } from "./webSource";
 import { usePopover } from "./popover";
 import { usePref } from "./prefs";
 import { isDesktop, isMacApp, isWindowsApp, windowAction } from "@readie/desktop";
@@ -11,6 +12,7 @@ import {
   Brush, Check, ChevronDown, ChevronUp, Columns2, Download, Eraser, Highlighter, Minus, MousePointer2,
   FileText, PanelLeft, PenLine, RectangleVertical, Search, Square, StickyNote, X, ZoomIn, ZoomOut,
 } from "lucide-react";
+import type { PdfPage } from "@readie/pdf";
 import type { ColorTone, HighlightColor } from "@readie/storage";
 import { ALL_COLORS, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
 import type { EraserSize, Tool } from "./tools";
@@ -497,13 +499,14 @@ export interface InfoPanelProps {
   pageWidth: number;
   pageHeight: number;
   info: DocumentInfo;
+  activePage?: PdfPage;
   noteCount: number;
   markCount: number;
   onClose(): void;
 }
 
 /** Document info (like Preview's Inspector): what the PDF says about itself, and its size. */
-export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCount, markCount, onClose }: InfoPanelProps) {
+export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, activePage, noteCount, markCount, onClose }: InfoPanelProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const outside = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
@@ -520,6 +523,7 @@ export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCo
       document.removeEventListener("keydown", escape);
     };
   }, [onClose]);
+  const source = webAddress(info.sourceUrl);
   const inches = `${(pageWidth / 72).toFixed(2)} × ${(pageHeight / 72).toFixed(2)} in`;
   const mm = `${Math.round((pageWidth / 72) * 25.4)} × ${Math.round((pageHeight / 72) * 25.4)} mm`;
   const paper = paperName(pageWidth, pageHeight);
@@ -557,6 +561,10 @@ export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCo
           <X size={15} aria-hidden="true" />
         </button>
       </header>
+      {source && !isDesktop() && (
+        <a className="rd-open" href={source} target="_blank" rel="noopener noreferrer">Open original source</a>
+      )}
+      {activePage && !isDesktop() && <PageLinks key={activePage.number} page={activePage} source={source} />}
       {groups.map((g) => {
         const rows = g.rows.filter(([, value]) => value !== undefined && value !== "");
         if (rows.length === 0) return null;
@@ -575,6 +583,31 @@ export function InfoPanel({ name, pageCount, pageWidth, pageHeight, info, noteCo
         );
       })}
     </div>
+  );
+}
+
+function PageLinks({ page, source }: { page: PdfPage; source?: string }) {
+  const [links, setLinks] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    void page.getExternalLinks().then((urls) => {
+      if (active) setLinks(urls.flatMap((url) => {
+        const safe = webAddress(url);
+        return safe && safe !== source ? [safe] : [];
+      }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [page, source]);
+  if (!links.length) return null;
+  return (
+    <section className="rd-info-group">
+      <h4>Links on page {page.number}</h4>
+      <ul className="rd-source-links">
+        {links.map((link) => (
+          <li key={link}><a href={link} target="_blank" rel="noopener noreferrer">{link}</a></li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

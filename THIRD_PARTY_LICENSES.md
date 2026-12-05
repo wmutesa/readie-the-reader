@@ -20,6 +20,7 @@ Every library and font bundled in Readie, with its license. Check this list befo
 | mammoth's bundled libraries: JSZip (used under MIT), @xmldom/xmldom, underscore, xmlbuilder, base64-js (MIT); lop, dingbat-to-unicode (BSD-2-Clause) | see package-lock.json | MIT / BSD-2-Clause | inside mammoth |
 | docx | 9.15.1 | MIT | `@readie/tool-reader` (writes notes as Word .docx), loaded only when you download notes as Word or for Google Docs |
 | docx's bundled libraries: JSZip (used under MIT), hash.js, nanoid, xml, xml-js | see package-lock.json | MIT | inside docx |
+| JSZip | 3.10.2 | MIT | `@readie/tool-reader` (portable library ZIP), loaded only during ZIP export |
 | DejaVu fonts (subsets embedded in `apps/reader/public/sample/welcome.pdf`, the sample paper) | 2.37 | Bitstream Vera / DejaVu license (free, embedding allowed) | the sample paper only |
 | IM Fell English (letter outlines of "R" and "Readie", by Igino Marini) | 5.3.0 (@fontsource) | SIL OFL 1.1 | the Readie logo and wordmark (`site/icon-r.svg`, `site/wordmark.svg`, app icons); only the outlines are used, no font file is shipped |
 | React, React DOM, React Router | see package.json | MIT | apps and packages |

@@ -35,6 +35,21 @@ documents and notes. Clearing site data or switching browser profiles can make y
 - **Export** notes or the marked-up document as PDF, Word, or a file for Google Docs.
 - **Light, dark or system** appearance. Pure black and white.
 
+## Offline library and source notes
+
+- Choose **Documents → Download library as ZIP** for PDFs that open in Preview,
+  notes as PDF and plain text, and a Readie restore file. The desktop app asks
+  where to save the ZIP. For a PDF with its marks drawn in, use the open
+  document’s **Download** menu.
+- Select or drop multiple files at once. Readie keeps repeated imports as
+  separate copies.
+- Paste a Canva design or Google Slides presentation link to save a source
+  page for notes. Open the original from **Document info** in the web app to
+  use the slides, embedded links and media.
+- [Readie Page Notes](apps/browser-extension/README.md) is an unpacked Chrome
+  and Edge extension for taking notes on the current tab and exporting them
+  as an editable Markdown page.
+
 ## Download
 
 | Platform | How |

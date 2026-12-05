@@ -844,3 +844,6 @@ html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }
 .rd-folder-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .rd-folder-stop { font: inherit; font-size: 13px; padding: 9px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--pr-danger); }
 .rd-folder-actions .rd-primary:disabled { opacity: 0.4; }
+
+.rd-source-links { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
+.rd-notes-toolbar button[aria-expanded] { font-size: 12px; }

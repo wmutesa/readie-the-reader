@@ -56,6 +56,14 @@ describe("define", () => {
     expect((await dictionary.define("running"))?.senses[0]?.pos).toBe("verb");
   });
 
+  it("finds possessives and retries a failed data load", async () => {
+    const load = vi.fn(async () => SHARDS.bo ?? null).mockRejectedValueOnce(new Error("offline"));
+    const dictionary = createDictionary(load);
+    expect(await dictionary.define("body")).toBeNull();
+    expect((await dictionary.define("body’s"))?.word).toBe("body");
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it("returns null for unknown words and empty selections", async () => {
     const { dictionary } = makeDictionary();
     expect(await dictionary.define("zzzzz")).toBeNull();

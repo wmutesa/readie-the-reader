@@ -32,7 +32,7 @@ export function ReaderView({ db }: ReaderViewProps) {
     const response = await fetch("/sample/welcome.pdf");
     if (!response.ok) return;
     const blob = await response.blob();
-    await library.importFile(new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" }));
+    await library.importFiles([new File([blob], "Damped pendulum (sample paper).pdf", { type: "application/pdf" })]);
   }
 
   /** Saves a document's PDF (as it was opened in the reader) to the computer. */
@@ -64,7 +64,7 @@ export function ReaderView({ db }: ReaderViewProps) {
       onTour={() => setTourOpen(true)}
       onDismissError={() => library.setError(null)}
       onSample={() => void openSample()}
-      onImport={(file) => void library.importFile(file)}
+      onImport={(files) => void library.importFiles(files)}
       onOpenLink={(url) => void library.importUrl(url)}
       onRemove={(id) => void library.removeFile(id)}
       onRememberPage={library.rememberPage}
@@ -74,8 +74,9 @@ export function ReaderView({ db }: ReaderViewProps) {
           activeId={library.active?.id ?? null}
           activeName={library.active?.name ?? ""}
           onOpen={(id) => void library.open(id)}
-          onImport={(file) => void library.importFile(file)}
+          onImport={(files) => void library.importFiles(files)}
           onOpenLink={(url) => void library.importUrl(url)}
+          onPortableExport={() => void library.downloadPortableLibrary(flush)}
           onBackup={() => void library.downloadBackup(flush)}
           onRestore={(file) => void library.importBackup(file)}
           busy={library.busy !== null || library.loading}

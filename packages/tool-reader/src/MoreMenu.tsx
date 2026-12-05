@@ -21,7 +21,7 @@ export const EXPORTS: { format: ExportFormat; label: string; hint: string }[] = 
 export interface FileActions {
   /** The open document's name, or null when nothing is open. */
   name: string | null;
-  onImport(file: File): void;
+  onImport(files: File[]): void;
   onOpenLink(url: string): void;
   onInfo(): void;
   onRemove(): void;
@@ -87,11 +87,12 @@ export function MoreMenu({ file, phone, theme, onTheme, onTour, onNotesFolder, o
         ref={inputRef}
         type="file"
         accept={ACCEPTED_FILES}
+        multiple
         className="rd-hidden-input"
         aria-label="Open a file"
         onChange={(e) => {
-          const picked = e.target.files?.[0];
-          if (picked) file.onImport(picked);
+          const picked = Array.from(e.target.files ?? []);
+          if (picked.length) file.onImport(picked);
           e.target.value = "";
           setOpen(false);
         }}

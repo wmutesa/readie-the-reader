@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { chooseFolder, isDesktop, joinPath, writeFile } from "@readie/desktop";
 import { openPdf, type PdfDocument, type PdfInfo } from "@readie/pdf";
 import { deleteLibraryFile, exportLibrary, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
@@ -184,25 +185,37 @@ export function useDocument(db: Database<ReadieSchema>) {
       // A full disk: the file is not kept, so the open fails with the storage message.
       if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
       setFiles((prev) => [{ id, name: converted.name, addedAt, sourceType: converted.sourceType, pageCount }, ...prev]);
-      await open(id);
+      return id;
     },
-    [db, open],
+    [db],
   );
 
-  const importFile = useCallback(
-    async (file: File) => {
+  const importFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
       setError(null);
-      setBusy(`Opening “${file.name}”…`);
+      const failures: string[] = [];
+      let lastId: string | undefined;
       try {
-        const { convertFile } = await import("./convert"); // the converter loads only when a file is opened
-        await save(await convertFile(file));
+        const { convertFile } = await import("./convert");
+        for (const [index, file] of files.entries()) {
+          setBusy(files.length === 1 ? `Opening “${file.name}”…` : `Importing ${index + 1} of ${files.length}: ${file.name}`);
+          try {
+            lastId = await save(await convertFile(file));
+          } catch (error) {
+            const message = storageMessage(error, messageOf(error));
+            failures.push(files.length === 1 ? message : `${file.name}: ${message}`);
+          }
+        }
+        if (lastId) await open(lastId);
+        if (failures.length) setError(failures.join("\n"));
       } catch (e) {
         setError(storageMessage(e, messageOf(e)));
       } finally {
         setBusy(null);
       }
     },
-    [save],
+    [open, save],
   );
 
   /** Opens a web link (a page, a PDF, a Word file or text on the web). */
@@ -212,14 +225,14 @@ export function useDocument(db: Database<ReadieSchema>) {
       setBusy("Opening link…");
       try {
         const { convertUrl } = await import("./convert");
-        await save(await convertUrl(url));
+        await open(await save(await convertUrl(url)));
       } catch (e) {
         setError(storageMessage(e, messageOf(e)));
       } finally {
         setBusy(null);
       }
     },
-    [save],
+    [open, save],
   );
 
   const removeFile = useCallback(
@@ -284,6 +297,33 @@ export function useDocument(db: Database<ReadieSchema>) {
     }
   }
 
+  async function downloadPortableLibrary(flush: () => Promise<boolean>) {
+    setError(null);
+    setBusy("Preparing library ZIP…");
+    try {
+      const folder = isDesktop() ? await chooseFolder("Save Readie library ZIP") : null;
+      if (isDesktop() && !folder) return;
+      if (!(await flush())) throw new Error("Your latest notes could not be saved. Free space and try again.");
+      const { portableLibrary } = await import("./portableLibrary");
+      const bytes = await portableLibrary(db);
+      const name = `Readie Library ${new Date().toISOString().replace(/[:.]/g, "-")}.zip`;
+      if (folder) {
+        await writeFile(joinPath(folder, name), bytes);
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setError(storageMessage(error, "Could not export the library ZIP."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function importBackup(file: File) {
     setError(null);
     setBusy("Restoring library backup…");
@@ -302,5 +342,5 @@ export function useDocument(db: Database<ReadieSchema>) {
     }
   }
 
-  return { files, active, loading, error, busy, setError, open, importFile, importUrl, removeFile, rememberPage, downloadBackup, importBackup };
+  return { files, active, loading, error, busy, setError, open, importFiles, importUrl, removeFile, rememberPage, downloadBackup, downloadPortableLibrary, importBackup };
 }
