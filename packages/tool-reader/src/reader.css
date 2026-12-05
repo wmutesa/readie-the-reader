@@ -372,8 +372,8 @@
 .rd-menu-two { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
 .rd-menu-hint { font-size: 11px; color: var(--pr-faint); }
 .rd-menu button:hover .rd-menu-hint, .rd-menu button:hover .rd-menu-key { color: inherit; opacity: 0.75; }
-.rd-link-form { display: flex; align-items: center; gap: 6px; padding: 6px 8px; color: var(--pr-faint); }
-.rd-link-form input { flex: 1; min-width: 200px; height: 28px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--pr-hover); box-shadow: inset 0 0 0 0.5px var(--pr-line); }
+.rd-link-form { display: flex; box-sizing: border-box; max-width: 100%; align-items: center; gap: 6px; padding: 6px 8px; color: var(--pr-faint); }
+.rd-link-form input { flex: 1 1 200px; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--pr-hover); box-shadow: inset 0 0 0 0.5px var(--pr-line); }
 .rd-link-form input:focus { outline: none; box-shadow: 0 0 0 3px var(--pr-accent-soft), inset 0 0 0 1px var(--pr-accent); }
 .rd-link-form button { height: 28px; }
 .rd-library--start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -407,6 +407,7 @@
 .rd-menu-hint--inline { margin-left: 6px; }
 .rd-menu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
 .rd-toolbar-more { flex: none; }
+.rd-toolbar--start .rd-toolbar-doc { max-width: 100%; }
 .rd-toolbar--start .rd-toolbar-more { margin-left: auto; }
 
 /* ---------- the toolbar folds up as the window narrows ---------- */
