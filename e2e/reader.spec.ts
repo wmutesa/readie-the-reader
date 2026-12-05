@@ -843,6 +843,16 @@ test("a web tab handoff saves PDF marks and opens the same saved copy", async ({
   expect(await stored(reopened, "readerFiles")).toHaveLength(1);
 });
 
+test("opens a PDF link on a phone-sized viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.getByRole("button", { name: "Open link" }).click();
+  await page.getByLabel("Web link").fill("http://localhost:5175/__fixtures/sample.pdf");
+  const submit = page.getByRole("button", { name: "Open", exact: true });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  await submit.click();
+  await expect(page.locator(".rd-textlayer").first()).toContainText("quick brown");
+});
+
 test("a link that cannot be opened says why", async ({ page }) => {
   await page.getByRole("button", { name: "Open link" }).click();
   await page.getByLabel("Web link").fill("http://localhost:5175/__fixtures/missing.html");
