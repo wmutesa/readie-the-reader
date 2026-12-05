@@ -1322,14 +1322,15 @@ test("notes edit, indent, paste formatted text and clear highlights", async ({ p
     clipboardData.setData("text/html", '<p><strong>Copied</strong> <u>text</u><style>p { display: none }</style></p>');
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   });
-  await expect(notes.locator("strong, b")).toHaveText("Copied");
-  await expect(notes.locator("u, span[style*='underline']")).toHaveText("text");
+  const copied = notes.getByText("Copied", { exact: true });
+  await expect(copied).toHaveCSS("font-weight", /^(bold|[6-9]00)$/);
+  await expect(notes.getByText("text", { exact: true })).toHaveCSS("text-decoration-line", /underline/);
   await expect(notes.locator("style")).toHaveCount(0);
   await expect(notes).not.toContainText("First line");
   await formatting.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(notes).toContainText("First line");
   await formatting.getByRole("button", { name: "Redo", exact: true }).click();
-  await expect(notes.locator("strong, b")).toHaveText("Copied");
+  await expect(copied).toHaveCSS("font-weight", /^(bold|[6-9]00)$/);
   await notes.press("ControlOrMeta+a");
   await formatting.getByRole("button", { name: "Highlight in notes: light yellow" }).click();
   await expect(notes.locator("span[style*='background']").first()).toBeVisible();
@@ -1338,7 +1339,7 @@ test("notes edit, indent, paste formatted text and clear highlights", async ({ p
   await expect.poll(() => savedNotes(page)).toContain("Copied");
   await page.reload();
   await expect(notes).toContainText("Copied text");
-  await expect(notes.locator("u, span[style*='underline']")).toHaveText("text");
+  await expect(notes.getByText("text", { exact: true })).toHaveCSS("text-decoration-line", /underline/);
 });
 
 test("notes can be highlighted, and the highlight is kept after a reload", async ({ page }) => {
