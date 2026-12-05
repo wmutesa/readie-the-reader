@@ -19,10 +19,24 @@ function devServer(): Plugin {
         if (url.pathname === "/api/fetch") {
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(key, value);
-          const response = await handleFetchProxy(new Request(url, { headers, method: req.method }), { allowLocal: true });
-          res.statusCode = response.status;
-          response.headers.forEach((value, key) => res.setHeader(key, value));
-          res.end(Buffer.from(await response.arrayBuffer()));
+          const controller = new AbortController();
+          const disconnect = () => controller.abort();
+          res.once("close", disconnect);
+          try {
+            const response = await handleFetchProxy(new Request(url, { headers, method: req.method, signal: controller.signal }), { allowLocal: true });
+            const body = Buffer.from(await response.arrayBuffer());
+            if (res.destroyed) return;
+            res.statusCode = response.status;
+            response.headers.forEach((value, key) => res.setHeader(key, value));
+            res.end(body);
+          } catch {
+            if (res.destroyed) return;
+            res.statusCode = 502;
+            res.setHeader("content-type", "text/plain; charset=utf-8");
+            res.end("The link download did not finish. Check your connection and try again.");
+          } finally {
+            res.removeListener("close", disconnect);
+          }
           return;
         }
         if (url.pathname.startsWith("/__fixtures/")) {

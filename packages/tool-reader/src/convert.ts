@@ -851,7 +851,12 @@ export async function convertUrl(input: string): Promise<Converted> {
   const declared = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   const finalUrl = response.headers.get("x-final-url") || url;
   const host = new URL(finalUrl).hostname.replace(/^www\./, "");
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await response.arrayBuffer());
+  } catch {
+    throw new Error("The link download did not finish. Check your connection and try again.");
+  }
   if (bytes.length === 0) throw new Error("The link opened, but the page was empty.");
   const pathName = decodeURIComponent(new URL(finalUrl).pathname.split("/").filter(Boolean).pop() ?? "");
   const base = { sourceType: "web" as const, sourceUrl: finalUrl };
