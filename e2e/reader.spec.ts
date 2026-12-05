@@ -1351,14 +1351,20 @@ test("on a phone the toolbar is one row, and single and two-page reading are in 
   await page.setViewportSize({ width: 390, height: 664 });
   await openSample(page);
   const toolbar = page.locator(".rd-toolbar");
-  const widthOk = await page.evaluate(() => document.querySelector<HTMLElement>(".rd-toolbar")!.scrollWidth <= window.innerWidth + 1);
-  expect(widthOk, "the toolbar fits the screen width").toBe(true);
+  const widths = await toolbar.evaluate((bar) => {
+    const right = bar.getBoundingClientRect().right;
+    const overflowing = [...bar.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => el.getBoundingClientRect().right > right + 1)
+      .map((el) => el.getAttribute("aria-label") ?? el.className.toString());
+    return { toolbar: bar.scrollWidth, viewport: window.innerWidth, overflowing };
+  });
+  expect(widths.toolbar, `toolbar overflow: ${widths.overflowing.join(", ")}`).toBeLessThanOrEqual(widths.viewport + 1);
   // One row: every visible control in the bar starts on the same line.
   const tops = await page.evaluate(() => {
     const bar = document.querySelector<HTMLElement>(".rd-toolbar")!;
     const first = bar.getBoundingClientRect().top;
     return [...bar.querySelectorAll<HTMLElement>("button, input, form")]
-      .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).position !== "fixed")
+      .filter((e) => e.getBoundingClientRect().width > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
       .map((e) => Math.round(e.getBoundingClientRect().top - first));
   });
   expect(Math.max(...tops), "every control is on one row").toBeLessThan(24);

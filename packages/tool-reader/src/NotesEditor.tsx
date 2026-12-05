@@ -38,7 +38,7 @@ function sameColor(css: string, hex: string): boolean {
  * Highlights the selection in a colour, as CSS so the colour is kept when the notes are saved. If the text
  * already has that colour, the highlight is taken off instead: pressing the same colour again removes it.
  */
-function toggleHighlight(color: string) {
+function toggleHighlight(color: string, editor: HTMLElement) {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode;
   const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
@@ -53,7 +53,17 @@ function toggleHighlight(color: string) {
   // The same colour as the highlight already there takes it off; another colour switches it.
   const already = marked !== null && sameColor(marked.style.backgroundColor, color);
   document.execCommand("styleWithCSS", false, "true");
+  if (already && selection?.toString() === marked.textContent) {
+    marked.style.removeProperty("background-color");
+    return;
+  }
   document.execCommand("hiliteColor", false, already ? "transparent" : color);
+  // Some engines leave explicit transparent styles behind after clearing a partial highlight.
+  for (const span of editor.querySelectorAll<HTMLElement>("span[style*='background']")) {
+    if (span.style.backgroundColor === "transparent" || span.style.backgroundColor === "rgba(0, 0, 0, 0)") {
+      span.style.removeProperty("background-color");
+    }
+  }
 }
 
 /**
@@ -260,7 +270,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   ref.current?.focus();
-                  toggleHighlight(fill);
+                  if (ref.current) toggleHighlight(fill, ref.current);
                   emit();
                 }}
               >
