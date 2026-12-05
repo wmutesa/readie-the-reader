@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { PDFDocument } from "pdf-lib";
-import { describe, expect, it } from "vitest";
-import { blocksToPdf, dataUrlImage, detectType, htmlToBlocks, loadImages, markdownRuns, markdownToBlocks, normalizeUrl, sanitizeForFont, textToBlocks, wrapText } from "./convert";
+import { describe, expect, it, vi } from "vitest";
+import { blocksToPdf, convertUrl, dataUrlImage, detectType, htmlToBlocks, loadImages, markdownRuns, markdownToBlocks, normalizeUrl, sanitizeForFont, textToBlocks, wrapText } from "./convert";
 
 describe("detectType", () => {
   it("knows documents by type or name", () => {
@@ -156,4 +156,15 @@ describe("opening any kind of link", () => {
     expect(linkErrorMessage(504, "")).toMatch(/too long/);
     expect(linkErrorMessage(502, "The site answered with an error (404). The page was not found.")).toBe("The site answered with an error (404). The page was not found.");
   });
+});
+
+
+it("gives a clear retry message when a link download is interrupted after headers", async () => {
+  const body = new ReadableStream({ start(controller) { controller.error(new Error("connection ended")); } });
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
+  try {
+    await expect(convertUrl("https://example.com/paper.pdf")).rejects.toThrow("The link download did not finish");
+  } finally {
+    fetch.mockRestore();
+  }
 });
