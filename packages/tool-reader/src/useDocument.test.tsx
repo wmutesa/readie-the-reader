@@ -20,8 +20,9 @@ it("keeps the most recent document when an earlier open finishes metadata late",
   await putLibraryFile(db, { id: "new", name: "new.pdf", data, addedAt: 1, pageCount: 1, lastPage: 1 });
   await putLibraryFile(db, { id: "old", name: "old.pdf", data, addedAt: 2, pageCount: 1, lastPage: 1 });
   const page = { getText: vi.fn(async () => ({ text: "page" })) };
-  const metadata = Promise.withResolvers<Record<string, never>>();
-  const old = { numPages: 1, getPage: async () => page, getInfo: vi.fn(() => metadata.promise), destroy: vi.fn(async () => {}) };
+  let resolveMetadata = () => {};
+  const metadata = new Promise<void>((resolve) => { resolveMetadata = resolve; });
+  const old = { numPages: 1, getPage: async () => page, getInfo: vi.fn(async () => { await metadata; return {}; }), destroy: vi.fn(async () => {}) };
   const current = { numPages: 1, getPage: async () => page, getInfo: async () => ({}), destroy: vi.fn(async () => {}) };
   vi.mocked(openPdf).mockResolvedValueOnce(old as unknown as PdfDocument).mockResolvedValueOnce(current as unknown as PdfDocument);
   const hook = renderHook(() => useDocument(db));
@@ -30,7 +31,7 @@ it("keeps the most recent document when an earlier open finishes metadata late",
     await act(async () => { await hook.result.current.open("new"); });
     expect(vi.mocked(openPdf).mock.calls[0]?.[1]?.aborted).toBe(true);
     expect(hook.result.current.active?.id).toBe("new");
-    await act(async () => { metadata.resolve({}); });
+    await act(async () => { resolveMetadata(); });
     await waitFor(() => expect(old.destroy).toHaveBeenCalledOnce());
     expect(hook.result.current.active?.id).toBe("new");
   } finally {

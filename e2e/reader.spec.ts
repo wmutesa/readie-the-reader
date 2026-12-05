@@ -930,7 +930,7 @@ test("on a narrow window the toolbar folds up: one tool menu, a search button, a
   expect(scroll, `sticks out: ${wide.join(", ")}`).toBeLessThanOrEqual(0);
 });
 
-test("the website explains the app, opens the web app, shows install steps, and keeps GitHub off until public", async ({ page }) => {
+test("the website explains the app, opens the web app, shows install steps, and links to the public repository", async ({ page }) => {
   await page.goto("http://localhost:5179/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Read closely");
   await expect(page.locator(".actions").first().getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "/app/");
@@ -941,8 +941,8 @@ test("the website explains the app, opens the web app, shows install steps, and 
   await expect(page.locator("video")).toHaveCount(0);
   expect(await page.evaluate(() => /\p{Emoji_Presentation}/u.test(document.body.innerText))).toBe(false);
   await expect(page.getByText("File → Add to Dock")).toBeVisible();
-  await expect(page.locator("#repo-link")).toHaveAttribute("aria-disabled", "true");
-  await expect(page.locator("#repo-link")).not.toHaveAttribute("href", /.+/);
+  await expect(page.getByRole("link", { name: "View on GitHub" })).toHaveAttribute("href", "https://github.com/wmutesa/readie-the-reader");
+  await expect(page.locator("#privacy")).toContainText("Cloudflare Worker");
   // Readie installs right from the site: its own manifest opens the reader (app.html), and links to the
   // reader open in a new tab.
   const manifest = await (await page.request.get("http://localhost:5179/site.webmanifest")).json();

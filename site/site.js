@@ -46,19 +46,6 @@ document.getElementById("year").textContent = String(new Date().getFullYear());
       }
     }));
 
-    // Source link: switched on by data-public="true" on the #source section.
-    const source = document.getElementById("source");
-    if (source.dataset.public === "true") {
-      const link = document.getElementById("repo-link");
-      link.href = source.dataset.repo;
-      link.removeAttribute("aria-disabled");
-      link.removeAttribute("tabindex");
-      link.textContent = "View on GitHub";
-      link.target = "_blank";
-      link.rel = "noopener";
-      document.getElementById("repo-status").textContent = "Read the code, report a problem or suggest an idea.";
-    }
-
     document.documentElement.classList.add("js");
 
     // Phone menu: opens below the button; closes on a choice, a click outside or Escape.
