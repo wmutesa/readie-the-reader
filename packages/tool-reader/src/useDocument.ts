@@ -57,19 +57,19 @@ export function useDocument(db: Database<ReadieSchema>) {
   const pageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const open = useCallback(
-    async (id: string) => {
+    async (id: string, prepared?: PdfDocument) => {
       const mine = ++requestRef.current;
       opening.current?.controller.abort();
       const controller = new AbortController();
       opening.current = { id, controller };
       setLoading(true);
       setError(null);
-      let opened: PdfDocument | null = null;
+      let opened: PdfDocument | null = prepared ?? null;
       try {
         const record = await db.collection("readerFiles").get(id);
         if (!record) throw new Error("That file is no longer saved.");
         if (mine !== requestRef.current) return;
-        opened = await openPdf(record.data, controller.signal);
+        opened ??= await openPdf(record.data, controller.signal);
         if (mine !== requestRef.current) return;
         // The first pages are read straight away and the document is shown; the rest are read in the
         // background in parallel batches (PDF.js answers many requests at once), filling in as they come.
@@ -82,7 +82,9 @@ export function useDocument(db: Database<ReadieSchema>) {
               return { page, text: await page.getText() } as LoadedPage;
             }),
           );
-        const pages: LoadedPage[] = await read(1, Math.min(FIRST_PAGES, total));
+        const phone = window.matchMedia?.("(max-width: 560px)").matches === true;
+        const batchSize = phone ? 4 : PAGE_BATCH;
+        const pages: LoadedPage[] = await read(1, Math.min(phone ? 1 : FIRST_PAGES, total));
         if (mine !== requestRef.current) return;
         const info: DocumentInfo = {
           ...(await doc.getInfo().catch(() => ({}))),
@@ -108,11 +110,11 @@ export function useDocument(db: Database<ReadieSchema>) {
             }
           })
           .catch(() => undefined);
-        for (let from = pages.length + 1; from <= total; from += PAGE_BATCH) {
+        for (let from = pages.length + 1; from <= total; from += batchSize) {
           // Let the page breathe between steps, so scrolling and drawing stay smooth.
           await new Promise((resolve) => setTimeout(resolve, 0));
           if (docRef.current !== doc) return;
-          const more = await read(from, Math.min(from + PAGE_BATCH - 1, total));
+          const more = await read(from, Math.min(from + batchSize - 1, total));
           if (docRef.current !== doc) return;
           pages.push(...more);
           const snapshot = [...pages];
@@ -163,29 +165,34 @@ export function useDocument(db: Database<ReadieSchema>) {
   /** Saves a converted document (always a PDF by now) and opens it. */
   const save = useCallback(
     async (converted: Converted, requestedUrl?: string) => {
-      // Read it once first, so a file that is not a readable PDF is never saved.
-      let pageCount: number;
+      let doc: PdfDocument;
       try {
-        const probe = await openPdf(converted.data);
-        pageCount = probe.numPages;
-        await probe.destroy();
-      } catch {
-        throw new Error(`“${converted.name}” could not be read as a PDF.`);
+        doc = await openPdf(converted.data);
+      } catch (error) {
+        if (error instanceof Error && error.name === "InvalidPDFException") {
+          throw new Error(`“${converted.name}” could not be read as a PDF.`, { cause: error });
+        }
+        throw new Error(`Readie couldn’t start reading “${converted.name}”. ${messageOf(error)}`, { cause: error });
       }
-      // Ask the browser to keep this site's data even when the disk gets full (no prompt in most browsers).
-      void navigator.storage?.persist?.().catch(() => false);
-      const id = crypto.randomUUID();
-      const addedAt = Date.now();
-      const saved = await guardWrite(() =>
-        putLibraryFile(db, {
-          id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
-          sourceType: converted.sourceType, sourceUrl: converted.sourceUrl, requestedUrl,
-        }),
-      );
-      // A full disk: the file is not kept, so the open fails with the storage message.
-      if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
-      setFiles((prev) => [{ id, name: converted.name, addedAt, sourceType: converted.sourceType, pageCount }, ...prev]);
-      return id;
+      try {
+        // A browser may decline the persistence request. The library write determines whether the document was saved.
+        void Promise.resolve().then(() => navigator.storage?.persist?.()).catch(() => undefined);
+        const id = crypto.randomUUID();
+        const addedAt = Date.now();
+        const pageCount = doc.numPages;
+        const saved = await guardWrite(() =>
+          putLibraryFile(db, {
+            id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
+            sourceType: converted.sourceType, sourceUrl: converted.sourceUrl, requestedUrl,
+          }),
+        );
+        if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
+        setFiles((prev) => [{ id, name: converted.name, addedAt, sourceType: converted.sourceType, pageCount }, ...prev]);
+        return { id, doc };
+      } catch (error) {
+        void doc.destroy().catch(() => undefined);
+        throw error;
+      }
     },
     [db],
   );
@@ -195,19 +202,21 @@ export function useDocument(db: Database<ReadieSchema>) {
       if (files.length === 0) return;
       setError(null);
       const failures: string[] = [];
-      let lastId: string | undefined;
+      let last: Awaited<ReturnType<typeof save>> | undefined;
       try {
         const { convertFile } = await import("./convert");
         for (const [index, file] of files.entries()) {
           setBusy(files.length === 1 ? `Opening “${file.name}”…` : `Importing ${index + 1} of ${files.length}: ${file.name}`);
           try {
-            lastId = await save(await convertFile(file));
+            const next = await save(await convertFile(file));
+            void last?.doc.destroy().catch(() => undefined);
+            last = next;
           } catch (error) {
             const message = storageMessage(error, messageOf(error));
             failures.push(files.length === 1 ? message : `${file.name}: ${message}`);
           }
         }
-        if (lastId) await open(lastId);
+        if (last) await open(last.id, last.doc);
         if (failures.length) setError(failures.join("\n"));
       } catch (e) {
         setError(storageMessage(e, messageOf(e)));
@@ -238,7 +247,8 @@ export function useDocument(db: Database<ReadieSchema>) {
             return;
           }
         }
-        await open(await save(await convertUrl(requestedUrl), requestedUrl));
+        const { id, doc } = await save(await convertUrl(requestedUrl), requestedUrl);
+        await open(id, doc);
       } catch (e) {
         setError(storageMessage(e, messageOf(e)));
       } finally {

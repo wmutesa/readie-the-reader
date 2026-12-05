@@ -17,6 +17,9 @@ function loadPdfJs(): Promise<PdfJs> {
   pdfjsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
     return pdfjs;
+  }).catch((error: unknown) => {
+    pdfjsPromise = null;
+    throw error;
   });
   return pdfjsPromise;
 }
@@ -169,7 +172,7 @@ export function stripsFor(width: number, height: number, pixelRatio: number): { 
 
 export async function openPdf(data: ArrayBuffer | Uint8Array, signal?: AbortSignal): Promise<PdfDocument> {
   const pdfjs = await loadPdfJs();
-  signal?.throwIfAborted();
+  if (signal?.aborted) throw signal.reason ?? new DOMException("Opening the PDF was cancelled.", "AbortError");
   // PDF.js may transfer the buffer to the worker, so give it a private copy.
   const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
   // PDF.js 6 never uses eval, so it works under the strict Content-Security-Policy the site sends.

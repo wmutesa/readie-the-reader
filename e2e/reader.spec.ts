@@ -881,6 +881,23 @@ for (const entry of ["file", "link", "sample"] as const) {
   });
 }
 
+test("opens and reopens a PDF when browser persistence is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(AbortSignal.prototype, "throwIfAborted", { configurable: true, value: undefined });
+    if (navigator.storage) {
+      Object.defineProperty(navigator.storage, "persist", {
+        configurable: true,
+        value: () => { throw new Error("Persistent storage is unavailable"); },
+      });
+    }
+  });
+  await page.reload();
+  await openSample(page);
+  await expect(page.locator(".rd-textlayer").first()).toContainText("quick brown");
+  await page.reload();
+  await expect(page.locator(".rd-textlayer").first()).toContainText("quick brown");
+});
+
 test("opens a PDF link on a phone-sized viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.getByRole("button", { name: "Open link" }).click();
