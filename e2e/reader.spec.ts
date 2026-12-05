@@ -122,7 +122,7 @@ test("imports two versions and exports the library as a portable ZIP", async ({ 
   const pending = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: "Download library as ZIP" }).click();
   const download = await pending;
-  expect(download.suggestedFilename()).toMatch(/^Readie Library .*\.zip$/);
+  expect(download.suggestedFilename()).toMatch(/^Readie-Library-.*\.zip$/);
   const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
   expect(await zip.file("Documents/1 - Review.pdf")?.async("nodebuffer")).toEqual(buffer);
   expect(await zip.file("Documents/2 - Review.pdf")?.async("nodebuffer")).toEqual(buffer);

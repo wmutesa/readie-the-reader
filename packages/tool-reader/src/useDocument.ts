@@ -306,7 +306,7 @@ export function useDocument(db: Database<ReadieSchema>) {
       if (!(await flush())) throw new Error("Your latest notes could not be saved. Free space and try again.");
       const { portableLibrary } = await import("./portableLibrary");
       const bytes = await portableLibrary(db);
-      const name = `Readie Library ${new Date().toISOString().replace(/[:.]/g, "-")}.zip`;
+      const name = `Readie-Library-${new Date().toISOString().replace(/[:.]/g, "-")}.zip`;
       if (folder) {
         await writeFile(joinPath(folder, name), bytes);
         return;
