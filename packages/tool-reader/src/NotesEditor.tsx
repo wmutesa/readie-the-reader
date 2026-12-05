@@ -38,10 +38,12 @@ function sameColor(css: string, hex: string): boolean {
  * Highlights the selection in a colour, as CSS so the colour is kept when the notes are saved. If the text
  * already has that colour, the highlight is taken off instead: pressing the same colour again removes it.
  */
-function toggleHighlight(color: string, editor: HTMLElement) {
+function toggleHighlight(color: string) {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode;
   const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
+  const editor = element?.closest<HTMLElement>(".rd-notes-page");
+  if (!editor) return;
   const marked = element?.closest<HTMLElement>("span[style*='background']") ?? null;
   if (marked && selection && selection.isCollapsed) {
     // Only the cursor is inside a highlight: select the whole highlight, so the colour acts on it.
@@ -270,7 +272,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   ref.current?.focus();
-                  if (ref.current) toggleHighlight(fill, ref.current);
+                  toggleHighlight(fill);
                   emit();
                 }}
               >
