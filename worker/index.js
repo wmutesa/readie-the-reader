@@ -31,7 +31,19 @@ export default {
           headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET", "access-control-allow-headers": "x-readie", "access-control-max-age": "86400", vary: "Origin" },
         });
       }
-      // Optional rate limit per visitor (see docs/ARCHITECTURE.md: add a "LINK_LIMITER" rate-limit binding).
+      // Browser-origin checks are defense in depth, not authentication.
+      const origin = request.headers.get("origin");
+      if (request.headers.get("sec-fetch-site") === "cross-site" && !DESKTOP_ORIGINS.has(origin)) {
+        return new Response("Not allowed.", { status: 403 });
+      }
+      if (origin && origin !== url.origin && !DESKTOP_ORIGINS.has(origin)) {
+        return new Response("Not allowed.", { status: 403 });
+      }
+      // Reject invalid requests before consuming the visitor's rate limit.
+      if (request.method !== "GET" || request.headers.get("x-readie") !== "1") {
+        return withDesktopAccess(request, await handleFetchProxy(request));
+      }
+      // Rate limit per visitor using the configured Cloudflare binding.
       if (env.LINK_LIMITER) {
         const key = request.headers.get("cf-connecting-ip") ?? "anonymous";
         const { success } = await env.LINK_LIMITER.limit({ key });
