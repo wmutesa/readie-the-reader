@@ -44,7 +44,12 @@ function toggleHighlight(color: string) {
   const element = anchor ? (anchor instanceof Element ? anchor : anchor.parentElement) : null;
   const editor = element?.closest<HTMLElement>(".rd-notes-page");
   if (!editor) return;
-  const marked = element?.closest<HTMLElement>("span[style*='background']") ?? null;
+  const focus = selection?.focusNode;
+  const focusElement = focus instanceof Element ? focus : focus?.parentElement;
+  // WebKit may anchor at the end of the text preceding a formatted span.
+  const marked = element?.closest<HTMLElement>("span[style*='background']")
+    ?? focusElement?.closest<HTMLElement>("span[style*='background']")
+    ?? null;
   if (marked && selection && selection.isCollapsed) {
     // Only the cursor is inside a highlight: select the whole highlight, so the colour acts on it.
     const range = document.createRange();
@@ -55,7 +60,7 @@ function toggleHighlight(color: string) {
   // The same colour as the highlight already there takes it off; another colour switches it.
   const already = marked !== null && sameColor(marked.style.backgroundColor, color);
   document.execCommand("styleWithCSS", false, "true");
-  if (already && selection?.toString() === marked.textContent) {
+  if (already && editor.contains(marked) && selection?.toString() === marked.textContent) {
     marked.style.removeProperty("background-color");
     return;
   }
