@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 
 const SAMPLE = path.join(process.cwd(), "tests/fixtures/sample.pdf");
 
@@ -847,6 +847,39 @@ test("a web tab handoff saves PDF marks and opens the same saved copy", async ({
   expect(await stored(reopened, "readerFiles")).toHaveLength(1);
 });
 
+for (const entry of ["file", "link", "sample"] as const) {
+  test(`a first-time iPhone reader opens a ${entry} from the start screen`, async ({ browser }) => {
+    const context = await browser.newContext(devices["iPhone 13"]);
+    try {
+      const phone = await context.newPage();
+      await phone.goto("http://localhost:5175/app/");
+      await expect(phone.getByRole("dialog", { name: /Tour:/ })).toHaveCount(0);
+      const start = phone.getByRole("main");
+      await expect(start.getByText("Open file", { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(start.getByRole("button", { name: "Open link" })).toBeInViewport({ ratio: 1 });
+      await expect(start.getByRole("button", { name: "Try a sample paper" })).toBeInViewport({ ratio: 1 });
+
+      if (entry === "file") {
+        const picker = phone.waitForEvent("filechooser");
+        await start.getByLabel("Import PDF", { exact: true }).tap();
+        await (await picker).setFiles(SAMPLE);
+      } else if (entry === "link") {
+        await start.getByRole("button", { name: "Open link" }).tap();
+        await start.getByLabel("Web link").fill("http://localhost:5175/__fixtures/sample.pdf");
+        await start.getByRole("button", { name: "Open", exact: true }).tap();
+      } else {
+        await start.getByRole("button", { name: "Try a sample paper" }).tap();
+      }
+
+      await expect(phone.locator(".rd-textlayer span").first()).toBeVisible();
+      await expect(phone.getByRole("button", { name: "Notes", exact: true })).toHaveAttribute("aria-pressed", "false");
+      if (entry !== "sample") await expect(phone.locator(".rd-textlayer").first()).toContainText("quick brown");
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test("opens a PDF link on a phone-sized viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.getByRole("button", { name: "Open link" }).click();
@@ -1276,8 +1309,7 @@ async function insideWindow(page: Page, locator: ReturnType<Page["locator"]>) {
 test("the selection bar and the definition card stay inside a small window, wherever the selection is", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await openSample(page);
-  // On a phone-width window the notes panel would cover the text: close it first.
-  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Notes", exact: true })).toHaveAttribute("aria-pressed", "false");
   for (const phrase of ["Energy is conserved", "quick brown"]) {
     // A phone-sized page is long: bring the phrase into view first, as a person would scroll to it.
     await page.evaluate((text) => {

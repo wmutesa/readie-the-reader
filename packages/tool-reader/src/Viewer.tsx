@@ -70,6 +70,7 @@ export interface ViewerProps {
   error: string | null;
   /** The Documents menu: the list of saved documents. */
   library: ReactNode;
+  phone: boolean;
   hasBackup: boolean;
   onBackup(flush: () => Promise<boolean>): void;
   /** Shown while a link or file is being opened, e.g. "Opening link…". */
@@ -94,7 +95,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -106,6 +107,7 @@ export function Viewer({ db, active, loading, error, library, hasBackup, onBacku
     };
   }, [active?.id, storageFull]);
   const pages = useMemo(() => active?.pages ?? [], [active]);
+  const phoneStart = phone && !active;
   const annotations = useAnnotations(db, active?.id ?? null, active?.marksVersion ?? 0);
   const { highlights, summaries, drawings } = annotations;
   const notebook = useNotebook(db, active?.id ?? null);
@@ -116,7 +118,9 @@ export function Viewer({ db, active, loading, error, library, hasBackup, onBacku
   const [eraserSize, setEraserSize] = usePref<EraserSize>("eraser-size", "medium", isEraserSize);
   const [view, setView] = usePref<"single" | "two">("view", "single", isView);
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
-  const [notesOpen, setNotesOpen] = usePref<boolean>("notes-open", true, isBool);
+  const desktopNotes = usePref<boolean>("notes-open", true, isBool);
+  const phoneNotes = usePref<boolean>("phone-notes-open", false, isBool);
+  const [notesOpen, setNotesOpen] = phone ? phoneNotes : desktopNotes;
   const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
 
   const [zoom, setZoom] = useState<"fit" | number>("fit");
@@ -501,7 +505,7 @@ export function Viewer({ db, active, loading, error, library, hasBackup, onBacku
   return (
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
-        library={library}
+        library={phoneStart ? null : library}
         onBackup={hasBackup ? () => onBackup(notebook.flush) : undefined}
         file={{
           name: active?.name ?? null,
@@ -610,13 +614,14 @@ export function Viewer({ db, active, loading, error, library, hasBackup, onBacku
             style={pinch ? { transform: `scale(${pinch.factor})`, transformOrigin: `${pinch.originX}px ${pinch.originY}px` } : undefined}
           >
             {!hasPages && (
-              <div className="rd-empty">
+              <div className={phoneStart ? "rd-empty rd-empty--phone" : "rd-empty"}>
                 <p className="rd-empty-title">{busy ?? (loading ? "Opening…" : "Open something to read")}</p>
                 {!loading && !busy && (
                   <p className="rd-empty-sub">
-                    Open a PDF, Word document, web page or text. Your library lives in this browser. Clearing site data can delete it, so keep a library backup.
+                    {phoneStart ? "Open a PDF, Word document, web page or text." : "Open a PDF, Word document, web page or text. Your library lives in this browser. Clearing site data can delete it, so keep a library backup."}
                   </p>
                 )}
+                {phoneStart && !loading && !busy && library}
                 {!loading && !busy && (
                   <p className="rd-empty-actions">
                     <button type="button" className="rd-open" onClick={onSample}>Try a sample paper</button>
