@@ -4,7 +4,7 @@ import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecor
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
 import { docTitle as baseName, notesDocx, notesPdf } from "./notesDoc";
-import type { QuoteRequest } from "./NotesEditor";
+import type { NotesEditorHandle, QuoteRequest } from "./NotesEditor";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
 import { oneOf, usePref } from "./prefs";
@@ -138,6 +138,13 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   const [query, setQuery] = useState("");
   const [matchIndex, setMatchIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [notesFormatHost, setNotesFormatHost] = useState<HTMLDivElement | null>(null);
+  const notesEditor = useRef<NotesEditorHandle>(null);
+  const [notesFocused, setNotesFocused] = useState(false);
+  const [notesTool, setNotesTool] = useState<Tool>("select");
+  const [notesZoom, setNotesZoom] = useState(1);
+  const [notesSearch, setNotesSearch] = useState({ query: "", index: 0, count: 0 });
+  const notesTarget = notesOpen && notesFocused;
 
   const rootRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -160,7 +167,8 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     if (!activeId) return;
     const lastPage = lastPageRef.current;
     const frame = requestAnimationFrame(() => {
-      scrollToPage(rootRef.current, lastPage);
+      if (lastPage > 1) scrollToPage(rootRef.current, lastPage);
+      else rootRef.current?.scrollTo({ top: 0 });
       restoredRef.current = true;
     });
     return () => cancelAnimationFrame(frame);
@@ -217,6 +225,16 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     setZoom(Math.min(MAX_SCALE, Math.max(MIN_SCALE, next)));
   }
 
+  function stepZoom(direction: 1 | -1) {
+    if (notesTarget) setNotesZoom(stepScale(notesZoom, direction));
+    else zoomTo(stepScale(scale, direction));
+  }
+
+  function resetZoom() {
+    if (notesTarget) setNotesZoom(1);
+    else setZoom("fit");
+  }
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (pages.length === 0) return;
@@ -228,13 +246,13 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
           findRef.current?.select();
         } else if (key === "=" || key === "+") {
           e.preventDefault();
-          zoomTo(stepScale(scale, 1));
+          stepZoom(1);
         } else if (key === "-") {
           e.preventDefault();
-          zoomTo(stepScale(scale, -1));
+          stepZoom(-1);
         } else if (key === "0") {
           e.preventDefault();
-          setZoom("fit");
+          resetZoom();
         }
         return;
       }
@@ -491,6 +509,10 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   const notesPanel =
     notesOpen && hasPages ? (
       <NotesPanel
+        formatHost={notesFormatHost}
+        editorRef={notesEditor}
+        onEditorFocus={() => setNotesFocused(true)}
+        zoom={notesZoom}
         layout={notesLayout}
         onLayout={setNotesLayout}
         text={notebook.text}
@@ -499,7 +521,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         onText={notebook.setText}
         quoteRequest={quoteRequest}
         onDownload={() => void exportAs("notes-pdf")}
-        onClose={() => setNotesOpen(false)}
+        onClose={() => { setNotesFocused(false); setNotesOpen(false); }}
       />
     ) : null;
 
@@ -507,6 +529,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <Toolbar
         library={phoneStart ? null : library}
+        notesFormatHost={setNotesFormatHost}
         onBackup={hasBackup ? () => onBackup(notebook.flush) : undefined}
         file={{
           name: active?.name ?? null,
@@ -528,29 +551,51 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         currentPage={currentPage}
         onJumpValue={setJumpValue}
         onJump={jumpToTyped}
-        tool={tool}
-        onTool={chooseTool}
+        tool={notesTarget ? notesTool : tool}
+        onTool={(next) => {
+          const editor = notesEditor.current;
+          if (notesTarget && editor?.hasSelection()) {
+            setNotesTool(next);
+            editor.markup(next, color, tone);
+          } else {
+            setNotesFocused(false);
+            chooseTool(next);
+          }
+        }}
         color={color}
         tone={tone}
-        onColor={setColor}
+        onColor={(next, nextTone) => {
+          setColor(next, nextTone);
+          const editor = notesEditor.current;
+          if (notesTarget && editor?.hasSelection()) editor.markup(notesTool === "pen" ? "pen" : "highlight", next, nextTone);
+        }}
         eraserSize={eraserSize}
         onEraserSize={setEraserSize}
         onClearPage={() => clearMarks(currentPage)}
         onClearAll={() => clearMarks("all")}
         view={view}
         onView={setView}
-        scale={scale * (pinch?.factor ?? 1)}
-        fit={zoom === "fit"}
-        onZoom={zoomTo}
-        onZoomIn={() => zoomTo(stepScale(scale, 1))}
-        onZoomOut={() => zoomTo(stepScale(scale, -1))}
-        onFit={() => setZoom("fit")}
+        scale={notesTarget ? notesZoom : scale * (pinch?.factor ?? 1)}
+        fit={notesTarget ? notesZoom === 1 : zoom === "fit"}
+        onZoom={notesTarget ? setNotesZoom : zoomTo}
+        onZoomIn={() => stepZoom(1)}
+        onZoomOut={() => stepZoom(-1)}
+        onFit={resetZoom}
+        notesTarget={notesTarget}
         notesOpen={notesOpen}
         hasNotes={notebook.text.trim() !== ""}
-        onNotes={() => setNotesOpen(!notesOpen)}
+        onNotes={() => { setNotesFocused(false); setNotesOpen(!notesOpen); }}
         onExport={(format) => void exportAs(format)}
         exporting={exporting}
-        search={{
+        search={notesTarget ? {
+          ...notesSearch,
+          onQuery: (q) => setNotesSearch({ query: q, index: 0, count: notesEditor.current?.find(q, 0) ?? 0 }),
+          onStep: (direction) => {
+            const index = stepMatch(notesSearch.index, direction, notesSearch.count);
+            const count = notesEditor.current?.find(notesSearch.query, index) ?? 0;
+            setNotesSearch({ ...notesSearch, index, count });
+          },
+        } : {
           query,
           onQuery: (q) => {
             setQuery(q);
@@ -613,7 +658,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
       <div className="rd-body">
         {thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
 
-        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onMouseUp={onPointerUp} onKeyUp={() => tool === "select" && readSelection()} onScroll={onScroll}>
+        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onPointerDown={() => { setNotesFocused(false); }} onMouseUp={onPointerUp} onKeyUp={() => tool === "select" && readSelection()} onScroll={onScroll}>
           <div
             className={view === "two" ? "rd-pages-inner rd-pages-inner--two" : "rd-pages-inner"}
             ref={innerRef}

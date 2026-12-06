@@ -1,6 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Bold, Eraser, Heading, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Minus, Redo2, SquareDashed, Strikethrough, Underline, Undo2 } from "lucide-react";
-import { HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { Bold, Eraser, Heading, Highlighter, Type, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Minus, Redo2, SquareDashed, Strikethrough, Underline, Undo2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import type { ColorTone, HighlightColor } from "@readie/storage";
+import { usePopover } from "./popover";
+import { findMatches } from "./search";
+import type { Tool } from "./tools";
+import { fillColor, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
 
 /** The two highlight colours on the palette (each in a light and a solid tone). */
 const NOTE_COLORS = ["yellow", "green"] as const;
@@ -12,7 +17,16 @@ export interface QuoteRequest {
   at: number;
 }
 
+export interface NotesEditorHandle {
+  hasSelection(): boolean;
+  find(query: string, index: number): number;
+  markup(tool: Tool, color: HighlightColor, tone: ColorTone): void;
+}
+
 export interface NotesEditorProps {
+  formatHost: HTMLElement | null;
+  editorRef: Ref<NotesEditorHandle>;
+  onFocus(): void;
   /** The stored notes: HTML from this editor, or plain text from earlier versions. */
   value: string;
   ready: boolean;
@@ -128,9 +142,11 @@ function toggleHighlight(color?: string) {
  * The notes page: a light document editor (bold, italic, headings, bullets, numbering, boxes, dividers)
  * on a white paper page. It saves as you type. "Note" in the reader quotes a passage where you were writing.
  */
-export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEditorProps) {
+export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, editorRef, onFocus }: NotesEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [moreColors, setMoreColors] = useState(false);
+  const { open: formattingOpen, setOpen: setFormattingOpen, ref: formattingRef } = usePopover();
+  const [formatGroup, setFormatGroup] = useState<"text" | "highlight" | "paragraph" | "all">("text");
   // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
   const emitted = useRef<string | null>(null);
   // Where the caret was, so a quoted passage lands where the reader was writing.
@@ -344,6 +360,57 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     emit();
   }
 
+  useEffect(() => () => { globalThis.CSS?.highlights?.delete("readie-notes-find"); }, []);
+
+  useImperativeHandle(editorRef, () => ({
+    hasSelection() {
+      const el = ref.current;
+      const selection = window.getSelection();
+      const range = selection?.rangeCount && el?.contains(selection.anchorNode) && el.contains(selection.focusNode)
+        ? selection.getRangeAt(0)
+        : saved.current;
+      return !!(el && range && !range.collapsed && el.contains(range.startContainer) && el.contains(range.endContainer));
+    },
+    find(query, index) {
+      const el = ref.current;
+      if (!el) return 0;
+      const registry = globalThis.CSS?.highlights;
+      registry?.delete("readie-notes-find");
+      if (!query.trim()) return 0;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: { node: Node; start: number; end: number }[] = [];
+      let text = "";
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const start = text.length;
+        text += node.textContent ?? "";
+        nodes.push({ node, start, end: text.length });
+      }
+      const matches = findMatches([text], query);
+      const match = matches[index];
+      if (match) {
+        const start = nodes.find((entry) => entry.end > match.start);
+        const end = nodes.find((entry) => entry.end >= match.end);
+        if (start && end) {
+          const range = document.createRange();
+          range.setStart(start.node, match.start - start.start);
+          range.setEnd(end.node, match.end - end.start);
+          if (registry && typeof Highlight !== "undefined") registry.set("readie-notes-find", new Highlight(range));
+          start.node.parentElement?.scrollIntoView({ block: "nearest" });
+        }
+      }
+      return matches.length;
+    },
+    markup(tool, color, tone) {
+      applyFormatting(() => {
+        if (tool === "highlight" || tool === "marker") toggleHighlight(fillColor(color, tone));
+        if (tool === "underline") command("underline");
+        if (tool === "strike") command("strikeThrough");
+        if (tool === "pen") command("foreColor", INK_COLORS[color]);
+        if (tool === "eraser") toggleHighlight();
+      });
+    },
+  }));
+
   const tool = (label: string, icon: ReactNode, run: () => void, keys?: string) => (
     <button
       key={label}
@@ -358,52 +425,81 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     </button>
   );
 
+  const groupButton = (group: typeof formatGroup, label: string, icon: ReactNode) => (
+    <button type="button" className={`rd-icon rd-notes-group-button rd-notes-group--${group}`}
+      aria-label={label} title={label} aria-expanded={formattingOpen && formatGroup === group}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => {
+        setFormattingOpen(!formattingOpen || formatGroup !== group);
+        setFormatGroup(group);
+      }}>
+      <span aria-hidden="true">{icon}</span>
+    </button>
+  );
+
+  const formatting = (
+    <div className="rd-notes-toolbar rd-popover-anchor" role="toolbar" aria-label="Formatting" ref={formattingRef}>
+      <div className="rd-segmented rd-notes-group-buttons">
+        {groupButton("text", "Notes text formatting", <Type size={16} />)}
+        {groupButton("highlight", "Notes highlights", <Highlighter size={16} />)}
+        {groupButton("paragraph", "Notes paragraph formatting", <List size={16} />)}
+        {groupButton("all", "Notes formatting", <Type size={16} />)}
+      </div>
+      {formattingOpen && (
+        <div className="rd-popover rd-notes-format-pop" role="group" aria-label="Note formatting controls">
+          {(formatGroup === "text" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Text">
+              <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
+                <Undo2 size={15} aria-hidden="true" />
+              </button>
+              <button type="button" className="rd-icon rd-notes-tool" aria-label="Redo" title="Redo (Ctrl/⌘Shift+Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("redo")}>
+                <Redo2 size={15} aria-hidden="true" />
+              </button>
+              {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
+              {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
+              {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
+              {tool("Strikethrough", <Strikethrough size={15} aria-hidden="true" />, () => command("strikeThrough"))}
+          </div>}
+          {(formatGroup === "highlight" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Highlight colors">
+              {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
+                (["light", "solid"] as const).map((tone) => {
+                  const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
+                  return (
+                    <button
+                      key={`${tone}-${color}`}
+                      type="button"
+                      className="rd-icon rd-notes-tool"
+                      aria-label={`Highlight in notes: ${tone} ${color}`}
+                      title={`${tone === "light" ? "Light" : "Solid"} ${color}: highlight, change colour, or press the same colour again to remove`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => applyFormatting(() => toggleHighlight(fill))}
+                    >
+                      <span className="rd-notes-swatch" style={{ background: fill }} aria-hidden="true" />
+                    </button>
+                  );
+                }),
+              )}
+              {tool("Clear note highlight", <Eraser size={15} aria-hidden="true" />, () => toggleHighlight())}
+              <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
+                {moreColors ? "Hide highlight palette" : "Highlight palette"}
+              </button>
+          </div>}
+          {(formatGroup === "paragraph" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Paragraph">
+              {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
+              {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
+              {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
+              {tool("Decrease indent", <IndentDecrease size={15} aria-hidden="true" />, () => command("outdent"), "Shift+Tab")}
+              {tool("Increase indent", <IndentIncrease size={15} aria-hidden="true" />, () => command("indent"), "Tab")}
+              {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
+              {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
+          </div>}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="rd-notes-editor">
-      <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
-        <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
-          <Undo2 size={15} aria-hidden="true" />
-        </button>
-        <button type="button" className="rd-icon rd-notes-tool" aria-label="Redo" title="Redo (Ctrl/⌘Shift+Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("redo")}>
-          <Redo2 size={15} aria-hidden="true" />
-        </button>
-        {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
-        {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
-        {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
-        {tool("Strikethrough", <Strikethrough size={15} aria-hidden="true" />, () => command("strikeThrough"))}
-        <span className="rd-notes-sep" aria-hidden="true" />
-        {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
-          (["light", "solid"] as const).map((tone) => {
-            const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
-            return (
-              <button
-                key={`${tone}-${color}`}
-                type="button"
-                className="rd-icon rd-notes-tool"
-                aria-label={`Highlight in notes: ${tone} ${color}`}
-                title={`${tone === "light" ? "Light" : "Solid"} ${color}: highlight, change colour, or press the same colour again to remove`}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => applyFormatting(() => toggleHighlight(fill))}
-              >
-                <span className="rd-notes-swatch" style={{ background: fill }} aria-hidden="true" />
-              </button>
-            );
-          }),
-        )}
-        <span className="rd-notes-sep" aria-hidden="true" />
-        {tool("Clear note highlight", <Eraser size={15} aria-hidden="true" />, () => toggleHighlight())}
-        <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
-          {moreColors ? "Hide highlight palette" : "Highlight palette"}
-        </button>
-        {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
-        <span className="rd-notes-sep" aria-hidden="true" />
-        {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
-        {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
-        {tool("Decrease indent", <IndentDecrease size={15} aria-hidden="true" />, () => command("outdent"), "Shift+Tab")}
-        {tool("Increase indent", <IndentIncrease size={15} aria-hidden="true" />, () => command("indent"), "Tab")}
-        {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
-        {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
-      </div>
+      {formatHost && createPortal(formatting, formatHost)}
       <div className="rd-notes-paper">
         <div
           ref={ref}
@@ -416,7 +512,10 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           suppressContentEditableWarning
           spellCheck
           data-placeholder={"Write your thoughts as you read…\nSelect text in the document and choose Note to quote it here."}
-          onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
+          onFocus={() => {
+            onFocus();
+            document.execCommand("defaultParagraphSeparator", false, "p");
+          }}
           onPointerDown={() => { typing.current = null; }}
           onBlur={() => {
             moveFocus.current = false;

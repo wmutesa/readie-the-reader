@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { CircleHelp, Download, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
 import { NotesGuide } from "./NotesGuide";
-import { NotesEditor, type QuoteRequest } from "./NotesEditor";
+import { NotesEditor, type NotesEditorHandle, type QuoteRequest } from "./NotesEditor";
 import { NOTES_TEMPLATE_HTML, notesPlainText, notesToHtml } from "./notesDoc";
 import { readPref, writePref } from "./prefs";
 
@@ -46,6 +46,10 @@ const isFrame = (v: unknown): v is Frame =>
   typeof v === "object" && v !== null && ["x", "y", "width", "height"].every((k) => Number.isFinite((v as Record<string, unknown>)[k]));
 
 export interface NotesPanelProps {
+  zoom: number;
+  formatHost: HTMLElement | null;
+  editorRef: Ref<NotesEditorHandle>;
+  onEditorFocus(): void;
   layout: NotesLayout;
   onLayout(layout: NotesLayout): void;
   text: string;
@@ -167,12 +171,18 @@ export function NotesPanel(props: NotesPanelProps) {
     </div>
   );
 
+  const panelStyle: CSSProperties & { "--notes-w": string; "--notes-zoom": number } = {
+    "--notes-w": `${width}px`,
+    "--notes-zoom": props.zoom,
+    ...(floating ? { left: frame.x, top: frame.y, width: frame.width, height: frame.height } : {}),
+  };
+
   return (
     <section
       ref={panelRef}
       className={floating ? "rd-panel rd-panel--floating" : "rd-panel rd-panel--docked"}
       aria-label="Notes"
-      style={floating ? { left: frame.x, top: frame.y, width: frame.width, height: frame.height } : ({ "--notes-w": `${width}px` } as CSSProperties)}
+      style={panelStyle}
     >
       {!floating && (
         <div
@@ -224,7 +234,7 @@ export function NotesPanel(props: NotesPanelProps) {
       <div className="rd-panel-body rd-notes-doc">
         {guide && <NotesGuide empty={text.trim() === ""} onUseFormat={useFormat} onClose={closeGuide} />}
         <div hidden={guide} className="rd-notes-body">
-          <NotesEditor value={text} ready={ready} onChange={onText} quoteRequest={quoteRequest} />
+          <NotesEditor formatHost={guide ? null : props.formatHost} editorRef={props.editorRef} onFocus={props.onEditorFocus} value={text} ready={ready} onChange={onText} quoteRequest={quoteRequest} />
         </div>
         <p className="rd-notes-foot">{words(notesPlainText(text))} {words(notesPlainText(text)) === 1 ? "word" : "words"} · saves as you type</p>
       </div>

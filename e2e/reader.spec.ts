@@ -1392,6 +1392,36 @@ test("the selection bar and the definition card stay inside a small window, wher
   }
 });
 
+test("the reader toolbar formats and searches notes while keeping PDF marks separate", async ({ page }) => {
+  await openSample(page);
+  const notes = notesPage(page);
+  const toolbar = page.getByRole("banner");
+  await expect(toolbar.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  const textTools = await toolbar.getByRole("button", { name: "Notes text formatting" }).boundingBox();
+  const more = await toolbar.getByRole("button", { name: "More", exact: true }).boundingBox();
+  expect(Math.abs(textTools!.y - more!.y)).toBeLessThan(8);
+  await expect(notesPanel(page).getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
+  await expect.poll(async () => {
+    const panelTop = (await notesPanel(page).boundingBox())!.y;
+    const pageTop = (await page.locator(".rd-sheet").first().boundingBox())!.y;
+    return Math.abs(panelTop - pageTop);
+  }).toBeLessThanOrEqual(1);
+  await notes.fill("A passage in the notes.");
+  await notes.press("ControlOrMeta+a");
+  const markup = toolbar.getByRole("group", { name: "Markup tools" });
+  await markup.getByRole("button", { name: "Highlight", exact: true }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveText("A passage in the notes.");
+  await expect(page.locator(".rd-highlight")).toHaveCount(0);
+  await markup.getByRole("button", { name: "Eraser", exact: true }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+  await toolbar.getByRole("searchbox", { name: "Find in notes" }).fill("passage");
+  await expect(toolbar.getByText("1 / 1")).toBeVisible();
+  await toolbar.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect(notes).not.toHaveCSS("font-size", "15px");
+  await page.locator(".rd-page").first().click();
+  await expect(toolbar.getByRole("searchbox", { name: "Find in document" })).toBeVisible();
+});
+
 test("notes edit, indent, paste formatted text and clear highlights", async ({ page }) => {
   await openSample(page);
   const notes = notesPage(page);
@@ -1421,11 +1451,13 @@ test("notes edit, indent, paste formatted text and clear highlights", async ({ p
   await expect(notes.getByText("text", { exact: true })).toHaveCSS("text-decoration-line", /underline/);
   await expect(notes.locator("style")).toHaveCount(0);
   await expect(notes).not.toContainText("First line");
+  await formatting.getByRole("button", { name: "Notes text formatting" }).click();
   await formatting.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(notes).toContainText("First line");
   await formatting.getByRole("button", { name: "Redo", exact: true }).click();
   await expect(copied).toHaveText("Copied");
   await notes.press("ControlOrMeta+a");
+  await formatting.getByRole("button", { name: "Notes highlights" }).click();
   await formatting.getByRole("button", { name: "Highlight in notes: light yellow" }).click();
   await expect(notes.locator("span[style*='background']").first()).toBeVisible();
   await formatting.getByRole("button", { name: "Clear note highlight" }).click();
@@ -1457,6 +1489,7 @@ test("notes can be highlighted, and the highlight is kept after a reload", async
     selection.removeAllRanges();
     selection.addRange(range);
   });
+  await page.getByRole("button", { name: "Notes highlights" }).click();
   await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Highlight in notes: light yellow" }).click();
   await expect(notes.locator("span[style*='background']")).toHaveText("friction matters");
   await expect.poll(() => savedNotes(page)).toContain("background");
@@ -1508,6 +1541,8 @@ test("notes: pick a colour to highlight; press the same colour on highlighted te
       selection.addRange(range);
     }, word);
   const pick = async (name: string) => {
+    const palette = toolbar.getByRole("button", { name: "Notes highlights" });
+    if (await palette.getAttribute("aria-expanded") !== "true") await palette.click();
     await toolbar.getByRole("button", { name, exact: true }).click();
   };
 
@@ -1556,6 +1591,8 @@ test("notes: the same colour buttons highlight, switch the colour, and remove th
     selection.addRange(range);
   });
   const pick = async (name: string) => {
+    const palette = toolbar.getByRole("button", { name: "Notes highlights" });
+    if (await palette.getAttribute("aria-expanded") !== "true") await palette.click();
     await toolbar.getByRole("button", { name, exact: true }).click();
   };
   const background = () => notes.locator("span[style*='background']").first().evaluate((el) => (el as HTMLElement).style.backgroundColor);
