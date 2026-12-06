@@ -553,19 +553,21 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         onJump={jumpToTyped}
         tool={notesTarget ? notesTool : tool}
         onTool={(next) => {
-          if (notesTarget && notesEditor.current) {
+          const editor = notesEditor.current;
+          if (notesTarget && editor?.hasSelection()) {
             setNotesTool(next);
-            notesEditor.current.markup(next, color, tone);
-          } else chooseTool(next);
+            editor.markup(next, color, tone);
+          } else {
+            setNotesFocused(false);
+            chooseTool(next);
+          }
         }}
         color={color}
         tone={tone}
         onColor={(next, nextTone) => {
-          if (notesTarget && notesEditor.current) {
-            setColorPref(next);
-            setTone(nextTone);
-            notesEditor.current.markup(notesTool === "pen" ? "pen" : "highlight", next, nextTone);
-          } else setColor(next, nextTone);
+          setColor(next, nextTone);
+          const editor = notesEditor.current;
+          if (notesTarget && editor?.hasSelection()) editor.markup(notesTool === "pen" ? "pen" : "highlight", next, nextTone);
         }}
         eraserSize={eraserSize}
         onEraserSize={setEraserSize}

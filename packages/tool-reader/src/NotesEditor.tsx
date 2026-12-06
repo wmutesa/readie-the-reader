@@ -18,6 +18,7 @@ export interface QuoteRequest {
 }
 
 export interface NotesEditorHandle {
+  hasSelection(): boolean;
   find(query: string, index: number): number;
   markup(tool: Tool, color: HighlightColor, tone: ColorTone): void;
 }
@@ -362,6 +363,14 @@ export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, 
   useEffect(() => () => { globalThis.CSS?.highlights?.delete("readie-notes-find"); }, []);
 
   useImperativeHandle(editorRef, () => ({
+    hasSelection() {
+      const el = ref.current;
+      const selection = window.getSelection();
+      const range = selection?.rangeCount && el?.contains(selection.anchorNode) && el.contains(selection.focusNode)
+        ? selection.getRangeAt(0)
+        : saved.current;
+      return !!(el && range && !range.collapsed && el.contains(range.startContainer) && el.contains(range.endContainer));
+    },
     find(query, index) {
       const el = ref.current;
       if (!el) return 0;
