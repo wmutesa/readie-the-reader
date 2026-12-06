@@ -693,6 +693,21 @@ test("a file that is not a PDF is refused and not saved", async ({ page }) => {
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
+test("the reading footer jumps to a page and reports the reading position", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openSample(page);
+  const footer = page.getByRole("contentinfo", { name: "Reading status" });
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  await expect(footer.getByRole("status")).toHaveText("Local library");
+  await footer.getByRole("button", { name: "Go to page, currently 1 of 3" }).click();
+  const pageNumber = footer.getByRole("spinbutton", { name: "Page to go to" });
+  await expect(pageNumber).toBeFocused();
+  await pageNumber.fill("2");
+  await pageNumber.press("Enter");
+  await expect(footer.getByRole("button", { name: "Go to page, currently 2 of 3" })).toBeFocused();
+  await expect(page.locator('[data-page="2"]')).toBeInViewport();
+});
+
 test("it reopens on the page where you stopped", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Go to page 2" }).click();
@@ -899,10 +914,11 @@ test("opens files, links and sample with IndexedDB missing and backs up session 
     await phone.getByRole("button", { name: "Notes", exact: true }).tap();
     await notesPage(phone).fill("Temporary notes worth keeping");
 
-    await phone.getByRole("button", { name: "More", exact: true }).tap();
+    const footer = phone.getByRole("contentinfo", { name: "Reading status" });
+    await expect(footer.getByRole("status")).toHaveText("Temporary session");
     const [download] = await Promise.all([
       phone.waitForEvent("download"),
-      phone.getByRole("menuitem", { name: /Download library backup/ }).tap(),
+      footer.getByRole("button", { name: "Download library backup" }).tap(),
     ]);
     const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
     expect(await zip.file("Readie Notes.txt")?.async("string")).toContain("Temporary notes worth keeping");

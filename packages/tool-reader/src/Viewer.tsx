@@ -15,6 +15,7 @@ import { SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
+import { ReaderFooter } from "./ReaderFooter";
 import { IssueCard } from "./IssueCard";
 import type { Theme } from "./MoreMenu";
 import { ERASER_RADIUS, isColor, isDrawingTool, isEraserSize, isMarkupTool, isTone, isTool, STROKE_WIDTH, type EraserSize, type Tool } from "./tools";
@@ -717,6 +718,18 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
 
         {notesLayout === "docked" && notesPanel}
       </div>
+
+      {hasPages && (
+        <ReaderFooter
+          page={currentPage}
+          pageCount={pageCount}
+          savingNotes={notebook.saving}
+          temporary={temporary}
+          storageFull={storageFull}
+          onBackup={hasBackup ? () => onBackup(notebook.flush) : undefined}
+          onPage={showPage}
+        />
+      )}
 
       {notesLayout === "floating" && notesPanel}
 
