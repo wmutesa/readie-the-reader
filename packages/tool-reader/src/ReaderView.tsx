@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isDesktop } from "@readie/desktop";
 import type { Database, ReadieSchema } from "@readie/storage";
 import { LibraryMenu } from "./LibraryMenu";
@@ -10,12 +10,14 @@ import { useDocument } from "./useDocument";
 import { useTheme } from "./theme";
 import { TabSourceDialog } from "./TabSourceDialog";
 import { tabSource } from "./tabSource";
+import { ReadingWorkspace, type WorkspaceSection } from "./ReadingWorkspace";
 import { Viewer } from "./Viewer";
 import "./reader.css";
 
 export interface ReaderViewProps {
   db: Database<ReadieSchema>;
   temporary?: boolean;
+  webAccount?: ReactNode;
 }
 
 // The desktop app adds a step that asks where notes are saved; the web app's tour is unchanged.
@@ -33,8 +35,14 @@ function isPhoneLayout() {
 }
 
 /** The whole Reader: your saved PDFs, and the one that is open. */
-export function ReaderView({ db, temporary = false }: ReaderViewProps) {
+export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProps) {
   const library = useDocument(db);
+  const [section, setSection] = useState<WorkspaceSection>("Reader");
+  const [position, setPosition] = useState<{ id: string; lastPage: number }>();
+  const openFromWorkspace = (id: string) => {
+    setSection("Reader");
+    if (library.active?.id !== id) void library.open(id);
+  };
   const phone = useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
   const fetchingSample = useRef(false);
   const [sampleBusy, setSampleBusy] = useState(false);
@@ -88,6 +96,9 @@ export function ReaderView({ db, temporary = false }: ReaderViewProps) {
 
   return (
     <>
+    <div className={webAccount ? `rd-workspace${dark ? " rd-workspace--dark" : ""}` : undefined} style={webAccount ? undefined : { height: "100%" }}>
+    {webAccount && <ReadingWorkspace section={section} onSection={setSection} files={library.files} recent={library.active && position?.id === library.active.id ? position : library.active ?? undefined} onOpen={openFromWorkspace} account={webAccount} />}
+    <div className="rd-workspace-reader" hidden={section !== "Reader"}>
     {/* A new key for each file gives it fresh find, selection and sidebar state. */}
     <Viewer
       key={library.active?.id ?? "none"}
@@ -108,7 +119,13 @@ export function ReaderView({ db, temporary = false }: ReaderViewProps) {
       onImport={(files) => void library.importFiles(files)}
       onOpenLink={(url) => void library.importUrl(url)}
       onRemove={(id) => void library.removeFile(id)}
-      onRememberPage={library.rememberPage}
+      onRememberPage={(lastPage) => {
+        library.rememberPage(lastPage);
+        if (webAccount && library.active) {
+          const id = library.active.id;
+          setPosition((current) => current?.id === id && current.lastPage === lastPage ? current : { id, lastPage });
+        }
+      }}
       onBackup={(flush) => void library.downloadBackup(flush)}
       hasBackup={library.files.length > 0 && !library.busy && !library.loading}
       library={
@@ -127,9 +144,11 @@ export function ReaderView({ db, temporary = false }: ReaderViewProps) {
         />
       }
     />
+    </div>
+    </div>
     <Tour
       open={tourOpen}
-      paused={folderOpen || !!incoming}
+      paused={folderOpen || !!incoming || section !== "Reader"}
       steps={TOUR}
       hasDocument={library.active !== null}
       onSample={() => void openSample()}

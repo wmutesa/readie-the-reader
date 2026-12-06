@@ -1,4 +1,5 @@
 // Readie's Cloudflare Worker: serves the app's files, plus /api/fetch for "Open link".
+import { handleAccount } from "./account.js";
 import { handleFetchProxy } from "./proxy.js";
 
 /**
@@ -21,6 +22,7 @@ export function withDesktopAccess(request, response) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/")) return handleAccount(request, env);
     if (url.pathname === "/api/fetch") {
       // The desktop app's browser engine asks first whether it may send the X-Readie header.
       if (request.method === "OPTIONS") {

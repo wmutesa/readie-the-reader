@@ -3,6 +3,7 @@ import { ReaderView } from "@readie/tool-reader";
 import { openWebLibrary } from "@readie/storage";
 import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
+import { Account } from "./Account";
 import { APP_NAME, appContext } from "./appConfig";
 
 function ReaderScreen() {
@@ -30,7 +31,7 @@ function ReaderScreen() {
       <h1 className="visually-hidden" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
         {APP_NAME}
       </h1>
-      {library ? <ReaderView db={library.db} temporary={library.temporary} /> : (
+      {library ? <ReaderView db={library.db} temporary={library.temporary} webAccount={<Account />} /> : (
         <p role={failed ? "alert" : "status"} style={{ margin: "auto", padding: "1rem" }}>
           {failed ? "Readie couldn’t start temporary storage. Reload the page to try again." : "Opening Readie…"}
         </p>
@@ -39,11 +40,21 @@ function ReaderScreen() {
   );
 }
 
+function PhoneHandoff() {
+  return <main className="rd-phone-handoff">
+    <a href="/" aria-label="Readie home"><img src="/favicon-r-192.png" width="56" height="56" alt="" /></a>
+    <h1>Open Readie on a bigger screen</h1>
+    <p>Use a tablet or laptop to read, annotate, and work with your notes side by side.</p>
+    <a className="rd-handoff-link" href="/">Back to Readie</a>
+  </main>;
+}
+
 export function App() {
+  const phone = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent);
   return (
     <AppContextProvider value={appContext}>
       <Routes>
-        <Route path="*" element={<ReaderScreen />} />
+        <Route path="*" element={phone ? <PhoneHandoff /> : <ReaderScreen />} />
       </Routes>
     </AppContextProvider>
   );

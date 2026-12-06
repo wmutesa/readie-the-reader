@@ -862,10 +862,41 @@ test("a web tab handoff saves PDF marks and opens the same saved copy", async ({
   expect(await stored(reopened, "readerFiles")).toHaveLength(1);
 });
 
+test("phones receive a handoff while tablets can open the reader", async ({ browser, browserName }) => {
+  for (const device of ["iPhone 13", "iPad Mini"] as const) {
+    const context = await browser.newContext({ ...devices[device], isMobile: browserName !== "firefox" });
+    try {
+      const screen = await context.newPage();
+      await screen.goto("http://localhost:5175/app/");
+      if (device === "iPhone 13") {
+        await expect(screen.getByRole("heading", { name: "Open Readie on a bigger screen" })).toBeVisible();
+        await expect(screen.getByRole("button", { name: "Open link" })).toHaveCount(0);
+      } else {
+        await expect(screen.getByRole("navigation", { name: "Workspace views" })).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("searches the library, saves a document, and resumes reading", async ({ page }) => {
+  await openSample(page);
+  const navigation = page.getByRole("navigation", { name: "Workspace views" });
+  await navigation.getByRole("button", { name: "Library" }).click();
+  await expect(page.getByRole("heading", { name: "Your library" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search library" }).fill("sample");
+  await page.getByRole("button", { name: "Save sample", exact: true }).click();
+  await navigation.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(page.getByRole("button", { name: "sample", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "sample", exact: true }).click();
+  await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
+});
+
 for (const entry of ["file", "link", "sample"] as const) {
   test(`a first-time iPhone reader opens a ${entry} from the start screen`, async ({ browser, browserName }) => {
     // Firefox supports the viewport and touch input, while its context cannot emulate mobile layout.
-    const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
+    const context = await browser.newContext({ ...devices["iPhone 13"], userAgent: devices["Desktop Safari"].userAgent, isMobile: browserName !== "firefox" });
     try {
       const phone = await context.newPage();
       await phone.goto("http://localhost:5175/app/");
@@ -898,7 +929,7 @@ for (const entry of ["file", "link", "sample"] as const) {
 
 test("opens files, links and sample with IndexedDB missing and backs up session notes", async ({ browser, browserName }) => {
   test.setTimeout(60_000);
-  const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
+  const context = await browser.newContext({ ...devices["iPhone 13"], userAgent: devices["Desktop Safari"].userAgent, isMobile: browserName !== "firefox" });
   try {
     await context.addInitScript(() => {
       Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: undefined });

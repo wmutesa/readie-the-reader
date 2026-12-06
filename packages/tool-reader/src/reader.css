@@ -955,3 +955,58 @@ html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }
 @media (max-width: 360px) {
   .rd-footer-storage > button span { display: none; }
 }
+
+.rd-workspace {
+  --workspace-paper: #fffdf7;
+  --workspace-rail: #eeeae0;
+  --workspace-ink: #302b23;
+  --workspace-line: #ded8ca;
+  --workspace-accent: #a74330;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+}
+.rd-workspace--dark { --workspace-paper: #211f1c; --workspace-rail: #2b2722; --workspace-ink: #f4eee3; --workspace-line: #50473d; --workspace-accent: #f4aa96; }
+.rd-workspace-reader { flex: 1; min-width: 0; height: 100%; }
+.rd-workspace-nav { display: flex; flex: 0 0 148px; flex-direction: column; gap: 22px; padding: 18px 12px; border-right: 1px solid var(--workspace-line); background: var(--workspace-rail); font: 14px/1.5 system-ui, sans-serif; }
+.rd-workspace-brand, .rd-workspace-nav nav button, .rd-workspace-doc-heading button { display: flex; align-items: center; gap: 8px; }
+.rd-workspace-brand img { width: 26px; height: 26px; }
+.rd-workspace-nav nav { display: grid; gap: 4px; }
+.rd-workspace button { cursor: pointer; }
+.rd-workspace-nav nav button, .rd-workspace-doc-heading button { border: 0; color: inherit; background: transparent; border-radius: 8px; padding: 9px; text-align: start; }
+.rd-workspace-nav nav button[aria-current], .rd-workspace-nav nav button:hover { background: var(--workspace-paper); color: var(--workspace-accent); }
+.rd-workspace-account { margin-top: auto; overflow-wrap: anywhere; }
+.rd-workspace-account summary { cursor: pointer; font-weight: 600; }
+.rd-workspace-account a, .rd-workspace-docs a { color: var(--workspace-accent); }
+.rd-workspace-library { flex: 1; min-width: 0; overflow: auto; padding: clamp(20px, 5vw, 70px); font: 15px/1.5 system-ui, sans-serif; }
+.rd-workspace-library header { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; justify-content: space-between; max-width: 1040px; }
+.rd-workspace-library h2 { margin: 0; font: 650 clamp(32px, 5vw, 58px)/1.1 Georgia, serif; letter-spacing: -.04em; }
+.rd-workspace-search { display: flex; gap: 8px; align-items: center; padding: 7px 12px; border: 1px solid var(--workspace-line); border-radius: 20px; }
+.rd-workspace-search input { max-width: 100%; border: 0; background: transparent; color: inherit; font: inherit; }
+.rd-workspace-continue { max-width: 1040px; background: var(--workspace-rail); border-left: 4px solid var(--workspace-accent); margin-top: 26px; padding: 20px 24px; border-radius: 3px 14px 14px 3px; }
+.rd-workspace-continue h3 { font: 600 26px/1.2 Georgia, serif; margin: 8px 0; }
+.rd-workspace-continue p { margin: 4px 0 10px; }
+.rd-workspace-continue progress { accent-color: var(--workspace-accent); width: min(260px, 100%); }
+.rd-workspace-continue button { border: 1px solid var(--workspace-line); background: var(--workspace-paper); color: inherit; border-radius: 8px; padding: 8px 14px; }
+.rd-workspace-docs { max-width: 1040px; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin-top: 26px; }
+.rd-workspace-docs li { border: 1px solid var(--workspace-line); border-radius: 12px; padding: 9px; }
+.rd-workspace-doc-heading { display: flex; align-items: start; justify-content: space-between; }
+.rd-workspace-doc-heading button:first-child { overflow-wrap: anywhere; min-width: 0; }
+.rd-workspace-doc-heading svg { flex: none; }
+.rd-workspace-doc-heading button[aria-pressed="true"] { color: var(--workspace-accent); }
+.rd-workspace-docs details { padding: 4px 9px 8px; font-size: 13px; }
+.rd-workspace-docs summary { cursor: pointer; }
+.rd-phone-handoff { min-height: 100dvh; display: grid; align-content: center; justify-items: start; gap: 16px; padding: 32px; background: #fffdf7; color: #302b23; font: 16px/1.55 system-ui, sans-serif; }
+.rd-phone-handoff h1 { font: 650 clamp(36px, 10vw, 58px)/1.05 Georgia, serif; max-width: 12ch; margin: 0; }
+.rd-phone-handoff p { margin: 0; max-width: 33ch; }
+.rd-handoff-link { color: #852d1f; padding: 10px 0; }
+@media (max-width: 1000px) {
+  .rd-workspace { flex-direction: column; }
+  .rd-workspace-nav { flex: none; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 8px; border-right: 0; border-bottom: 1px solid var(--workspace-line); }
+  .rd-workspace-brand { display: none; }
+  .rd-workspace-nav nav { display: flex; flex-wrap: wrap; }
+  .rd-workspace-account { margin: 0 0 0 auto; }
+  .rd-workspace-reader { min-height: 0; }
+}
