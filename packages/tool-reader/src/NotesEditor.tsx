@@ -144,7 +144,7 @@ function toggleHighlight(color?: string) {
 export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, editorRef, onFocus }: NotesEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [moreColors, setMoreColors] = useState(false);
-  const popover = usePopover();
+  const { open: formattingOpen, setOpen: setFormattingOpen, ref: formattingRef } = usePopover();
   const [formatGroup, setFormatGroup] = useState<"text" | "highlight" | "paragraph" | "all">("text");
   // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
   const emitted = useRef<string | null>(null);
@@ -418,10 +418,10 @@ export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, 
 
   const groupButton = (group: typeof formatGroup, label: string, icon: ReactNode) => (
     <button type="button" className={`rd-icon rd-notes-group-button rd-notes-group--${group}`}
-      aria-label={label} title={label} aria-expanded={popover.open && formatGroup === group}
+      aria-label={label} title={label} aria-expanded={formattingOpen && formatGroup === group}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => {
-        popover.setOpen(!popover.open || formatGroup !== group);
+        setFormattingOpen(!formattingOpen || formatGroup !== group);
         setFormatGroup(group);
       }}>
       <span aria-hidden="true">{icon}</span>
@@ -429,59 +429,59 @@ export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, 
   );
 
   const formatting = (
-    <div className="rd-notes-toolbar rd-popover-anchor" role="toolbar" aria-label="Formatting" ref={popover.ref}>
+    <div className="rd-notes-toolbar rd-popover-anchor" role="toolbar" aria-label="Formatting" ref={formattingRef}>
       <div className="rd-segmented rd-notes-group-buttons">
         {groupButton("text", "Notes text formatting", <Type size={16} />)}
         {groupButton("highlight", "Notes highlights", <Highlighter size={16} />)}
         {groupButton("paragraph", "Notes paragraph formatting", <List size={16} />)}
         {groupButton("all", "Notes formatting", <Type size={16} />)}
       </div>
-      {popover.open && (
+      {formattingOpen && (
         <div className="rd-popover rd-notes-format-pop" role="group" aria-label="Note formatting controls">
           {(formatGroup === "text" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Text">
-        <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
-          <Undo2 size={15} aria-hidden="true" />
-        </button>
-        <button type="button" className="rd-icon rd-notes-tool" aria-label="Redo" title="Redo (Ctrl/⌘Shift+Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("redo")}>
-          <Redo2 size={15} aria-hidden="true" />
-        </button>
-        {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
-        {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
-        {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
-        {tool("Strikethrough", <Strikethrough size={15} aria-hidden="true" />, () => command("strikeThrough"))}
+              <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
+                <Undo2 size={15} aria-hidden="true" />
+              </button>
+              <button type="button" className="rd-icon rd-notes-tool" aria-label="Redo" title="Redo (Ctrl/⌘Shift+Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("redo")}>
+                <Redo2 size={15} aria-hidden="true" />
+              </button>
+              {tool("Bold", <Bold size={15} aria-hidden="true" />, () => command("bold"), "⌘B")}
+              {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
+              {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
+              {tool("Strikethrough", <Strikethrough size={15} aria-hidden="true" />, () => command("strikeThrough"))}
           </div>}
           {(formatGroup === "highlight" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Highlight colors">
-        {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
-          (["light", "solid"] as const).map((tone) => {
-            const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
-            return (
-              <button
-                key={`${tone}-${color}`}
-                type="button"
-                className="rd-icon rd-notes-tool"
-                aria-label={`Highlight in notes: ${tone} ${color}`}
-                title={`${tone === "light" ? "Light" : "Solid"} ${color}: highlight, change colour, or press the same colour again to remove`}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => applyFormatting(() => toggleHighlight(fill))}
-              >
-                <span className="rd-notes-swatch" style={{ background: fill }} aria-hidden="true" />
+              {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
+                (["light", "solid"] as const).map((tone) => {
+                  const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
+                  return (
+                    <button
+                      key={`${tone}-${color}`}
+                      type="button"
+                      className="rd-icon rd-notes-tool"
+                      aria-label={`Highlight in notes: ${tone} ${color}`}
+                      title={`${tone === "light" ? "Light" : "Solid"} ${color}: highlight, change colour, or press the same colour again to remove`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => applyFormatting(() => toggleHighlight(fill))}
+                    >
+                      <span className="rd-notes-swatch" style={{ background: fill }} aria-hidden="true" />
+                    </button>
+                  );
+                }),
+              )}
+              {tool("Clear note highlight", <Eraser size={15} aria-hidden="true" />, () => toggleHighlight())}
+              <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
+                {moreColors ? "Hide highlight palette" : "Highlight palette"}
               </button>
-            );
-          }),
-        )}
-        {tool("Clear note highlight", <Eraser size={15} aria-hidden="true" />, () => toggleHighlight())}
-        <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
-          {moreColors ? "Hide highlight palette" : "Highlight palette"}
-        </button>
           </div>}
           {(formatGroup === "paragraph" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Paragraph">
-        {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
-        {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
-        {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
-        {tool("Decrease indent", <IndentDecrease size={15} aria-hidden="true" />, () => command("outdent"), "Shift+Tab")}
-        {tool("Increase indent", <IndentIncrease size={15} aria-hidden="true" />, () => command("indent"), "Tab")}
-        {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
-        {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
+              {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
+              {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
+              {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
+              {tool("Decrease indent", <IndentDecrease size={15} aria-hidden="true" />, () => command("outdent"), "Shift+Tab")}
+              {tool("Increase indent", <IndentIncrease size={15} aria-hidden="true" />, () => command("indent"), "Tab")}
+              {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
+              {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
           </div>}
         </div>
       )}
