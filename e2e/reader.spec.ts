@@ -1398,6 +1398,9 @@ test("the reader toolbar formats and searches notes while keeping PDF marks sepa
   const toolbar = page.getByRole("banner");
   await expect(toolbar.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
   await expect(notesPanel(page).getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
+  const panelTop = (await notesPanel(page).boundingBox())!.y;
+  const pageTop = (await page.locator(".rd-sheet").first().boundingBox())!.y;
+  expect(Math.abs(panelTop - pageTop)).toBeLessThanOrEqual(1);
   await notes.fill("A passage in the notes.");
   await notes.press("ControlOrMeta+a");
   const markup = toolbar.getByRole("group", { name: "Markup tools" });
