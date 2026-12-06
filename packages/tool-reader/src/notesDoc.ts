@@ -2,7 +2,7 @@
 // Quoting a passage drops a line like  “the passage” (p. 3)  into it. This module turns that text,
 // plus summaries and marked passages, into the export formats: PDF, Word (.docx) and Google Docs
 // (a .docx file, which Google Docs opens directly).
-import type { HighlightRecord, NoteRecord, SummaryRecord } from "@readie/storage";
+import type { HighlightRecord, NoteRecord, ResearchRecord, SummaryRecord } from "@readie/storage";
 import type { Block } from "./convert";
 
 export interface NotesInput {
@@ -284,4 +284,47 @@ export async function blocksToDocx(blocks: Block[], opts: { title: string; subti
     sections: [{ children }],
   });
   return Packer.toBlob(doc);
+}
+
+const md = (text: string) => text.replace(/[\\`*_{}[\]()#+.!<>|~-]/g, "\\$&");
+const quoteMarkdown = (text: string) => text.split(/\r?\n/).map((line) => `> ${md(line)}`).join("\n");
+
+export function notesMarkdown(input: NotesInput, research?: ResearchRecord, related: string[] = []): string {
+  const lines = [`# ${md(docTitle(input.fileName))}`, ""];
+  for (const block of notesBlocks(input)) {
+    if (block.kind === "rule") lines.push("---", "");
+    if (block.kind === "heading") lines.push(`${"#".repeat(block.level)} ${md(block.text)}`, "");
+    if (block.kind === "quote") lines.push(quoteMarkdown(block.text), "");
+    if (block.kind === "item") lines.push(`${"  ".repeat(block.level ?? 0)}${/^\d+\.$/.test(block.marker) ? block.marker : "-"} ${md(block.text)}`);
+    if (block.kind === "paragraph") lines.push(block.runs?.map((run) => {
+      const text = md(run.text.trim());
+      if (!text) return run.text;
+      return run.text.replace(run.text.trim(), () => run.bold && run.italic ? `***${text}***` : run.bold ? `**${text}**` : run.italic ? `*${text}*` : text);
+    }).join("") ?? md(block.text), "");
+  }
+  if (research) {
+    lines.push("", "## Research report", "", `- Status: ${research.status}`, `- Priority: ${research.priority}`);
+    if (research.reviewDate) lines.push(`- Review date: ${md(research.reviewDate)}`);
+    if (research.tags.length) lines.push(`- Tags: ${research.tags.map(md).join(", ")}`);
+    if (related.length) lines.push("", "### Linked documents", "", ...related.map((name) => `- ${md(name)}`));
+    if (research.passages.length) {
+      const lookup = new Map(research.passages.map((passage, index) => [passage.id, { ...passage, index: index + 1 }]));
+      lines.push("", "### Saved passages", "");
+      for (const passage of lookup.values()) {
+        lines.push(`#### Passage ${passage.index} · page ${passage.page}`, "", quoteMarkdown(passage.quote), "");
+      }
+      if (research.connections.length) lines.push("### Connections", "");
+      for (const edge of research.connections) {
+        const from = lookup.get(edge.from);
+        const to = lookup.get(edge.to);
+        if (!from || !to) continue;
+        lines.push(`- Passage ${from.index} (p. ${from.page}) → Passage ${to.index} (p. ${to.page}) · ${md(edge.marker)} ${edge.relation} · ${edge.color}${edge.dashed ? ", dashed" : ""}`);
+      }
+    }
+    if (research.activity.length) {
+      lines.push("", "### Activity", "");
+      for (const entry of research.activity) lines.push(`- ${new Date(entry.at).toISOString().slice(0, 10)} · ${md(oneLine(entry.text))}`);
+    }
+  }
+  return lines.join("\n").trimEnd() + "\n";
 }

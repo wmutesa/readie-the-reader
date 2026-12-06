@@ -13,6 +13,8 @@ export {
 
 export {
   READIE_MIGRATIONS,
+  READING_STATUSES, READING_PRIORITIES, CONNECTION_COLORS, CONNECTION_TYPES,
+  type ResearchRecord, type ResearchPassage,
   libraryFileInfo,
   type LibraryFileInfo,
   openReadieDatabase,

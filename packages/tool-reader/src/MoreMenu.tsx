@@ -7,13 +7,14 @@ import { isDesktop } from "@readie/desktop";
 
 export type Theme = "light" | "dark" | "system";
 
-export type ExportFormat = "annotated" | "original" | "notes-pdf" | "notes-word" | "notes-gdocs";
+export type ExportFormat = "annotated" | "original" | "notes-pdf" | "notes-word" | "notes-gdocs" | "notes-markdown";
 
 /** The main export formats, everywhere in the app: PDF, Word and Google Docs. */
 export const EXPORTS: { format: ExportFormat; label: string; hint: string }[] = [
   { format: "notes-pdf", label: "Notes as PDF", hint: "Your notes, summaries and marked passages" },
   { format: "notes-word", label: "Notes as Word (.docx)", hint: "Opens in Word, Pages and LibreOffice" },
   { format: "notes-gdocs", label: "Notes for Google Docs", hint: "A .docx file: upload it to Google Drive and open it with Google Docs" },
+  { format: "notes-markdown", label: "Notes as Markdown", hint: "Portable notes and a report of your saved connections" },
   { format: "annotated", label: "Document as PDF, with my marks", hint: "Highlights, lines, pen and marker drawn in; notes at the end" },
   { format: "original", label: "Document as PDF, as imported", hint: "Without any marks" },
 ];
@@ -29,6 +30,7 @@ export interface FileActions {
 
 /** On phones the reading controls that do not fit the top bar live here. */
 export interface PhoneControls {
+  textView?: boolean;
   view: "single" | "two";
   onView(view: "single" | "two"): void;
   onZoomIn(): void;
@@ -132,12 +134,14 @@ export function MoreMenu({ file, onBackup, phone, theme, onTheme, onTour, onNote
               {phone && (
                 <div className="rd-phone-only">
                   <p className="rd-pop-label">Reading</p>
-                  <button type="button" role="menuitemradio" aria-checked={phone.view === "single"} onClick={item(() => phone.onView("single"))}>
-                    <span className="rd-menu-check">{phone.view === "single" && <Check size={14} aria-hidden="true" />}</span>Single page
-                  </button>
-                  <button type="button" role="menuitemradio" aria-checked={phone.view === "two"} onClick={item(() => phone.onView("two"))}>
-                    <span className="rd-menu-check">{phone.view === "two" && <Check size={14} aria-hidden="true" />}</span>Two pages
-                  </button>
+                  {!phone.textView && <>
+                    <button type="button" role="menuitemradio" aria-checked={phone.view === "single"} onClick={item(() => phone.onView("single"))}>
+                      <span className="rd-menu-check">{phone.view === "single" && <Check size={14} aria-hidden="true" />}</span>Single page
+                    </button>
+                    <button type="button" role="menuitemradio" aria-checked={phone.view === "two"} onClick={item(() => phone.onView("two"))}>
+                      <span className="rd-menu-check">{phone.view === "two" && <Check size={14} aria-hidden="true" />}</span>Two pages
+                    </button>
+                  </>}
                   <button type="button" role="menuitem" onClick={item(phone.onZoomIn)}>
                     <span className="rd-menu-check"><ZoomIn size={14} aria-hidden="true" /></span>Zoom in
                   </button>
@@ -145,7 +149,7 @@ export function MoreMenu({ file, onBackup, phone, theme, onTheme, onTour, onNote
                     <span className="rd-menu-check"><ZoomOut size={14} aria-hidden="true" /></span>Zoom out
                   </button>
                   <button type="button" role="menuitem" onClick={item(phone.onFit)}>
-                    <span className="rd-menu-check"><Columns2 size={14} aria-hidden="true" /></span>Fit width
+                    <span className="rd-menu-check"><Columns2 size={14} aria-hidden="true" /></span>{phone.textView ? "Default text size" : "Fit width"}
                   </button>
                   <button type="button" role="menuitem" onClick={item(phone.onFind)}>
                     <span className="rd-menu-check"><Search size={14} aria-hidden="true" /></span>Find in document

@@ -3,6 +3,7 @@ import { pageBox, resolveAnchor, stripsFor, TEXT_ASCENT, type PdfPage, type Scre
 import type { ColorTone, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord } from "@readie/storage";
 import { fillColor, INK_COLORS } from "./colors";
 import { densify, eraseFromStroke, pathFromPoints, thinPoints, touchesStroke, type Point } from "./ink";
+import type { PassageMark } from "./research";
 import type { Match } from "./search";
 import { rectsForRange, rectsWithSpans, TEXT_LAYER_CLASS } from "./selection";
 import { END_OF_CONTENT_CLASS } from "./selectionHelper";
@@ -23,11 +24,12 @@ interface Painted {
   lines: (Box & { color: HighlightColor; style: MarkupStyle; fresh?: boolean })[];
   rings: Box[];
   marks: Box[];
+  connections: (Box & Pick<PassageMark, "color" | "dashed" | "marker">)[];
   matches: (Box & { current: boolean })[];
 }
 
 const NO_BOXES: ScreenBox[] = [];
-const EMPTY: Painted = { fills: [], lines: [], rings: [], marks: [], matches: [] };
+const EMPTY: Painted = { fills: [], lines: [], rings: [], marks: [], connections: [], matches: [] };
 
 // Where the lines go, measured from each text run's baseline in units of its font size. Taken from
 // the PDF's own geometry (not from browser text boxes, whose height differs between browsers):
@@ -41,6 +43,7 @@ export interface PageViewProps {
   scale: number;
   highlights: HighlightRecord[];
   notes: NoteRecord[];
+  passageMarks?: PassageMark[];
   drawings: DrawingRecord[];
   matches: Match[];
   currentMatch: Match | null;
@@ -82,7 +85,7 @@ function Stroke({ d, tool, color, tone, width }: { d: string; tool: DrawingRecor
  *   6. while a drawing tool is on: a pad that takes the pen strokes (so drawing never selects text)
  */
 export function PageView(props: PageViewProps) {
-  const { loaded, number, scale: zoom, highlights, notes, drawings, matches, currentMatch, activeHighlightId, tool, color, tone, eraserRadius, onStroke, onEraseStroke, onEraseMarks } = props;
+  const { loaded, number, scale: zoom, highlights, notes, passageMarks, drawings, matches, currentMatch, activeHighlightId, tool, color, tone, eraserRadius, onStroke, onEraseStroke, onEraseMarks } = props;
   const pageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [painted, setPainted] = useState<Painted>(EMPTY);
@@ -167,7 +170,7 @@ export function PageView(props: PageViewProps) {
       if (box) runs.set(span.start, box);
     }
 
-    const next: Painted = { fills: [], lines: [], rings: [], marks: [], matches: [] };
+    const next: Painted = { fills: [], lines: [], rings: [], marks: [], connections: [], matches: [] };
     const boxesForEraser: typeof markBoxes.current = [];
     for (const h of highlights) {
       const where = resolveAnchor(text.text, h);
@@ -212,6 +215,14 @@ export function PageView(props: PageViewProps) {
       if (!where) continue;
       rectsForRange(layer, where.start, where.end).forEach((r, i) => next.marks.push({ key: `${n.id}-${i}`, ...rel(r) }));
     }
+    for (const mark of passageMarks ?? []) {
+      const where = resolveAnchor(text.text, mark);
+      if (!where) continue;
+      rectsForRange(layer, where.start, where.end).forEach((rect, index) => next.connections.push({
+        key: `${mark.id}:${index}`, ...rel(rect), color: mark.color, dashed: mark.dashed, marker: index === 0 ? mark.marker : "",
+      }));
+    }
+
     matches.forEach((m, i) => {
       const current = currentMatch !== null && m.start === currentMatch.start && m.page === currentMatch.page;
       rectsForRange(layer, m.start, m.end).forEach((r, j) => next.matches.push({ key: `m${i}-${j}`, current, ...rel(r) }));
@@ -219,7 +230,7 @@ export function PageView(props: PageViewProps) {
     markBoxes.current = boxesForEraser;
     erased.current.clear();
     setPainted(next);
-  }, [highlights, notes, matches, currentMatch, activeHighlightId, text, boxes, scale, spanStyles, near]);
+  }, [highlights, notes, passageMarks, matches, currentMatch, activeHighlightId, text, boxes, scale, spanStyles, near]);
 
   useEffect(() => {
     erased.current.clear();
@@ -347,6 +358,12 @@ export function PageView(props: PageViewProps) {
               className={`rd-line rd-line--${p.style}${p.fresh ? " rd-fresh" : ""}`}
               style={{ left: p.left, top: p.top, width: p.width, height: p.height, background: INK_COLORS[p.color] }}
             />
+          ))}
+          {shown.connections.map((mark) => (
+            <div key={mark.key} className={`rd-passage-mark rd-edge-${mark.color}${mark.dashed ? " rd-passage-mark--dashed" : ""}`}
+              style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}>
+              {mark.marker && <span>{mark.marker}</span>}
+            </div>
           ))}
           {shown.rings.map((p) => (
             <div key={p.key} className="rd-ring" style={{ left: p.left, top: p.top, width: p.width, height: p.height }} />

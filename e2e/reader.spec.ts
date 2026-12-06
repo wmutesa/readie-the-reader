@@ -74,6 +74,12 @@ async function writeNote(page: Page, phrase: string, text: string) {
 test.beforeEach(async ({ page }, info) => {
   // The guided tour opens by itself for new users; most tests start as returning users.
   if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("readie:tour-done", "true"));
+  if (!info.title.includes("desktop reference workspace")) {
+    await page.addInitScript(() => {
+      localStorage.setItem("readie:notes-open", "true");
+      localStorage.setItem("readie:workspace-research-open", "false");
+    });
+  }
   if (!info.title.includes("good notes")) await page.addInitScript(() => localStorage.setItem("readie:notes-guide-seen", "true"));
   await page.goto("http://localhost:5175/app/");
   await page.evaluate(() => {
@@ -217,6 +223,7 @@ for (const { phrase, from, to } of PRINTED) {
 // Courier 12pt: every letter is 7.2pt wide. "code = x + y * z;" starts at x = 72pt on page 2.
 test("monospace text is exact too", async ({ page }) => {
   await openSample(page);
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
   const expected = async () => {
@@ -647,6 +654,7 @@ test("find marks every match, counts them and steps through them", async ({ page
 
 test("page thumbnails jump to a page, show a dot where there are marks, and the page box jumps", async ({ page }) => {
   await openSample(page);
+  await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
   await expect(page.getByRole("button", { name: "Go to page 2" })).toHaveAttribute("aria-current", "page");
@@ -693,23 +701,20 @@ test("a file that is not a PDF is refused and not saved", async ({ page }) => {
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
-test("the reading footer jumps to a page and reports the reading position", async ({ page }) => {
+test("the web reader jumps to a page from the toolbar without a footer", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await openSample(page);
-  const footer = page.getByRole("contentinfo", { name: "Reading status" });
-  await expect(footer).toBeInViewport({ ratio: 1 });
-  await expect(footer.getByRole("status")).toHaveText("Local library");
-  await footer.getByRole("button", { name: "Go to page, currently 1 of 3" }).click();
-  const pageNumber = footer.getByRole("spinbutton", { name: "Page to go to" });
-  await expect(pageNumber).toBeFocused();
+  await expect(page.getByRole("contentinfo", { name: "Reading status" })).toHaveCount(0);
+  const pageNumber = page.getByLabel("Page", { exact: true });
   await pageNumber.fill("2");
   await pageNumber.press("Enter");
-  await expect(footer.getByRole("button", { name: "Go to page, currently 2 of 3" })).toBeFocused();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
+  await expect(pageNumber).toHaveValue("2");
 });
 
 test("it reopens on the page where you stopped", async ({ page }) => {
   await openSample(page);
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.getByLabel("Page", { exact: true })).toHaveValue("2");
   await expect.poll(async () => (await stored<{ lastPage: number }>(page, "readerFiles"))[0]?.lastPage).toBe(2);
@@ -768,6 +773,7 @@ test("the eraser removes marks it passes over; Clear page and Clear all clean ev
   expect(await savedNotes(page)).toContain("keep me");
 
   // Clear all pages removes strokes on every page too.
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await page.getByRole("button", { name: "Pen", exact: true }).click();
   const p2 = (await page.locator('[data-page="2"]').boundingBox())!;
@@ -862,10 +868,41 @@ test("a web tab handoff saves PDF marks and opens the same saved copy", async ({
   expect(await stored(reopened, "readerFiles")).toHaveLength(1);
 });
 
+test("phones receive a handoff while tablets can open the reader", async ({ browser, browserName }) => {
+  for (const device of ["iPhone 13", "iPad Mini"] as const) {
+    const context = await browser.newContext({ ...devices[device], isMobile: browserName !== "firefox" });
+    try {
+      const screen = await context.newPage();
+      await screen.goto("http://localhost:5175/app/");
+      if (device === "iPhone 13") {
+        await expect(screen.getByRole("heading", { name: "Open Readie on a bigger screen" })).toBeVisible();
+        await expect(screen.getByRole("button", { name: "Open link" })).toHaveCount(0);
+      } else {
+        await expect(screen.getByRole("navigation", { name: "Workspace views" })).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("searches the library, saves a document, and resumes reading", async ({ page }) => {
+  await openSample(page);
+  const navigation = page.getByRole("navigation", { name: "Workspace views" });
+  await navigation.getByRole("button", { name: "Library" }).click();
+  await expect(page.getByRole("heading", { name: "Your library" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search library" }).fill("sample");
+  await page.getByRole("button", { name: "Save sample", exact: true }).click();
+  await navigation.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(page.getByRole("button", { name: "sample", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "sample", exact: true }).click();
+  await expect(page.locator(".rd-textlayer span").first()).toBeVisible();
+});
+
 for (const entry of ["file", "link", "sample"] as const) {
   test(`a first-time iPhone reader opens a ${entry} from the start screen`, async ({ browser, browserName }) => {
     // Firefox supports the viewport and touch input, while its context cannot emulate mobile layout.
-    const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
+    const context = await browser.newContext({ ...devices["iPhone 13"], userAgent: devices["Desktop Safari"].userAgent, isMobile: browserName !== "firefox" });
     try {
       const phone = await context.newPage();
       await phone.goto("http://localhost:5175/app/");
@@ -898,7 +935,7 @@ for (const entry of ["file", "link", "sample"] as const) {
 
 test("opens files, links and sample with IndexedDB missing and backs up session notes", async ({ browser, browserName }) => {
   test.setTimeout(60_000);
-  const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
+  const context = await browser.newContext({ ...devices["iPhone 13"], userAgent: devices["Desktop Safari"].userAgent, isMobile: browserName !== "firefox" });
   try {
     await context.addInitScript(() => {
       Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: undefined });
@@ -914,14 +951,15 @@ test("opens files, links and sample with IndexedDB missing and backs up session 
     await phone.getByRole("button", { name: "Notes", exact: true }).tap();
     await notesPage(phone).fill("Temporary notes worth keeping");
 
-    const footer = phone.getByRole("contentinfo", { name: "Reading status" });
-    await expect(footer.getByRole("status")).toHaveText("Temporary session");
+    await expect(phone.getByRole("contentinfo", { name: "Reading status" })).toHaveCount(0);
+    await phone.getByRole("button", { name: "More", exact: true }).tap();
     const [download] = await Promise.all([
       phone.waitForEvent("download"),
-      footer.getByRole("button", { name: "Download library backup" }).tap(),
+      phone.getByRole("menuitem", { name: /Download library backup/ }).tap(),
     ]);
     const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
-    expect(await zip.file("Readie Notes.txt")?.async("string")).toContain("Temporary notes worth keeping");
+    const backup = await zip.file("Restore in Readie.readie-backup")?.async("string");
+    expect(backup).toContain("Temporary notes worth keeping");
 
     await phone.reload();
     await expect(phone.getByRole("main").getByRole("button", { name: "Try a sample paper" })).toBeVisible();
@@ -1305,6 +1343,7 @@ test("large documents open at once and fill in; far pages stay light", async ({ 
   await openSample(page);
   // Pages near the window get their text layer; a page further down gets it when you scroll to it.
   await expect(page.locator('[data-page="1"] .rd-textlayer span').first()).toBeVisible();
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 3" }).click();
   await expect(page.locator('[data-page="3"] .rd-textlayer span').first()).toBeAttached();
   // The page box always counts the whole document.
@@ -1413,14 +1452,12 @@ test("the reader toolbar formats and searches notes while keeping PDF marks sepa
   const notes = notesPage(page);
   const toolbar = page.getByRole("banner");
   await expect(toolbar.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
-  const textTools = await toolbar.getByRole("button", { name: "Notes text formatting" }).boundingBox();
-  const more = await toolbar.getByRole("button", { name: "More", exact: true }).boundingBox();
-  expect(Math.abs(textTools!.y - more!.y)).toBeLessThan(8);
+  await expect(toolbar.getByRole("button", { name: /^Notes (text )?formatting$/ }).filter({ visible: true })).toBeVisible();
   await expect(notesPanel(page).getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
   await expect.poll(async () => {
     const panelTop = (await notesPanel(page).boundingBox())!.y;
-    const pageTop = (await page.locator(".rd-sheet").first().boundingBox())!.y;
-    return Math.abs(panelTop - pageTop);
+    const header = (await page.locator(".rd-workspace-header").boundingBox())!;
+    return Math.abs(panelTop - (header.y + header.height));
   }).toBeLessThanOrEqual(1);
   await notes.fill("A passage in the notes.");
   await notes.press("ControlOrMeta+a");
@@ -1660,4 +1697,145 @@ test("on a phone the toolbar is one row, and single and two-page reading are in 
   await toolbar.getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("menuitemradio", { name: "Single page" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
+});
+
+test("captures research connections, links library resources and exports a Markdown report", async ({ page }) => {
+  await openSample(page);
+  for (const phrase of ["quick brown", "lazy dog"]) {
+    await selectPhrase(page, phrase);
+    await page.getByRole("button", { name: "Connect", exact: true }).click();
+    const inspector = page.getByRole("dialog", { name: "sample" });
+    await inspector.getByRole("button", { name: "Save selected text" }).click();
+    await expect(inspector.getByRole("button", { name: "Save selected text" })).toHaveCount(0);
+    if (phrase === "quick brown") await page.keyboard.press("Escape");
+  }
+  const inspector = page.getByRole("dialog", { name: "sample" });
+  await inspector.getByRole("combobox", { name: "From", exact: true }).selectOption({ index: 1 });
+  await inspector.getByRole("combobox", { name: "To", exact: true }).selectOption({ index: 2 });
+  await inspector.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("Supports");
+  await inspector.getByRole("combobox", { name: "Color", exact: true }).selectOption("teal");
+  await inspector.getByLabel("Emoji or short label").fill("💡");
+  await inspector.getByLabel("Dashed connector").check();
+  await inspector.getByRole("button", { name: "Save connection" }).click();
+  await expect(inspector.getByText("Connected two passages · Supports.")).toBeVisible();
+  await inspector.getByRole("combobox", { name: "Status", exact: true }).selectOption("Reviewed");
+  await inspector.getByLabel("Tags").fill("Methods, Evidence");
+  await inspector.getByRole("button", { name: "Save properties" }).click();
+  await expect(inspector.getByText(/Status changed to Reviewed/)).toBeVisible();
+  await inspector.getByLabel("Reading log").fill("The second passage supports the first.");
+  await inspector.getByRole("button", { name: "Add to reading log" }).click();
+  await expect(inspector.getByText("The second passage supports the first.", { exact: true })).toBeVisible();
+  await inspector.getByRole("button", { name: "Connection map" }).click();
+  await expect(inspector.getByText("💡 Supports")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".rd-passage-mark--dashed")).toHaveCount(2);
+
+  const notesButton = page.getByRole("button", { name: "Notes", exact: true });
+  if ((await notesButton.getAttribute("aria-pressed")) !== "true") await notesButton.click();
+  await notesPanel(page).getByLabel("Reading templates").click();
+  await page.getByRole("button", { name: "Argument map", exact: true }).click();
+  await expect(notesPage(page)).toContainText("Counterarguments");
+
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: /Notes as Markdown/ }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("sample - notes.md");
+  const report = fs.readFileSync((await download.path())!, "utf8");
+  expect(report).toContain("Counterarguments");
+  expect(report).toContain("💡 Supports · teal, dashed");
+  expect(report).toContain("Status: Reviewed");
+
+  await page.locator("input[type=file]").first().setInputFiles({ name: "Resource.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
+  await expect.poll(async () => (await stored(page, "readerFiles")).length).toBe(2);
+  await page.getByRole("navigation", { name: "Workspace views" }).getByRole("button", { name: "Library" }).click();
+  await page.getByRole("button", { name: "Inspect sample" }).click();
+  await inspector.getByRole("combobox", { name: "Library document", exact: true }).selectOption({ label: "Resource" });
+  await inspector.getByRole("button", { name: "Link document" }).click();
+  await inspector.getByRole("button", { name: "Resource", exact: true }).click();
+  const resource = page.getByRole("dialog", { name: "Resource" });
+  await resource.getByRole("button", { name: "Connection map" }).click();
+  await expect(resource.getByRole("heading", { name: "Backlinks" })).toBeVisible();
+  await resource.getByRole("button", { name: "sample" }).click();
+  await inspector.getByRole("combobox", { name: "Status", exact: true }).selectOption("Archived");
+  await inspector.getByRole("button", { name: "Save properties" }).click();
+  await expect(inspector.getByText("Status changed to Archived.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Inspect sample" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Inspect sample" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("navigation", { name: "Workspace views" }).getByRole("button", { name: "Library" }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search library" }).fill("evidence");
+  await page.getByRole("button", { name: "Inspect sample" }).click();
+  await expect(inspector.getByRole("combobox", { name: "Status" })).toHaveValue("Archived");
+  await expect(inspector.getByText("The second passage supports the first.", { exact: true })).toBeVisible();
+});
+
+test("keeps the library, paper, and notebook side by side and switches between reading views", async ({ page }) => {
+  await openSample(page);
+  const library = page.getByRole("complementary", { name: "Reading workspace" });
+  const notebook = page.getByRole("region", { name: "Notes" });
+  const paper = page.locator(".rd-pages");
+  const find = page.getByRole("searchbox", { name: "Find in document" });
+  const firstPage = page.locator('.rd-page[data-page="1"]');
+
+  await expect(page.getByRole("heading", { name: "sample", exact: true })).toBeVisible();
+  await expect(library.getByRole("button", { name: "Read sample" })).toHaveAttribute("aria-current", "true");
+  await expect(notebook).toBeVisible();
+  const [railBounds, paperBounds, noteBounds] = await Promise.all([library.boundingBox(), paper.boundingBox(), notebook.boundingBox()]);
+  expect(railBounds!.x + railBounds!.width).toBeLessThanOrEqual(paperBounds!.x + 1);
+  expect(paperBounds!.x + paperBounds!.width).toBeLessThanOrEqual(noteBounds!.x + 1);
+
+  await find.fill("quick brown");
+  await expect(firstPage.locator("[data-current-match]")).toBeVisible();
+  await page.getByRole("button", { name: "Plain text" }).click();
+  await expect(page.locator('.rd-transcript-page[data-page="1"] mark[data-current-match]')).toHaveText("quick brown");
+  await expect(firstPage).toHaveCount(0);
+  await page.getByRole("button", { name: "Paper", exact: true }).click();
+  await expect(firstPage.locator("[data-current-match]")).toBeVisible();
+  await find.fill("");
+
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await notebook.getByRole("button", { name: "Annotations", exact: true }).click();
+  await expect(notebook.getByRole("button", { name: /Page 1.*Highlight.*quick brown/ })).toBeVisible();
+  await expect(notesPage(page)).toBeHidden();
+  await notebook.getByRole("button", { name: "Research", exact: true }).click();
+  await notebook.getByRole("button", { name: "Open inspector" }).click();
+  await expect(page.getByRole("dialog", { name: "sample" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await notebook.getByRole("button", { name: "Notebook notes" }).click();
+  await expect(notesPage(page)).toBeVisible();
+  await library.getByRole("button", { name: "Collapse library sidebar" }).click();
+  await expect(library.getByRole("button", { name: "Expand library sidebar" })).toBeVisible();
+});
+
+test("desktop reference workspace saves research beside PDF, plain text, and expanded notes", async ({ page }) => {
+  await page.setViewportSize({ width: 1824, height: 1368 });
+  await openSample(page);
+  const research = page.getByRole("complementary", { name: "Document research" });
+  await expect(research).toBeVisible();
+  await expect(notesPanel(page)).toHaveCount(0);
+  await expect(page.locator(".rd-reader-footer")).toHaveCount(0);
+  await research.getByRole("textbox", { name: "Write a research entry" }).fill("Compare the measurements on page two.");
+  await research.getByRole("button", { name: "Save research entry" }).click();
+  await expect(research.getByText("Compare the measurements on page two.")).toBeVisible();
+  await page.getByRole("button", { name: "Plain text", exact: true }).click();
+  await expect(page.locator(".rd-transcript-text").first()).toBeVisible();
+  await page.getByRole("button", { name: "Paper", exact: true }).click();
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(notesPanel(page)).toBeVisible();
+  await expect(notesPanel(page).locator(".rd-notes-foot")).toHaveCount(0);
+  const notebook = (await notesPanel(page).boundingBox())!;
+  const panel = (await research.boundingBox())!;
+  expect(notebook.x + notebook.width).toBeLessThanOrEqual(panel.x + 1);
+  await page.getByRole("searchbox", { name: "Search workspace" }).fill("sample");
+  await expect(page.getByRole("button", { name: "sample", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await research.getByRole("button", { name: "Hide document research" }).click();
+  await expect(research).toHaveCount(0);
+  await page.getByRole("button", { name: "Show document research" }).click();
+  await expect(research.getByText("Compare the measurements on page two.")).toBeVisible();
 });
