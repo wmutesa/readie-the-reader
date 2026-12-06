@@ -232,13 +232,26 @@ function storageUnavailable(error: unknown, depth = 0): boolean {
 
 /** Keep IndexedDB semantics for the web reader when native storage is unavailable. */
 export async function openWebLibrary(appId: AppId): Promise<{ db: Database<ReadieSchema>; temporary: boolean }> {
-  const db = openReadieDatabase(appId);
+  let db: Database<ReadieSchema> | undefined;
   try {
-    await db.collection("fileInfo").count();
-    return { db, temporary: false };
+    // Test the standard API explicitly. WebKit can expose a prefixed alias independently.
+    const indexedDB = globalThis.indexedDB;
+    if (typeof indexedDB?.open === "function") {
+      db = openDatabase<ReadieSchema>({
+        appId,
+        migrations: READIE_MIGRATIONS,
+        backend: { indexedDB, IDBKeyRange: globalThis.IDBKeyRange },
+      });
+      await db.collection("fileInfo").count();
+      return { db, temporary: false };
+    }
   } catch (error) {
-    if (!storageUnavailable(error)) return { db, temporary: false };
-    db.close();
+    if (!storageUnavailable(error)) {
+      // Keep normal migration and data errors visible through the reader's existing error handling.
+      if (db) return { db, temporary: false };
+      throw error;
+    }
+    db?.close();
   }
 
   // Supply a private, tab-local backend. Never replace the browser globals or write it to disk.
