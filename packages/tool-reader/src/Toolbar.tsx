@@ -251,6 +251,7 @@ function ToolPicker({ tool, onTool }: { tool: Tool; onTool(tool: Tool): void }) 
 
 export interface ToolbarProps {
   library: ReactNode;
+  notesFormatHost(node: HTMLDivElement | null): void;
   onBackup?(): void;
   file: FileActions;
   theme: Theme;
@@ -285,6 +286,7 @@ export interface ToolbarProps {
   onZoomOut(): void;
   onFit(): void;
   notesOpen: boolean;
+  notesTarget: boolean;
   hasNotes: boolean;
   onNotes(): void;
   onExport(format: ExportFormat): void;
@@ -302,7 +304,7 @@ export interface ToolbarProps {
  */
 const isCollapsed = (v: unknown): v is boolean => typeof v === "boolean";
 
-export function Toolbar({ searchRef, ...p }: ToolbarProps) {
+export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
   const { search } = p;
   // The bar can fold away to a thin strip for more room to read. Remembered in this browser.
   const [collapsed, setCollapsed] = usePref<boolean>("toolbar-collapsed", false, isCollapsed);
@@ -369,7 +371,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
                 </button>
               ))}
             </div>
-            {p.tool === "eraser" ? (
+            {p.tool === "eraser" && !p.notesTarget ? (
               <EraserOptions size={p.eraserSize} onSize={p.onEraserSize} onClearPage={p.onClearPage} onClearAll={p.onClearAll} page={p.currentPage} />
             ) : (
               <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} dark={p.dark} />
@@ -380,7 +382,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
             <button
               type="button"
               className="rd-icon rd-search-toggle rd-badged"
-              aria-label="Find in document"
+              aria-label={p.notesTarget ? "Find in notes" : "Find in document"}
               title="Search (⌘F)"
               onClick={() => searchRef.current?.focus()}
             >
@@ -399,8 +401,8 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
               <input
                 ref={searchRef}
                 type="search"
-                aria-label="Find in document"
-                placeholder="Search"
+                aria-label={p.notesTarget ? "Find in notes" : "Find in document"}
+                placeholder={p.notesTarget ? "Search notes" : "Search"}
                 value={search.query}
                 onChange={(e) => search.onQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -477,6 +479,7 @@ export function Toolbar({ searchRef, ...p }: ToolbarProps) {
           </button>
         </div>
       )}
+      {p.notesOpen && p.hasPages && !collapsed && <div className="rd-toolbar-notes" ref={notesFormatHost} />}
     </header>
   );
 }

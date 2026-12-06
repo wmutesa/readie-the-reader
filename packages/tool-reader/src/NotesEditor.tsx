@@ -1,6 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Bold, Eraser, Heading, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Minus, Redo2, SquareDashed, Strikethrough, Underline, Undo2 } from "lucide-react";
-import { HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, STRONG_COLORS } from "./colors";
+import { createPortal } from "react-dom";
+import type { ColorTone, HighlightColor } from "@readie/storage";
+import { findMatches } from "./search";
+import type { Tool } from "./tools";
+import { fillColor, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
 
 /** The two highlight colours on the palette (each in a light and a solid tone). */
 const NOTE_COLORS = ["yellow", "green"] as const;
@@ -12,7 +16,15 @@ export interface QuoteRequest {
   at: number;
 }
 
+export interface NotesEditorHandle {
+  find(query: string, index: number): number;
+  markup(tool: Tool, color: HighlightColor, tone: ColorTone): void;
+}
+
 export interface NotesEditorProps {
+  formatHost: HTMLElement | null;
+  editorRef: Ref<NotesEditorHandle>;
+  onFocus(): void;
   /** The stored notes: HTML from this editor, or plain text from earlier versions. */
   value: string;
   ready: boolean;
@@ -128,7 +140,7 @@ function toggleHighlight(color?: string) {
  * The notes page: a light document editor (bold, italic, headings, bullets, numbering, boxes, dividers)
  * on a white paper page. It saves as you type. "Note" in the reader quotes a passage where you were writing.
  */
-export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEditorProps) {
+export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, editorRef, onFocus }: NotesEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [moreColors, setMoreColors] = useState(false);
   // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
@@ -344,6 +356,49 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     emit();
   }
 
+  useEffect(() => () => { globalThis.CSS?.highlights?.delete("readie-notes-find"); }, []);
+
+  useImperativeHandle(editorRef, () => ({
+    find(query, index) {
+      const el = ref.current;
+      if (!el) return 0;
+      const registry = globalThis.CSS?.highlights;
+      registry?.delete("readie-notes-find");
+      if (!query.trim()) return 0;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: { node: Node; start: number; end: number }[] = [];
+      let text = "";
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const start = text.length;
+        text += node.textContent ?? "";
+        nodes.push({ node, start, end: text.length });
+      }
+      const matches = findMatches([text], query);
+      const match = matches[index];
+      if (match) {
+        const start = nodes.find((entry) => entry.end > match.start);
+        const end = nodes.find((entry) => entry.end >= match.end);
+        if (start && end) {
+          const range = document.createRange();
+          range.setStart(start.node, match.start - start.start);
+          range.setEnd(end.node, match.end - end.start);
+          if (registry && typeof Highlight !== "undefined") registry.set("readie-notes-find", new Highlight(range));
+          start.node.parentElement?.scrollIntoView({ block: "nearest" });
+        }
+      }
+      return matches.length;
+    },
+    markup(tool, color, tone) {
+      applyFormatting(() => {
+        if (tool === "highlight" || tool === "marker") toggleHighlight(fillColor(color, tone));
+        if (tool === "underline") command("underline");
+        if (tool === "strike") command("strikeThrough");
+        if (tool === "pen") command("foreColor", INK_COLORS[color]);
+        if (tool === "eraser") toggleHighlight();
+      });
+    },
+  }));
+
   const tool = (label: string, icon: ReactNode, run: () => void, keys?: string) => (
     <button
       key={label}
@@ -358,8 +413,7 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
     </button>
   );
 
-  return (
-    <div className="rd-notes-editor">
+  const formatting = (
       <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
         <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
           <Undo2 size={15} aria-hidden="true" />
@@ -404,6 +458,11 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
         {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
         {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
       </div>
+  );
+
+  return (
+    <div className="rd-notes-editor">
+      {formatHost ? createPortal(formatting, formatHost) : formatting}
       <div className="rd-notes-paper">
         <div
           ref={ref}
@@ -416,7 +475,10 @@ export function NotesEditor({ value, ready, onChange, quoteRequest }: NotesEdito
           suppressContentEditableWarning
           spellCheck
           data-placeholder={"Write your thoughts as you read…\nSelect text in the document and choose Note to quote it here."}
-          onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
+          onFocus={() => {
+            onFocus();
+            document.execCommand("defaultParagraphSeparator", false, "p");
+          }}
           onPointerDown={() => { typing.current = null; }}
           onBlur={() => {
             moveFocus.current = false;

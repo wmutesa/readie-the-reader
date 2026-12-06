@@ -73,7 +73,7 @@ const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 /** Notes written in the editor are HTML; notes from earlier versions are plain text. */
 export const isNotesHtml = (text: string) => /^\s*</.test(text);
 
-const NOTE_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "b", "strong", "i", "em", "u", "s", "span", "blockquote", "ol", "ul", "li"]);
+const NOTE_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "b", "strong", "i", "em", "u", "s", "span", "font", "blockquote", "ol", "ul", "li"]);
 
 /** Keeps the editor's formatting while treating loaded note HTML as untrusted input. */
 export function safeNoteHtml(html: string): string {
@@ -89,12 +89,13 @@ export function safeNoteHtml(html: string): string {
         if (!["script", "style", "template", "iframe", "object"].includes(tag)) append(child, to);
         continue;
       }
-      const el = document.createElement(tag);
+      const el = document.createElement(tag === "font" ? "span" : tag);
       if (tag === "p" && child.classList.contains("nq")) el.className = "nq";
       if (["blockquote", "div", "p"].includes(tag) && /^(40|80|120|160|200|240)px$/.test(child.style.marginLeft)) {
         el.style.marginLeft = child.style.marginLeft;
       }
-      if (tag === "span") {
+      if (tag === "span" || tag === "font") {
+        el.style.color = child.style.color || (tag === "font" ? child.getAttribute("color") ?? "" : "");
         el.style.backgroundColor = child.style.backgroundColor;
         el.style.fontWeight = child.style.fontWeight;
         el.style.fontStyle = child.style.fontStyle;

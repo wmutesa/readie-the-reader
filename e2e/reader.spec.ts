@@ -1392,6 +1392,28 @@ test("the selection bar and the definition card stay inside a small window, wher
   }
 });
 
+test("the reader toolbar formats and searches notes while keeping PDF marks separate", async ({ page }) => {
+  await openSample(page);
+  const notes = notesPage(page);
+  const toolbar = page.getByRole("banner");
+  await expect(toolbar.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  await expect(notesPanel(page).getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
+  await notes.fill("A passage in the notes.");
+  await notes.press("ControlOrMeta+a");
+  const markup = toolbar.getByRole("group", { name: "Markup tools" });
+  await markup.getByRole("button", { name: "Highlight", exact: true }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveText("A passage in the notes.");
+  await expect(page.locator(".rd-highlight")).toHaveCount(0);
+  await markup.getByRole("button", { name: "Eraser", exact: true }).click();
+  await expect(notes.locator("span[style*='background']")).toHaveCount(0);
+  await toolbar.getByRole("searchbox", { name: "Find in notes" }).fill("passage");
+  await expect(toolbar.getByText("1 / 1")).toBeVisible();
+  await toolbar.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect(notes).not.toHaveCSS("font-size", "15px");
+  await page.locator(".rd-page").first().click();
+  await expect(toolbar.getByRole("searchbox", { name: "Find in document" })).toBeVisible();
+});
+
 test("notes edit, indent, paste formatted text and clear highlights", async ({ page }) => {
   await openSample(page);
   const notes = notesPage(page);

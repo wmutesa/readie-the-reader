@@ -895,3 +895,27 @@ html:has(.rd-root), html:has(.rd-root) body { overflow-x: clip; }
   height: 100%;
   opacity: 0;
 }
+
+
+.rd-toolbar:has(.rd-toolbar-notes:not(:empty)) { flex-wrap: wrap; }
+.rd-toolbar-notes { flex: 0 0 100%; min-width: 0; }
+.rd-toolbar-notes:empty { display: none; }
+.rd-toolbar-notes .rd-notes-toolbar {
+  border-top: 1px solid var(--pr-line);
+  justify-content: center;
+  padding: 5px 0 0;
+  z-index: auto;
+}
+.rd-panel--docked { margin-top: 28px; border-top: 1px solid var(--pr-line); }
+@media (max-width: 560px) {
+  .rd-toolbar-notes .rd-notes-toolbar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .rd-toolbar-notes .rd-notes-toolbar > * { flex: none; white-space: nowrap; }
+}
+
+
+.rd-root .rd-notes-page { font-size: calc(15px * var(--notes-zoom, 1)); }
+.rd-notes-page::highlight(readie-notes-find) { background: #ffdb5b; color: #171717; }
