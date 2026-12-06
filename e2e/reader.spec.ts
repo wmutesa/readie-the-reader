@@ -647,6 +647,7 @@ test("find marks every match, counts them and steps through them", async ({ page
 
 test("page thumbnails jump to a page, show a dot where there are marks, and the page box jumps", async ({ page }) => {
   await openSample(page);
+  await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
   await expect(page.getByRole("button", { name: "Go to page 2" })).toHaveAttribute("aria-current", "page");
@@ -1765,4 +1766,43 @@ test("captures research connections, links library resources and exports a Markd
   await page.getByRole("button", { name: "Inspect sample" }).click();
   await expect(inspector.getByRole("combobox", { name: "Status" })).toHaveValue("Archived");
   await expect(inspector.getByText("The second passage supports the first.", { exact: true })).toBeVisible();
+});
+
+test("keeps the library, paper, and notebook side by side and switches between reading views", async ({ page }) => {
+  await openSample(page);
+  const library = page.getByRole("complementary", { name: "Reading workspace" });
+  const notebook = page.getByRole("region", { name: "Notes" });
+  const paper = page.locator(".rd-pages");
+  const find = page.getByRole("searchbox", { name: "Find in document" });
+  const firstPage = page.locator('.rd-page[data-page="1"]');
+
+  await expect(page.getByRole("heading", { name: "sample", exact: true })).toBeVisible();
+  await expect(library.getByRole("button", { name: "Read sample" })).toHaveAttribute("aria-current", "true");
+  await expect(notebook).toBeVisible();
+  const [railBounds, paperBounds, noteBounds] = await Promise.all([library.boundingBox(), paper.boundingBox(), notebook.boundingBox()]);
+  expect(railBounds!.x + railBounds!.width).toBeLessThanOrEqual(paperBounds!.x + 1);
+  expect(paperBounds!.x + paperBounds!.width).toBeLessThanOrEqual(noteBounds!.x + 1);
+
+  await find.fill("quick brown");
+  await expect(firstPage.locator("[data-current-match]")).toBeVisible();
+  await page.getByRole("button", { name: "Plain text" }).click();
+  await expect(page.locator('.rd-transcript-page[data-page="1"] mark[data-current-match]')).toHaveText("quick brown");
+  await expect(firstPage).toHaveCount(0);
+  await page.getByRole("button", { name: "Paper", exact: true }).click();
+  await expect(firstPage.locator("[data-current-match]")).toBeVisible();
+  await find.fill("");
+
+  await selectPhrase(page, "quick brown");
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await notebook.getByRole("button", { name: "Annotations", exact: true }).click();
+  await expect(notebook.getByRole("button", { name: /Page 1.*Highlight.*quick brown/ })).toBeVisible();
+  await expect(notesPage(page)).toBeHidden();
+  await notebook.getByRole("button", { name: "Research", exact: true }).click();
+  await notebook.getByRole("button", { name: "Open inspector" }).click();
+  await expect(page.getByRole("dialog", { name: "sample" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await notebook.getByRole("button", { name: "Notebook notes" }).click();
+  await expect(notesPage(page)).toBeVisible();
+  await library.getByRole("button", { name: "Collapse library sidebar" }).click();
+  await expect(library.getByRole("button", { name: "Expand library sidebar" })).toBeVisible();
 });

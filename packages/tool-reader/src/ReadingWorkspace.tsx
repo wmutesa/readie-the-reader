@@ -1,4 +1,4 @@
-import { Archive, Bookmark, BookOpen, FileText, Library, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Archive, Bookmark, BookOpen, FileText, Hash, Library, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { Database, LibraryFileInfo, ReadieSchema, ResearchRecord } from "@readie/storage";
 import { ResearchInspector, type ResearchRequest } from "./ResearchInspector";
@@ -26,6 +26,9 @@ interface Props {
 export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen, account, inspection, onInspect, records, onRecords }: Props) {
   const [saved, setSaved] = usePref("saved-documents", [], isSavedList);
   const [query, setQuery] = useState("");
+  const [railQuery, setRailQuery] = useState("");
+  const [topic, setTopic] = useState<string | null>(null);
+  const [railOpen, setRailOpen] = usePref("workspace-rail-open", true, (value): value is boolean => typeof value === "boolean");
   const [archive, setArchive] = useState(false);
   const byId = new Map(records.map((record) => [record.id, record]));
   const visible = files.filter((file) => {
@@ -33,6 +36,14 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
     return (section !== "Saved" || saved.includes(file.id))
       && archive === (record?.status === "Archived")
       && [file.name, ...(record?.tags ?? [])].some((value) => value.toLowerCase().includes(query.trim().toLowerCase()));
+  });
+  const available = files.filter((file) => byId.get(file.id)?.status !== "Archived");
+  const topics = [...new Set(available.flatMap((file) => byId.get(file.id)?.tags ?? []))].sort((a, b) => a.localeCompare(b));
+  const activeTopic = topic && topics.includes(topic) ? topic : null;
+  const railFiles = available.filter((file) => {
+    const tags = byId.get(file.id)?.tags ?? [];
+    return (!activeTopic || tags.includes(activeTopic))
+      && [file.name, ...tags].some((value) => value.toLowerCase().includes(railQuery.trim().toLowerCase()));
   });
   const current = files.find((file) => file.id === recent?.id);
   const continuing = current && byId.get(current.id)?.status !== "Archived" ? current : undefined;
@@ -43,16 +54,42 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
 
   return (
     <>
-      <aside className="rd-workspace-nav" aria-label="Reading workspace">
-        <strong className="rd-workspace-brand"><img src="/favicon-r-32.png" alt="" /> Readie</strong>
+      <aside className={`rd-workspace-nav${railOpen ? "" : " rd-workspace-nav--compact"}`} aria-label="Reading workspace">
+        <div className="rd-workspace-brand-row">
+          <strong className="rd-workspace-brand"><img src="/favicon-r-32.png" alt="" /><span>Readie</span></strong>
+          <button type="button" className="rd-workspace-rail-toggle" aria-label={railOpen ? "Collapse library sidebar" : "Expand library sidebar"} aria-expanded={railOpen} onClick={() => setRailOpen(!railOpen)}>
+            {railOpen ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}
+          </button>
+        </div>
         <nav aria-label="Workspace views">
           {sections.map(([item, Icon]) => (
-            <button key={item} type="button" aria-current={item === section ? "page" : undefined} onClick={() => onSection(item)}>
-              <Icon size={17} aria-hidden="true" /> {item}
+            <button key={item} type="button" aria-current={item === section ? "page" : undefined} aria-label={item} title={item} onClick={() => onSection(item)}>
+              <Icon size={17} aria-hidden="true" /> <span>{item}</span>
             </button>
           ))}
-          {section === "Reader" && current && <button type="button" onClick={() => onInspect({ id: current.id })}><SlidersHorizontal size={17} aria-hidden="true" /> Inspector</button>}
+          {section === "Reader" && current && <button type="button" aria-label="Inspector" title="Inspector" onClick={() => onInspect({ id: current.id })}><SlidersHorizontal size={17} aria-hidden="true" /> <span>Inspector</span></button>}
         </nav>
+        {railOpen && section === "Reader" && available.length > 0 && (
+          <div className="rd-workspace-rail-content">
+            <label className="rd-workspace-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label="Find a library document" placeholder="Find in library" value={railQuery} onChange={(event) => setRailQuery(event.target.value)} /></label>
+            {topics.length > 0 && (
+              <section aria-label="Topics" className="rd-workspace-topics">
+                <h2>Topics</h2>
+                {topics.map((tag) => (
+                  <button key={tag} type="button" aria-pressed={activeTopic === tag} onClick={() => setTopic(activeTopic === tag ? null : tag)}><Hash size={14} aria-hidden="true" /><span>{tag}</span></button>
+                ))}
+              </section>
+            )}
+            <section aria-label="Library documents" className="rd-workspace-files">
+              <h2>Documents</h2>
+              {railFiles.length ? <ul>{railFiles.map((file) => (
+                <li key={file.id}><button type="button" aria-label={`Read ${title(file)}`} title={title(file)} aria-current={current?.id === file.id ? "true" : undefined} onClick={() => onOpen(file.id)}>
+                  <FileText size={15} aria-hidden="true" /><span>{title(file)}</span>
+                </button></li>
+              ))}</ul> : <p>No matching documents.</p>}
+            </section>
+          </div>
+        )}
         {account}
       </aside>
       {section !== "Reader" && (

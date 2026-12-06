@@ -14,6 +14,7 @@ import { ReadingWorkspace, type WorkspaceSection } from "./ReadingWorkspace";
 import type { ResearchRequest } from "./ResearchInspector";
 import { Viewer } from "./Viewer";
 import "./reader.css";
+import "./workspace.css";
 
 export interface ReaderViewProps {
   db: Database<ReadieSchema>;
@@ -109,6 +110,8 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const activeId = library.active?.id;
+
   return (
     <>
     <div className={webAccount ? `rd-workspace${dark ? " rd-workspace--dark" : ""}` : undefined} style={webAccount ? undefined : { height: "100%" }}>
@@ -119,6 +122,8 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
     <Viewer
       key={library.active?.id ?? "none"}
       db={db}
+      workspace={!!webAccount}
+      onInspect={webAccount && activeId ? () => setInspection({ id: activeId }) : undefined}
       research={research.find((row) => row.id === library.active?.id)}
       jump={jump?.id === library.active?.id ? jump : undefined}
       onConnect={webAccount ? (pieces) => {
