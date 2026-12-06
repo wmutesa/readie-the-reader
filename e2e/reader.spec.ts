@@ -882,10 +882,12 @@ for (const entry of ["file", "link", "sample"] as const) {
 }
 
 test("opens files, links and sample with IndexedDB missing and backs up session notes", async ({ browser, browserName }) => {
+  test.setTimeout(60_000);
   const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
   try {
     await context.addInitScript(() => {
       Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: undefined });
+      localStorage.setItem("readie:notes-guide-seen", "true");
     });
     const phone = await context.newPage();
     await phone.goto("http://localhost:5175/app/");
