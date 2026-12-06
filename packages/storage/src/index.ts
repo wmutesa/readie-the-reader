@@ -16,6 +16,7 @@ export {
   libraryFileInfo,
   type LibraryFileInfo,
   openReadieDatabase,
+  openWebLibrary,
   type ColorTone,
   type DrawingRecord,
   type DrawingTool,

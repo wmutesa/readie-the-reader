@@ -25,6 +25,9 @@ to save a ZIP with your documents, reading positions, notes and marks. On the st
 library, choose **Restore library backup** and select the ZIP. Store backups somewhere private because they contain your
 documents and notes. Clearing site data or switching browser profiles can make your library unavailable.
 
+If browser storage is unavailable, Readie opens a temporary library for the
+current tab. Download a ZIP backup before reloading or closing the tab.
+
 ## Features
 
 - **Open** PDF, Word (.docx), HTML, Markdown, text, or any web link.

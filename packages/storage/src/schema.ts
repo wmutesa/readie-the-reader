@@ -221,3 +221,47 @@ export const READIE_MIGRATIONS: readonly Migration<ReadieSchema>[] = [
 export function openReadieDatabase(appId: AppId): Database<ReadieSchema> {
   return openDatabase<ReadieSchema>({ appId, migrations: READIE_MIGRATIONS });
 }
+
+
+function storageUnavailable(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== "object" || depth > 3) return false;
+  const { name, inner, cause } = error as { name?: string; inner?: unknown; cause?: unknown };
+  return name === "MissingAPIError" || name === "SecurityError" || name === "InvalidStateError"
+    || storageUnavailable(inner ?? cause, depth + 1);
+}
+
+/** Keep IndexedDB semantics for the web reader when native storage is unavailable. */
+export async function openWebLibrary(appId: AppId): Promise<{ db: Database<ReadieSchema>; temporary: boolean }> {
+  let db: Database<ReadieSchema> | undefined;
+  try {
+    // Test the standard API explicitly. WebKit can expose a prefixed alias independently.
+    const indexedDB = globalThis.indexedDB;
+    if (typeof indexedDB?.open === "function") {
+      db = openDatabase<ReadieSchema>({
+        appId,
+        migrations: READIE_MIGRATIONS,
+        backend: { indexedDB, IDBKeyRange: globalThis.IDBKeyRange },
+      });
+      await db.collection("fileInfo").count();
+      return { db, temporary: false };
+    }
+  } catch (error) {
+    if (!storageUnavailable(error)) {
+      // Keep normal migration and data errors visible through the reader's existing error handling.
+      if (db) return { db, temporary: false };
+      throw error;
+    }
+    db?.close();
+  }
+
+  // Supply a private, tab-local backend. Never replace the browser globals or write it to disk.
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  return {
+    db: openDatabase<ReadieSchema>({
+      appId,
+      migrations: READIE_MIGRATIONS,
+      backend: { indexedDB: new IDBFactory(), IDBKeyRange },
+    }),
+    temporary: true,
+  };
+}

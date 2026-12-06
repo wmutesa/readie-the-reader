@@ -65,6 +65,7 @@ interface Pinch {
 
 export interface ViewerProps {
   db: Database<ReadieSchema>;
+  temporary: boolean;
   active: ActiveFile | null;
   loading: boolean;
   error: string | null;
@@ -95,7 +96,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, temporary, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -576,6 +577,11 @@ export function Viewer({ db, active, loading, error, library, phone, hasBackup, 
       )}
       {error && <IssueCard kind="open" message={error} onClose={onDismissError} onImport={(file) => onImport([file])} onOpenLink={onOpenLink} />}
       {exportError && <IssueCard kind="download" message={exportError} onClose={() => setExportError(null)} />}
+      {temporary && (
+        <p className="rd-warn" role="status">
+          Browser storage is unavailable. Files and notes are temporary in this tab. Use More → Download library backup before closing or reloading.
+        </p>
+      )}
       {exporting && <p className="rd-warn" aria-live="polite">Preparing your download…</p>}
       {busy && (
         // While a document opens, a card in the middle of the screen says what is happening.
