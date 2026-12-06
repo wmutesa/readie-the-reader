@@ -6,6 +6,7 @@ Every library and font bundled in Readie, with its license. Check this list befo
 |---|---|---|---|
 | PDF.js (pdfjs-dist) | 6.4.299 | Apache-2.0 | `@readie/pdf` (the only package that imports it) |
 | Dexie | 4.4.7 | Apache-2.0 | `@readie/storage` |
+| fake-indexeddb | 6.2.7 | Apache-2.0 | Temporary tab-local library when browser IndexedDB is unavailable |
 | Inter (@fontsource/inter) | 5.3.0 | SIL OFL 1.1 | `@readie/design` |
 | Source Serif 4 (@fontsource/source-serif-4) | 5.3.1 | SIL OFL 1.1 | `@readie/design` |
 | Arimo (@fontsource/arimo) | 5.3.0 | SIL OFL 1.1 | `@readie/tool-reader` (text layer; same letter widths as Arial and Helvetica) |

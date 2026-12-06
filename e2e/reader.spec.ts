@@ -881,6 +881,45 @@ for (const entry of ["file", "link", "sample"] as const) {
   });
 }
 
+test("opens files, links and sample with IndexedDB missing and backs up session notes", async ({ browser, browserName }) => {
+  const context = await browser.newContext({ ...devices["iPhone 13"], isMobile: browserName !== "firefox" });
+  try {
+    await context.addInitScript(() => {
+      Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: undefined });
+    });
+    const phone = await context.newPage();
+    await phone.goto("http://localhost:5175/app/");
+    await expect(phone.getByText("Browser storage is unavailable.", { exact: false })).toBeVisible();
+    const picker = phone.waitForEvent("filechooser");
+    await phone.getByRole("main").getByLabel("Import PDF", { exact: true }).tap();
+    await (await picker).setFiles(SAMPLE);
+    await expect(phone.locator(".rd-textlayer").first()).toContainText("quick brown");
+    await phone.getByRole("button", { name: "Notes", exact: true }).tap();
+    await notesPage(phone).fill("Temporary notes worth keeping");
+
+    await phone.getByRole("button", { name: "More", exact: true }).tap();
+    const [download] = await Promise.all([
+      phone.waitForEvent("download"),
+      phone.getByRole("menuitem", { name: /Download library backup/ }).tap(),
+    ]);
+    const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
+    expect(await zip.file("Readie Notes.txt")?.async("string")).toContain("Temporary notes worth keeping");
+
+    await phone.reload();
+    await expect(phone.getByRole("main").getByRole("button", { name: "Try a sample paper" })).toBeVisible();
+    await phone.getByRole("main").getByRole("button", { name: "Open link" }).tap();
+    await phone.getByLabel("Web link").fill("http://localhost:5175/__fixtures/sample.pdf");
+    await phone.getByRole("button", { name: "Open", exact: true }).tap();
+    await expect(phone.locator(".rd-textlayer").first()).toContainText("quick brown");
+
+    await phone.reload();
+    await phone.getByRole("main").getByRole("button", { name: "Try a sample paper" }).tap();
+    await expect(phone.locator(".rd-textlayer span").first()).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test("opens and reopens a PDF when browser persistence is unavailable", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(AbortSignal.prototype, "throwIfAborted", { configurable: true, value: undefined });

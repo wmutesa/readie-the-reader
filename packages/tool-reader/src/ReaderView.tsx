@@ -15,6 +15,7 @@ import "./reader.css";
 
 export interface ReaderViewProps {
   db: Database<ReadieSchema>;
+  temporary?: boolean;
 }
 
 // The desktop app adds a step that asks where notes are saved; the web app's tour is unchanged.
@@ -32,7 +33,7 @@ function isPhoneLayout() {
 }
 
 /** The whole Reader: your saved PDFs, and the one that is open. */
-export function ReaderView({ db }: ReaderViewProps) {
+export function ReaderView({ db, temporary = false }: ReaderViewProps) {
   const library = useDocument(db);
   const phone = useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
   const fetchingSample = useRef(false);
@@ -91,6 +92,7 @@ export function ReaderView({ db }: ReaderViewProps) {
     <Viewer
       key={library.active?.id ?? "none"}
       db={db}
+      temporary={temporary}
       active={library.active}
       loading={library.loading}
       error={library.error}

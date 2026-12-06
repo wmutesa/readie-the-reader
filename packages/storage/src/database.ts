@@ -1,4 +1,4 @@
-import Dexie, { type IndexableType, type Table } from "dexie";
+import Dexie, { type DexieOptions, type IndexableType, type Table } from "dexie";
 import type { AppId } from "@readie/core";
 
 /** Each app keeps its data in its own IndexedDB database, e.g. "readie-reader". */
@@ -55,9 +55,10 @@ function toDexieSchema(spec: StoreSpec<never> | null): string | null {
 export function openDatabase<S extends { [K in keyof S]: object }>(options: {
   appId: AppId;
   migrations: readonly Migration<S>[];
+  backend?: Pick<DexieOptions, "indexedDB" | "IDBKeyRange">;
 }): Database<S> {
   const name = databaseName(options.appId);
-  const dexie = new Dexie(name);
+  const dexie = new Dexie(name, options.backend);
 
   for (const migration of options.migrations) {
     const stores: Record<string, string | null> = {};
