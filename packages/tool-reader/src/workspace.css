@@ -41,6 +41,7 @@
   --pr-line: var(--workspace-line);
 }
 .rd-workspace .rd-root .rd-toolbar { flex: none; min-width: 0; }
+.rd-workspace .rd-toolbar .rd-color-dot { filter: grayscale(1); }
 .rd-workspace .rd-document-heading {
   display: flex; justify-content: space-between; align-items: end; gap: 14px; flex: none;
   padding: clamp(13px, 2vw, 24px) clamp(16px, 3vw, 40px) 13px;
