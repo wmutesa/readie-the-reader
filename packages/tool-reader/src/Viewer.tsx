@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@readie/pdf";
-import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema } from "@readie/storage";
+import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema, ResearchPassage, ResearchRecord } from "@readie/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
-import { docTitle as baseName, notesDocx, notesPdf } from "./notesDoc";
+import { docTitle as baseName, notesDocx, notesMarkdown, notesPdf } from "./notesDoc";
 import type { NotesEditorHandle, QuoteRequest } from "./NotesEditor";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
@@ -15,6 +15,7 @@ import { SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
+import { passageMarks, type PassageMark } from "./research";
 import { ReaderFooter } from "./ReaderFooter";
 import { IssueCard } from "./IssueCard";
 import type { Theme } from "./MoreMenu";
@@ -29,6 +30,7 @@ import { isNearFull, storageShare, useStorageFull } from "./storageFull";
 const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
 const NO_DRAWINGS: DrawingRecord[] = [];
+const NO_PASSAGE_MARKS: PassageMark[] = [];
 const NO_MATCHES: Match[] = [];
 /** Left plus right padding around the pages (see .rd-pages-inner). */
 const PAGES_PADDING = 56;
@@ -67,6 +69,9 @@ interface Pinch {
 export interface ViewerProps {
   db: Database<ReadieSchema>;
   temporary: boolean;
+  research?: ResearchRecord;
+  jump?: { page: number };
+  onConnect?(passages: ResearchPassage[]): void;
   active: ActiveFile | null;
   loading: boolean;
   error: string | null;
@@ -97,7 +102,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, temporary, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, temporary, research, jump, onConnect, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -109,6 +114,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     };
   }, [active?.id, storageFull]);
   const pages = useMemo(() => active?.pages ?? [], [active]);
+  const researchByPage = useMemo(() => groupByPage(passageMarks(research)), [research]);
   const phoneStart = phone && !active;
   const annotations = useAnnotations(db, active?.id ?? null, active?.marksVersion ?? 0);
   const { highlights, summaries, drawings } = annotations;
@@ -174,6 +180,15 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     });
     return () => cancelAnimationFrame(frame);
   }, [activeId]);
+  const completedJump = useRef<typeof jump>(undefined);
+  useEffect(() => {
+    if (!jump || completedJump.current === jump || pages.length < jump.page) return;
+    const frame = requestAnimationFrame(() => {
+      scrollToPage(rootRef.current, jump.page);
+      completedJump.current = jump;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump, pages.length]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -449,6 +464,11 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     const input = { fileName: active.name, notebook: notebook.text, highlights, summaries, dark };
     setExporting(true);
     try {
+      if (format === "notes-markdown") {
+        const related = await Promise.all((research?.resources ?? []).map((id) => db.collection("fileInfo").get(id)));
+        const markdown = notesMarkdown(input, research, related.flatMap((file) => file ? [file.name] : []));
+        return saveFile(new TextEncoder().encode(markdown), `${base} - notes.md`, "text/markdown");
+      }
       if (format === "notes-pdf") return saveFile(await notesPdf(input), `${base} - notes.pdf`, "application/pdf");
       if (format === "notes-word" || format === "notes-gdocs") {
         return saveFile(await notesDocx(input), `${base} - notes.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -690,6 +710,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
                 scale={scale}
                 highlights={highlightsByPage.get(i + 1) ?? NO_HIGHLIGHTS}
                 notes={NO_NOTES}
+                passageMarks={researchByPage.get(i + 1) ?? NO_PASSAGE_MARKS}
                 drawings={drawingsByPage.get(i + 1) ?? NO_DRAWINGS}
                 matches={matchesByPage.get(i + 1) ?? NO_MATCHES}
                 currentMatch={current && current.page === i + 1 ? current : null}
@@ -742,6 +763,14 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
           define={define}
           onMark={(c, style) => void mark(pending.pieces, c, style)}
           onNote={() => quoteToNotes(pending.pieces)}
+          onConnect={onConnect && (() => {
+            const passages = pending.pieces.flatMap(({ page, start, end }) => {
+              const text = pages[page - 1]?.text.text;
+              return text ? [{ id: crypto.randomUUID(), page, ...makeAnchor(text, start, end) }] : [];
+            });
+            if (passages.length) onConnect(passages);
+            dismissSelection();
+          })}
           onCopy={copySelection}
           onDismiss={dismissSelection}
         />

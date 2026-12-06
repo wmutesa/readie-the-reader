@@ -1,8 +1,8 @@
 import type { Database } from "./database";
 import { LIBRARY_STORES } from "./library";
-import { libraryFileInfo, type ReadieSchema } from "./schema";
+import { CONNECTION_COLORS, CONNECTION_TYPES, READING_PRIORITIES, READING_STATUSES, libraryFileInfo, type ReadieSchema } from "./schema";
 
-const backupStores = ["readerFiles", "highlights", "readerNotes", "summaries", "drawings", "notebooks", "markImports"] as const;
+const backupStores = ["readerFiles", "highlights", "readerNotes", "summaries", "drawings", "notebooks", "markImports", "research"] as const;
 type BackupStore = (typeof backupStores)[number];
 type Library = { [K in BackupStore]: ReadieSchema[K][] };
 
@@ -30,6 +30,16 @@ const validate: Record<BackupStore, (row: Record<string, unknown>) => boolean> =
   drawings: (row) => numbers(row, "page", "width", "createdAt") && oneOf(row.tool, "pen", "marker") && isColor(row.color) && isTone(row.tone)
     && Array.isArray(row.points) && row.points.every((point) => Array.isArray(point) && point.length === 2 && point.every(finite)),
   notebooks: (row) => strings(row, "text") && finite(row.updatedAt) && row.id === row.fileId,
+  research: (row) => row.id === row.fileId && strings(row, "reviewDate")
+    && oneOf(row.status, ...READING_STATUSES) && oneOf(row.priority, ...READING_PRIORITIES)
+    && Array.isArray(row.tags) && row.tags.every((tag) => typeof tag === "string")
+    && Array.isArray(row.resources) && row.resources.every((id) => typeof id === "string")
+    && Array.isArray(row.passages) && row.passages.every((item) => record(item) && strings(item, "id", "quote", "prefix", "suffix") && numbers(item, "page", "start", "end"))
+    && Array.isArray(row.connections) && row.connections.every((item) => record(item)
+      && strings(item, "id", "from", "to", "marker") && typeof item.dashed === "boolean"
+      && oneOf(item.relation, ...CONNECTION_TYPES) && oneOf(item.color, ...CONNECTION_COLORS))
+    && Array.isArray(row.activity) && row.activity.every((item) => record(item) && strings(item, "id", "text")
+      && finite(item.at) && oneOf(item.kind, "change", "note")),
   markImports: (row) => finite(row.importedAt),
 };
 
@@ -91,7 +101,7 @@ function parseLibrary(text: string): Library {
   const files = new Set<string>();
   const data = input.data;
   const entries = backupStores.map((store) => {
-    const rows = data[store];
+    const rows = store === "research" && data[store] === undefined ? [] : data[store];
     if (!Array.isArray(rows)) throw invalid();
     const seen = new Set<string>();
     const decoded = rows.map((row: unknown) => {

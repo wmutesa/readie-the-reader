@@ -1,6 +1,7 @@
-import { Bookmark, BookOpen, FileText, Library, Search, type LucideIcon } from "lucide-react";
+import { Archive, Bookmark, BookOpen, FileText, Library, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { LibraryFileInfo } from "@readie/storage";
+import type { Database, LibraryFileInfo, ReadieSchema, ResearchRecord } from "@readie/storage";
+import { ResearchInspector, type ResearchRequest } from "./ResearchInspector";
 import { usePref } from "./prefs";
 
 export type WorkspaceSection = "Reader" | "Library" | "Saved";
@@ -9,19 +10,33 @@ const isSavedList = (value: unknown): value is string[] => Array.isArray(value) 
 const title = (file: LibraryFileInfo) => file.name.replace(/\.pdf$/i, "");
 
 interface Props {
+  db: Database<ReadieSchema>;
   section: WorkspaceSection;
   onSection(section: WorkspaceSection): void;
   files: LibraryFileInfo[];
   recent?: { id: string; lastPage: number };
-  onOpen(id: string): void;
+  onOpen(id: string, page?: number): void;
+  records: ResearchRecord[];
+  onRecords(records: ResearchRecord[]): void;
+  inspection: ResearchRequest | null;
+  onInspect(request: ResearchRequest | null): void;
   account: ReactNode;
 }
 
-export function ReadingWorkspace({ section, onSection, files, recent, onOpen, account }: Props) {
+export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen, account, inspection, onInspect, records, onRecords }: Props) {
   const [saved, setSaved] = usePref("saved-documents", [], isSavedList);
   const [query, setQuery] = useState("");
-  const visible = files.filter((file) => (section !== "Saved" || saved.includes(file.id)) && file.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const continuing = files.find((file) => file.id === recent?.id);
+  const [archive, setArchive] = useState(false);
+  const byId = new Map(records.map((record) => [record.id, record]));
+  const visible = files.filter((file) => {
+    const record = byId.get(file.id);
+    return (section !== "Saved" || saved.includes(file.id))
+      && archive === (record?.status === "Archived")
+      && [file.name, ...(record?.tags ?? [])].some((value) => value.toLowerCase().includes(query.trim().toLowerCase()));
+  });
+  const current = files.find((file) => file.id === recent?.id);
+  const continuing = current && byId.get(current.id)?.status !== "Archived" ? current : undefined;
+  const inspected = files.find((file) => file.id === inspection?.id);
   function toggleSaved(id: string) {
     setSaved(saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id]);
   }
@@ -36,6 +51,7 @@ export function ReadingWorkspace({ section, onSection, files, recent, onOpen, ac
               <Icon size={17} aria-hidden="true" /> {item}
             </button>
           ))}
+          {section === "Reader" && current && <button type="button" onClick={() => onInspect({ id: current.id })}><SlidersHorizontal size={17} aria-hidden="true" /> Inspector</button>}
         </nav>
         {account}
       </aside>
@@ -43,9 +59,10 @@ export function ReadingWorkspace({ section, onSection, files, recent, onOpen, ac
         <main className="rd-workspace-library">
           <header>
             <h2>{section === "Library" ? "Your library" : "Saved documents"}</h2>
-            <label className="rd-workspace-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Search library" placeholder="Search documents" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+            <button className="rd-workspace-archive" type="button" aria-pressed={archive} onClick={() => setArchive(!archive)}><Archive size={16} /> Archive</button>
+            <label className="rd-workspace-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Search library" placeholder="Search titles and tags" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           </header>
-          {section === "Library" && continuing && recent && !query.trim() && (
+          {section === "Library" && continuing && recent && !archive && !query.trim() && (
             <section className="rd-workspace-continue" aria-label="Continue reading">
               <p>Continue reading</p>
               <h3>{title(continuing)}</h3>
@@ -66,17 +83,25 @@ export function ReadingWorkspace({ section, onSection, files, recent, onOpen, ac
                       <Bookmark size={17} aria-hidden="true" fill={saved.includes(file.id) ? "currentColor" : "none"} />
                     </button>
                   </div>
-                  <details>
-                    <summary>Document details</summary>
-                    <p>{(file.sourceType ?? "pdf").toUpperCase()} · {file.pageCount} pages · {new Date(file.addedAt).toLocaleDateString()}</p>
-                    {file.sourceUrl && /^https?:\/\//i.test(file.sourceUrl) && <a href={file.sourceUrl} target="_blank" rel="noopener noreferrer">Open original</a>}
-                  </details>
+                  <div className="rd-workspace-doc-meta">
+                    <span>{byId.get(file.id)?.status ?? "To read"} · {file.pageCount} pages</span>
+                    <button type="button" aria-label={`Inspect ${title(file)}`} onClick={() => onInspect({ id: file.id })}>Inspect</button>
+                  </div>
+                  {!!byId.get(file.id)?.tags.length && <ul className="rd-workspace-tags">
+                    {byId.get(file.id)?.tags.map((tag) => <li key={tag}>{tag}</li>)}
+                  </ul>}
                 </li>
               ))}
             </ul>
-          ) : <p>{query.trim() ? "No matching documents." : section === "Saved" ? "Bookmarked documents appear here." : "Open a document in Reader to add it to your library."}</p>}
+          ) : <p>{query.trim() ? "No matching documents." : archive ? "No archived documents." : section === "Saved" ? "Bookmarked documents appear here." : "Open a document in Reader to add it to your library."}</p>}
         </main>
       )}
+      {inspected && <ResearchInspector
+        key={`${inspected.id}:${inspection?.capture?.[0]?.id ?? ""}`}
+        db={db} file={inspected} files={files} records={records} capture={inspection?.capture}
+        onRecords={onRecords} onInspect={(id) => onInspect({ id })}
+        onRead={(id, page) => { onInspect(null); onOpen(id, page); }} onClose={() => onInspect(null)}
+      />}
     </>
   );
 }

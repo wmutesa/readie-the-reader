@@ -148,7 +148,44 @@ export function libraryFileInfo(file: ReaderFileRecord): LibraryFileInfo {
   };
 }
 
+export const READING_STATUSES = ["To read", "Reading", "Reviewed", "Archived"] as const;
+export const READING_PRIORITIES = ["Normal", "High", "Urgent"] as const;
+export const CONNECTION_COLORS = ["amber", "teal", "violet", "slate"] as const;
+export const CONNECTION_TYPES = ["Related", "Supports", "Contradicts", "Follow up"] as const;
+
+export interface ResearchPassage {
+  id: string;
+  page: number;
+  start: number;
+  end: number;
+  quote: string;
+  prefix: string;
+  suffix: string;
+}
+
+export interface ResearchRecord {
+  id: string;
+  fileId: string;
+  status: (typeof READING_STATUSES)[number];
+  priority: (typeof READING_PRIORITIES)[number];
+  reviewDate: string;
+  tags: string[];
+  resources: string[];
+  passages: ResearchPassage[];
+  connections: {
+    id: string;
+    from: string;
+    to: string;
+    relation: (typeof CONNECTION_TYPES)[number];
+    color: (typeof CONNECTION_COLORS)[number];
+    marker: string;
+    dashed: boolean;
+  }[];
+  activity: { id: string; at: number; text: string; kind: "change" | "note" }[];
+}
+
 export interface ReadieSchema {
+  research: ResearchRecord;
   fileInfo: LibraryFileInfo;
   readerFiles: ReaderFileRecord;
   highlights: HighlightRecord;
@@ -216,6 +253,7 @@ export const READIE_MIGRATIONS: readonly Migration<ReadieSchema>[] = [
     stores: { fileInfo: { key: "id", indexes: ["sourceUrl", "requestedUrl"] } },
     upgrade: (ctx) => ctx.copyMapped("readerFiles", "fileInfo", libraryFileInfo),
   },
+  { version: 9, stores: { research: { key: "id" } } },
 ];
 
 export function openReadieDatabase(appId: AppId): Database<ReadieSchema> {

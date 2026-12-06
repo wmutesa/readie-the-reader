@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openPdf, type PdfDocument, type PdfInfo } from "@readie/pdf";
-import { deleteLibraryFile, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
+import { deleteLibraryFile, libraryFileInfo, putLibraryFile, restoreLibrary, updateLastPage, type Database, type LibraryFileInfo, type ReadieSchema } from "@readie/storage";
 import type { Converted } from "./convert";
 import type { LoadedPage } from "./types";
 import { notesChanged } from "./notesFolder";
@@ -180,14 +180,13 @@ export function useDocument(db: Database<ReadieSchema>) {
         const id = crypto.randomUUID();
         const addedAt = Date.now();
         const pageCount = doc.numPages;
-        const saved = await guardWrite(() =>
-          putLibraryFile(db, {
-            id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
-            sourceType: converted.sourceType, sourceUrl: converted.sourceUrl, requestedUrl,
-          }),
-        );
+        const record = {
+          id, name: converted.name, data: converted.data, pageCount, lastPage: 1, addedAt,
+          sourceType: converted.sourceType, sourceUrl: converted.sourceUrl, requestedUrl,
+        };
+        const saved = await guardWrite(() => putLibraryFile(db, record));
         if (!saved) throw Object.assign(new Error("storage full"), { name: "QuotaExceededError" });
-        setFiles((prev) => [{ id, name: converted.name, addedAt, sourceType: converted.sourceType, pageCount }, ...prev]);
+        setFiles((prev) => [libraryFileInfo(record), ...prev]);
         return { id, doc };
       } catch (error) {
         void doc.destroy().catch(() => undefined);

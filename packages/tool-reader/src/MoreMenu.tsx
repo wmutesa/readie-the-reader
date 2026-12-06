@@ -7,13 +7,14 @@ import { isDesktop } from "@readie/desktop";
 
 export type Theme = "light" | "dark" | "system";
 
-export type ExportFormat = "annotated" | "original" | "notes-pdf" | "notes-word" | "notes-gdocs";
+export type ExportFormat = "annotated" | "original" | "notes-pdf" | "notes-word" | "notes-gdocs" | "notes-markdown";
 
 /** The main export formats, everywhere in the app: PDF, Word and Google Docs. */
 export const EXPORTS: { format: ExportFormat; label: string; hint: string }[] = [
   { format: "notes-pdf", label: "Notes as PDF", hint: "Your notes, summaries and marked passages" },
   { format: "notes-word", label: "Notes as Word (.docx)", hint: "Opens in Word, Pages and LibreOffice" },
   { format: "notes-gdocs", label: "Notes for Google Docs", hint: "A .docx file: upload it to Google Drive and open it with Google Docs" },
+  { format: "notes-markdown", label: "Notes as Markdown", hint: "Portable notes and a report of your saved connections" },
   { format: "annotated", label: "Document as PDF, with my marks", hint: "Highlights, lines, pen and marker drawn in; notes at the end" },
   { format: "original", label: "Document as PDF, as imported", hint: "Without any marks" },
 ];

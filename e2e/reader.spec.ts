@@ -1692,3 +1692,77 @@ test("on a phone the toolbar is one row, and single and two-page reading are in 
   await expect(page.getByRole("menuitemradio", { name: "Single page" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
 });
+
+test("captures research connections, links library resources and exports a Markdown report", async ({ page }) => {
+  await openSample(page);
+  for (const phrase of ["quick brown", "lazy dog"]) {
+    await selectPhrase(page, phrase);
+    await page.getByRole("button", { name: "Connect", exact: true }).click();
+    const inspector = page.getByRole("dialog", { name: "sample" });
+    await inspector.getByRole("button", { name: "Save selected text" }).click();
+    await expect(inspector.getByRole("button", { name: "Save selected text" })).toHaveCount(0);
+    if (phrase === "quick brown") await page.keyboard.press("Escape");
+  }
+  const inspector = page.getByRole("dialog", { name: "sample" });
+  await inspector.getByRole("combobox", { name: "From", exact: true }).selectOption({ index: 1 });
+  await inspector.getByRole("combobox", { name: "To", exact: true }).selectOption({ index: 2 });
+  await inspector.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("Supports");
+  await inspector.getByRole("combobox", { name: "Color", exact: true }).selectOption("teal");
+  await inspector.getByLabel("Emoji or short label").fill("💡");
+  await inspector.getByLabel("Dashed connector").check();
+  await inspector.getByRole("button", { name: "Save connection" }).click();
+  await expect(inspector.getByText("Connected two passages · Supports.")).toBeVisible();
+  await inspector.getByRole("combobox", { name: "Status", exact: true }).selectOption("Reviewed");
+  await inspector.getByLabel("Tags").fill("Methods, Evidence");
+  await inspector.getByRole("button", { name: "Save properties" }).click();
+  await expect(inspector.getByText(/Status changed to Reviewed/)).toBeVisible();
+  await inspector.getByLabel("Reading log").fill("The second passage supports the first.");
+  await inspector.getByRole("button", { name: "Add to reading log" }).click();
+  await expect(inspector.getByText("The second passage supports the first.", { exact: true })).toBeVisible();
+  await inspector.getByRole("button", { name: "Connection map" }).click();
+  await expect(inspector.getByText("💡 Supports")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".rd-passage-mark--dashed")).toHaveCount(2);
+
+  const notesButton = page.getByRole("button", { name: "Notes", exact: true });
+  if ((await notesButton.getAttribute("aria-pressed")) !== "true") await notesButton.click();
+  await notesPanel(page).getByLabel("Reading templates").click();
+  await page.getByRole("button", { name: "Argument map", exact: true }).click();
+  await expect(notesPage(page)).toContainText("Counterarguments");
+
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: /Notes as Markdown/ }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("sample - notes.md");
+  const report = fs.readFileSync((await download.path())!, "utf8");
+  expect(report).toContain("Counterarguments");
+  expect(report).toContain("💡 Supports · teal, dashed");
+  expect(report).toContain("Status: Reviewed");
+
+  await page.locator("input[type=file]").first().setInputFiles({ name: "Resource.pdf", mimeType: "application/pdf", buffer: fs.readFileSync(SAMPLE) });
+  await expect.poll(async () => (await stored(page, "readerFiles")).length).toBe(2);
+  await page.getByRole("navigation", { name: "Workspace views" }).getByRole("button", { name: "Library" }).click();
+  await page.getByRole("button", { name: "Inspect sample" }).click();
+  await inspector.getByRole("combobox", { name: "Library document", exact: true }).selectOption({ label: "Resource" });
+  await inspector.getByRole("button", { name: "Link document" }).click();
+  await inspector.getByRole("button", { name: "Resource", exact: true }).click();
+  const resource = page.getByRole("dialog", { name: "Resource" });
+  await resource.getByRole("button", { name: "Connection map" }).click();
+  await expect(resource.getByRole("heading", { name: "Backlinks" })).toBeVisible();
+  await resource.getByRole("button", { name: "sample" }).click();
+  await inspector.getByRole("combobox", { name: "Status", exact: true }).selectOption("Archived");
+  await inspector.getByRole("button", { name: "Save properties" }).click();
+  await expect(inspector.getByText("Status changed to Archived.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Inspect sample" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Inspect sample" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("navigation", { name: "Workspace views" }).getByRole("button", { name: "Library" }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search library" }).fill("evidence");
+  await page.getByRole("button", { name: "Inspect sample" }).click();
+  await expect(inspector.getByRole("combobox", { name: "Status" })).toHaveValue("Archived");
+  await expect(inspector.getByText("The second passage supports the first.", { exact: true })).toBeVisible();
+});

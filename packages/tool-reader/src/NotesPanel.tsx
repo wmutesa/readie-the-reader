@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
-import { CircleHelp, Download, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
+import { CircleHelp, Download, FileText, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
 import { NotesGuide } from "./NotesGuide";
 import { NotesEditor, type NotesEditorHandle, type QuoteRequest } from "./NotesEditor";
 import { NOTES_TEMPLATE_HTML, notesPlainText, notesToHtml } from "./notesDoc";
@@ -62,6 +62,12 @@ export interface NotesPanelProps {
   onClose(): void;
 }
 
+const NOTE_TEMPLATES = [
+  ["Paper review", NOTES_TEMPLATE_HTML],
+  ["Argument map", "<h3>Central claim</h3><p><br></p><h3>Supporting evidence</h3><p><br></p><h3>Counterarguments</h3><p><br></p><h3>What would change my mind?</h3><p><br></p>"],
+  ["Compare sources", "<h3>Shared question</h3><p><br></p><h3>Where the sources agree</h3><p><br></p><h3>Where they differ</h3><p><br></p><h3>Next source to check</h3><p><br></p>"],
+] as const;
+
 const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 
 /** The notes: docked at the side, or floating over the page (drag it by its header, resize it from the corner). */
@@ -75,9 +81,9 @@ export function NotesPanel(props: NotesPanelProps) {
     writePref("notes-guide-seen", true);
     requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>(".rd-notes-page")?.focus());
   };
-  const useFormat = () => {
+  const insertTemplate = (template: string = NOTES_TEMPLATE_HTML) => {
     const current = notesToHtml(text);
-    onText(current.trim() === "" ? NOTES_TEMPLATE_HTML : `${current}<hr>${NOTES_TEMPLATE_HTML}`);
+    onText(current.trim() === "" ? template : `${current}<hr>${template}`);
     closeGuide();
   };
   const panelRef = useRef<HTMLElement>(null);
@@ -153,6 +159,15 @@ export function NotesPanel(props: NotesPanelProps) {
       <button type="button" className="rd-icon" aria-label="How to take good notes" title="How to take good notes" aria-pressed={guide} onClick={() => (guide ? closeGuide() : setGuide(true))}>
         <CircleHelp size={16} aria-hidden="true" />
       </button>
+      <details className="rd-notes-templates">
+        <summary className="rd-icon" aria-label="Reading templates" title="Reading templates"><FileText size={16} aria-hidden="true" /></summary>
+        <div>
+          {NOTE_TEMPLATES.map(([label, template]) => <button key={label} type="button" disabled={!ready} onClick={(event) => {
+            event.currentTarget.closest("details")?.removeAttribute("open");
+            insertTemplate(template);
+          }}>{label}</button>)}
+        </div>
+      </details>
       <button type="button" className="rd-icon" aria-label="Download notes as PDF" title="Download notes as PDF" onClick={onDownload}>
         <Download size={16} aria-hidden="true" />
       </button>
@@ -232,7 +247,7 @@ export function NotesPanel(props: NotesPanelProps) {
       </header>
 
       <div className="rd-panel-body rd-notes-doc">
-        {guide && <NotesGuide empty={text.trim() === ""} onUseFormat={useFormat} onClose={closeGuide} />}
+        {guide && <NotesGuide empty={text.trim() === ""} onUseFormat={() => insertTemplate()} onClose={closeGuide} />}
         <div hidden={guide} className="rd-notes-body">
           <NotesEditor formatHost={guide ? null : props.formatHost} editorRef={props.editorRef} onFocus={props.onEditorFocus} value={text} ready={ready} onChange={onText} quoteRequest={quoteRequest} />
         </div>
