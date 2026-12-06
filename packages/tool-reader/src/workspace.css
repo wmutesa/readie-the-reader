@@ -135,11 +135,7 @@
   .rd-workspace .rd-toolbar .rd-search:focus-within input { width: min(200px, 45vw); }
 }
 
-/* Desktop window and pane chrome. Reader controls remain native controls inside the frame. */
-.rd-workspace-shell { height: 100%; min-height: 0; }
-.rd-workspace-frame { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.rd-workspace-window-bar { display: none; }
-.rd-workspace-frame > .rd-workspace { flex: 1; height: auto; min-height: 0; }
+/* Desktop pane layout. */
 .rd-reading-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; position: relative; }
 .rd-reference-reader { flex-direction: row; }
 .rd-reference-reader .rd-reading-main { container: readie-viewer / inline-size; }
@@ -176,22 +172,6 @@
 .rd-transcript-text { white-space: pre-line; font: 1.25em/1.55 var(--pr-font); }
 
 @media (min-width: 1180px) {
-  .rd-workspace-shell {
-    display: grid; place-items: center; padding: min(9vh, 122px) 1.6vw;
-    background: radial-gradient(circle, #a5a5a5 1px, transparent 1.5px) 0 0 / 45px 45px, #f4f4f4;
-  }
-  .rd-workspace-shell:has(.rd-workspace--dark) {
-    background: radial-gradient(circle, #515151 1px, transparent 1.5px) 0 0 / 45px 45px, #232323;
-  }
-  .rd-workspace-frame {
-    width: min(100%, 1770px); max-height: 1140px; padding: 0 9px 9px;
-    border: 1px solid #dadddf; border-radius: 26px; background: #eff0f1; box-shadow: 0 18px 40px #0001;
-  }
-  .rd-workspace-frame:has(.rd-workspace--dark) { border-color: #454545; background: #303030; }
-  .rd-workspace-window-bar { min-height: 36px; display: flex; align-items: center; gap: 9px; padding-inline: 10px; }
-  .rd-workspace-window-bar i { width: 13px; height: 13px; border-radius: 50%; background: #cdd0d2; }
-  .rd-workspace-frame:has(.rd-workspace--dark) .rd-workspace-window-bar i { background: #636363; }
-  .rd-workspace-frame > .rd-workspace { border: 1px solid var(--workspace-line); border-radius: 21px; overflow: hidden; }
   .rd-workspace .rd-workspace-nav { flex-basis: 15.7%; padding-block: 0 12px; gap: 12px; }
   .rd-workspace .rd-workspace-nav--compact { flex-basis: 62px; }
   .rd-workspace .rd-workspace-brand-row { min-height: 48px; margin-inline: -12px; padding: 0 12px; border-bottom: 1px solid var(--workspace-line); }

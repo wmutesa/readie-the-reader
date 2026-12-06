@@ -116,9 +116,6 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
 
   return (
     <>
-    <div className={webAccount ? "rd-workspace-shell" : undefined} style={webAccount ? undefined : { height: "100%" }}>
-    <div className={webAccount ? "rd-workspace-frame" : undefined} style={webAccount ? undefined : { height: "100%" }}>
-    <div className={webAccount ? "rd-workspace-window-bar" : undefined} hidden={!webAccount} aria-hidden="true"><i /><i /><i /></div>
     <div className={webAccount ? `rd-workspace${dark ? " rd-workspace--dark" : ""}` : undefined} style={webAccount ? undefined : { height: "100%" }}>
     {webAccount && <ReadingWorkspace db={db} inspection={inspection} onInspect={setInspection} records={research} onRecords={setResearch} section={section} onSection={setSection} files={library.files} recent={library.active && position?.id === library.active.id ? position : library.active ?? undefined} onOpen={openFromWorkspace} account={webAccount} />}
     {researchError && <p className="rd-warn" role="alert">Research records couldn’t be loaded.</p>}
@@ -179,8 +176,6 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
         />
       }
     />
-    </div>
-    </div>
     </div>
     </div>
     <Tour
