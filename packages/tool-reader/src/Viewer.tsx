@@ -168,6 +168,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     const lastPage = lastPageRef.current;
     const frame = requestAnimationFrame(() => {
       if (lastPage > 1) scrollToPage(rootRef.current, lastPage);
+      else rootRef.current?.scrollTo({ top: 0 });
       restoredRef.current = true;
     });
     return () => cancelAnimationFrame(frame);

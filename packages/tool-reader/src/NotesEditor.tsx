@@ -1,7 +1,8 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { Bold, Eraser, Heading, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Minus, Redo2, SquareDashed, Strikethrough, Underline, Undo2 } from "lucide-react";
+import { Bold, Eraser, Heading, Highlighter, Type, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Minus, Redo2, SquareDashed, Strikethrough, Underline, Undo2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { ColorTone, HighlightColor } from "@readie/storage";
+import { usePopover } from "./popover";
 import { findMatches } from "./search";
 import type { Tool } from "./tools";
 import { fillColor, HIGHLIGHT_COLOR_NAMES, HIGHLIGHT_COLORS, INK_COLORS, STRONG_COLORS } from "./colors";
@@ -143,6 +144,8 @@ function toggleHighlight(color?: string) {
 export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, editorRef, onFocus }: NotesEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [moreColors, setMoreColors] = useState(false);
+  const popover = usePopover();
+  const [formatGroup, setFormatGroup] = useState<"text" | "highlight" | "paragraph" | "all">("text");
   // The last HTML this editor produced: the page is only re-filled when the notes change from outside.
   const emitted = useRef<string | null>(null);
   // Where the caret was, so a quoted passage lands where the reader was writing.
@@ -413,8 +416,29 @@ export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, 
     </button>
   );
 
+  const groupButton = (group: typeof formatGroup, label: string, icon: ReactNode) => (
+    <button type="button" className={`rd-icon rd-notes-group-button rd-notes-group--${group}`}
+      aria-label={label} title={label} aria-expanded={popover.open && formatGroup === group}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => {
+        popover.setOpen(!popover.open || formatGroup !== group);
+        setFormatGroup(group);
+      }}>
+      <span aria-hidden="true">{icon}</span>
+    </button>
+  );
+
   const formatting = (
-      <div className="rd-notes-toolbar" role="toolbar" aria-label="Formatting">
+    <div className="rd-notes-toolbar rd-popover-anchor" role="toolbar" aria-label="Formatting" ref={popover.ref}>
+      <div className="rd-segmented rd-notes-group-buttons">
+        {groupButton("text", "Notes text formatting", <Type size={16} />)}
+        {groupButton("highlight", "Notes highlights", <Highlighter size={16} />)}
+        {groupButton("paragraph", "Notes paragraph formatting", <List size={16} />)}
+        {groupButton("all", "Notes formatting", <Type size={16} />)}
+      </div>
+      {popover.open && (
+        <div className="rd-popover rd-notes-format-pop" role="group" aria-label="Note formatting controls">
+          {(formatGroup === "text" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Text">
         <button type="button" className="rd-icon rd-notes-tool" aria-label="Undo" title="Undo (Ctrl/⌘Z)" onMouseDown={(e) => e.preventDefault()} onClick={() => moveHistory("undo")}>
           <Undo2 size={15} aria-hidden="true" />
         </button>
@@ -425,7 +449,8 @@ export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, 
         {tool("Italic", <Italic size={15} aria-hidden="true" />, () => command("italic"), "⌘I")}
         {tool("Underline", <Underline size={15} aria-hidden="true" />, () => command("underline"), "Ctrl/⌘U")}
         {tool("Strikethrough", <Strikethrough size={15} aria-hidden="true" />, () => command("strikeThrough"))}
-        <span className="rd-notes-sep" aria-hidden="true" />
+          </div>}
+          {(formatGroup === "highlight" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Highlight colors">
         {(moreColors ? HIGHLIGHT_COLOR_NAMES : NOTE_COLORS).flatMap((color) =>
           (["light", "solid"] as const).map((tone) => {
             const fill = tone === "light" ? HIGHLIGHT_COLORS[color] : STRONG_COLORS[color];
@@ -444,25 +469,28 @@ export function NotesEditor({ value, ready, onChange, quoteRequest, formatHost, 
             );
           }),
         )}
-        <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Clear note highlight", <Eraser size={15} aria-hidden="true" />, () => toggleHighlight())}
         <button type="button" aria-expanded={moreColors} onMouseDown={(e) => e.preventDefault()} onClick={() => setMoreColors((open) => !open)}>
           {moreColors ? "Hide highlight palette" : "Highlight palette"}
         </button>
+          </div>}
+          {(formatGroup === "paragraph" || formatGroup === "all") && <div className="rd-note-format-group" role="group" aria-label="Paragraph">
         {tool("Heading", <Heading size={15} aria-hidden="true" />, () => command("formatBlock", "h3"), "# then space")}
-        <span className="rd-notes-sep" aria-hidden="true" />
         {tool("Bullets", <List size={15} aria-hidden="true" />, () => command("insertUnorderedList"), "- then space")}
         {tool("Numbering", <ListOrdered size={15} aria-hidden="true" />, () => command("insertOrderedList"), "1. then space")}
         {tool("Decrease indent", <IndentDecrease size={15} aria-hidden="true" />, () => command("outdent"), "Shift+Tab")}
         {tool("Increase indent", <IndentIncrease size={15} aria-hidden="true" />, () => command("indent"), "Tab")}
         {tool("Box", <SquareDashed size={15} aria-hidden="true" />, () => command("formatBlock", "blockquote"), "> then space")}
         {tool("Divider", <Minus size={15} aria-hidden="true" />, () => command("insertHorizontalRule"))}
-      </div>
+          </div>}
+        </div>
+      )}
+    </div>
   );
 
   return (
     <div className="rd-notes-editor">
-      {formatHost ? createPortal(formatting, formatHost) : formatting}
+      {formatHost && createPortal(formatting, formatHost)}
       <div className="rd-notes-paper">
         <div
           ref={ref}

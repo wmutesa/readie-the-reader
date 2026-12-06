@@ -376,6 +376,7 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
             ) : (
               <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} dark={p.dark} />
             )}
+            {p.notesOpen && <div className="rd-toolbar-notes" ref={notesFormatHost} />}
           </div>
 
           <div className="rd-toolbar-group rd-toolbar-end">
@@ -479,7 +480,6 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
           </button>
         </div>
       )}
-      {p.notesOpen && p.hasPages && !collapsed && <div className="rd-toolbar-notes" ref={notesFormatHost} />}
     </header>
   );
 }
