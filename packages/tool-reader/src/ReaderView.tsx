@@ -12,6 +12,8 @@ import { TabSourceDialog } from "./TabSourceDialog";
 import { tabSource } from "./tabSource";
 import { ReadingWorkspace, type WorkspaceSection } from "./ReadingWorkspace";
 import type { ResearchRequest } from "./ResearchInspector";
+import { updateResearch } from "./research";
+import { WorkspaceHeader } from "./WorkspaceHeader";
 import { Viewer } from "./Viewer";
 import "./reader.css";
 import "./workspace.css";
@@ -114,6 +116,9 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
 
   return (
     <>
+    <div className={webAccount ? "rd-workspace-shell" : undefined} style={webAccount ? undefined : { height: "100%" }}>
+    <div className={webAccount ? "rd-workspace-frame" : undefined} style={webAccount ? undefined : { height: "100%" }}>
+    <div className={webAccount ? "rd-workspace-window-bar" : undefined} hidden={!webAccount} aria-hidden="true"><i /><i /><i /></div>
     <div className={webAccount ? `rd-workspace${dark ? " rd-workspace--dark" : ""}` : undefined} style={webAccount ? undefined : { height: "100%" }}>
     {webAccount && <ReadingWorkspace db={db} inspection={inspection} onInspect={setInspection} records={research} onRecords={setResearch} section={section} onSection={setSection} files={library.files} recent={library.active && position?.id === library.active.id ? position : library.active ?? undefined} onOpen={openFromWorkspace} account={webAccount} />}
     {researchError && <p className="rd-warn" role="alert">Research records couldn’t be loaded.</p>}
@@ -123,6 +128,10 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
       key={library.active?.id ?? "none"}
       db={db}
       workspace={!!webAccount}
+      workspaceHeader={webAccount && <WorkspaceHeader files={library.files.filter((file) => !research.some((record) => record.id === file.id && record.status === "Archived"))} activeId={activeId} onOpen={openFromWorkspace} />}
+      onResearchEntry={webAccount && activeId ? async (entry) => {
+        setResearch(await updateResearch(db, activeId, (current) => current, entry, "note"));
+      } : undefined}
       onInspect={webAccount && activeId ? () => setInspection({ id: activeId }) : undefined}
       research={research.find((row) => row.id === library.active?.id)}
       jump={jump?.id === library.active?.id ? jump : undefined}
@@ -170,6 +179,8 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
         />
       }
     />
+    </div>
+    </div>
     </div>
     </div>
     <Tour

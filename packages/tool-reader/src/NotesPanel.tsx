@@ -47,6 +47,7 @@ const isFrame = (v: unknown): v is Frame =>
   typeof v === "object" && v !== null && ["x", "y", "width", "height"].every((k) => Number.isFinite((v as Record<string, unknown>)[k]));
 
 export interface NotesPanelProps {
+  showFooter?: boolean;
   companion?: { view: CompanionView; onView(view: CompanionView): void; contents?: ReactNode };
   zoom: number;
   formatHost: HTMLElement | null;
@@ -264,7 +265,7 @@ export function NotesPanel(props: NotesPanelProps) {
         <div hidden={guide} className="rd-notes-body">
           <NotesEditor formatHost={guide || !showingNotes ? null : props.formatHost} editorRef={props.editorRef} onFocus={props.onEditorFocus} value={text} ready={ready} onChange={onText} quoteRequest={quoteRequest} />
         </div>
-        <p className="rd-notes-foot">{words(notesPlainText(text))} {words(notesPlainText(text)) === 1 ? "word" : "words"} · saves as you type</p>
+        {props.showFooter !== false && <p className="rd-notes-foot">{words(notesPlainText(text))} {words(notesPlainText(text)) === 1 ? "word" : "words"} · saves as you type</p>}
       </div>
     </section>
   );

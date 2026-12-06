@@ -263,6 +263,8 @@ export interface ToolbarProps {
   onTour(): void;
   onNotesFolder?(): void;
   hasPages: boolean;
+  documentView?: React.ReactNode;
+  researchToggle?: React.ReactNode;
   textView?: boolean;
   thumbsOpen: boolean;
   onThumbs(): void;
@@ -434,6 +436,8 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
                 </>
               )}
             </form>
+            {p.documentView}
+            {p.researchToggle}
             <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={p.notesOpen} onClick={p.onNotes}>
               <StickyNote size={17} aria-hidden="true" />
             </button>

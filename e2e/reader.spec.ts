@@ -74,6 +74,12 @@ async function writeNote(page: Page, phrase: string, text: string) {
 test.beforeEach(async ({ page }, info) => {
   // The guided tour opens by itself for new users; most tests start as returning users.
   if (!info.title.includes("tour")) await page.addInitScript(() => localStorage.setItem("readie:tour-done", "true"));
+  if (!info.title.includes("desktop reference workspace")) {
+    await page.addInitScript(() => {
+      localStorage.setItem("readie:notes-open", "true");
+      localStorage.setItem("readie:workspace-research-open", "false");
+    });
+  }
   if (!info.title.includes("good notes")) await page.addInitScript(() => localStorage.setItem("readie:notes-guide-seen", "true"));
   await page.goto("http://localhost:5175/app/");
   await page.evaluate(() => {
@@ -217,6 +223,7 @@ for (const { phrase, from, to } of PRINTED) {
 // Courier 12pt: every letter is 7.2pt wide. "code = x + y * z;" starts at x = 72pt on page 2.
 test("monospace text is exact too", async ({ page }) => {
   await openSample(page);
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
   const expected = async () => {
@@ -694,23 +701,20 @@ test("a file that is not a PDF is refused and not saved", async ({ page }) => {
   expect(await stored(page, "readerFiles")).toHaveLength(0);
 });
 
-test("the reading footer jumps to a page and reports the reading position", async ({ page }) => {
+test("the web reader jumps to a page from the toolbar without a footer", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await openSample(page);
-  const footer = page.getByRole("contentinfo", { name: "Reading status" });
-  await expect(footer).toBeInViewport({ ratio: 1 });
-  await expect(footer.getByRole("status")).toHaveText("Local library");
-  await footer.getByRole("button", { name: "Go to page, currently 1 of 3" }).click();
-  const pageNumber = footer.getByRole("spinbutton", { name: "Page to go to" });
-  await expect(pageNumber).toBeFocused();
+  await expect(page.getByRole("contentinfo", { name: "Reading status" })).toHaveCount(0);
+  const pageNumber = page.getByLabel("Page", { exact: true });
   await pageNumber.fill("2");
   await pageNumber.press("Enter");
-  await expect(footer.getByRole("button", { name: "Go to page, currently 2 of 3" })).toBeFocused();
   await expect(page.locator('[data-page="2"]')).toBeInViewport();
+  await expect(pageNumber).toHaveValue("2");
 });
 
 test("it reopens on the page where you stopped", async ({ page }) => {
   await openSample(page);
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await expect(page.getByLabel("Page", { exact: true })).toHaveValue("2");
   await expect.poll(async () => (await stored<{ lastPage: number }>(page, "readerFiles"))[0]?.lastPage).toBe(2);
@@ -769,6 +773,7 @@ test("the eraser removes marks it passes over; Clear page and Clear all clean ev
   expect(await savedNotes(page)).toContain("keep me");
 
   // Clear all pages removes strokes on every page too.
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 2" }).click();
   await page.getByRole("button", { name: "Pen", exact: true }).click();
   const p2 = (await page.locator('[data-page="2"]').boundingBox())!;
@@ -946,14 +951,15 @@ test("opens files, links and sample with IndexedDB missing and backs up session 
     await phone.getByRole("button", { name: "Notes", exact: true }).tap();
     await notesPage(phone).fill("Temporary notes worth keeping");
 
-    const footer = phone.getByRole("contentinfo", { name: "Reading status" });
-    await expect(footer.getByRole("status")).toHaveText("Temporary session");
+    await expect(phone.getByRole("contentinfo", { name: "Reading status" })).toHaveCount(0);
+    await phone.getByRole("button", { name: "More", exact: true }).tap();
     const [download] = await Promise.all([
       phone.waitForEvent("download"),
-      footer.getByRole("button", { name: "Download library backup" }).tap(),
+      phone.getByRole("menuitem", { name: /Download library backup/ }).tap(),
     ]);
     const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
-    expect(await zip.file("Readie Notes.txt")?.async("string")).toContain("Temporary notes worth keeping");
+    const backup = await zip.file("Restore in Readie.readie-backup")?.async("string");
+    expect(backup).toContain("Temporary notes worth keeping");
 
     await phone.reload();
     await expect(phone.getByRole("main").getByRole("button", { name: "Try a sample paper" })).toBeVisible();
@@ -1337,6 +1343,7 @@ test("large documents open at once and fill in; far pages stay light", async ({ 
   await openSample(page);
   // Pages near the window get their text layer; a page further down gets it when you scroll to it.
   await expect(page.locator('[data-page="1"] .rd-textlayer span').first()).toBeVisible();
+  if (await page.getByRole("button", { name: "Show pages" }).isVisible()) await page.getByRole("button", { name: "Show pages" }).click();
   await page.getByRole("button", { name: "Go to page 3" }).click();
   await expect(page.locator('[data-page="3"] .rd-textlayer span').first()).toBeAttached();
   // The page box always counts the whole document.
@@ -1445,14 +1452,12 @@ test("the reader toolbar formats and searches notes while keeping PDF marks sepa
   const notes = notesPage(page);
   const toolbar = page.getByRole("banner");
   await expect(toolbar.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
-  const textTools = await toolbar.getByRole("button", { name: "Notes text formatting" }).boundingBox();
-  const more = await toolbar.getByRole("button", { name: "More", exact: true }).boundingBox();
-  expect(Math.abs(textTools!.y - more!.y)).toBeLessThan(8);
+  await expect(toolbar.getByRole("button", { name: /^Notes (text )?formatting$/ }).filter({ visible: true })).toBeVisible();
   await expect(notesPanel(page).getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
   await expect.poll(async () => {
     const panelTop = (await notesPanel(page).boundingBox())!.y;
-    const pageTop = (await page.locator(".rd-sheet").first().boundingBox())!.y;
-    return Math.abs(panelTop - pageTop);
+    const header = (await page.locator(".rd-workspace-header").boundingBox())!;
+    return Math.abs(panelTop - (header.y + header.height));
   }).toBeLessThanOrEqual(1);
   await notes.fill("A passage in the notes.");
   await notes.press("ControlOrMeta+a");
@@ -1805,4 +1810,32 @@ test("keeps the library, paper, and notebook side by side and switches between r
   await expect(notesPage(page)).toBeVisible();
   await library.getByRole("button", { name: "Collapse library sidebar" }).click();
   await expect(library.getByRole("button", { name: "Expand library sidebar" })).toBeVisible();
+});
+
+test("desktop reference workspace saves research beside PDF, plain text, and expanded notes", async ({ page }) => {
+  await page.setViewportSize({ width: 1824, height: 1368 });
+  await openSample(page);
+  const research = page.getByRole("complementary", { name: "Document research" });
+  await expect(research).toBeVisible();
+  await expect(notesPanel(page)).toHaveCount(0);
+  await expect(page.locator(".rd-reader-footer")).toHaveCount(0);
+  await research.getByRole("textbox", { name: "Write a research entry" }).fill("Compare the measurements on page two.");
+  await research.getByRole("button", { name: "Save research entry" }).click();
+  await expect(research.getByText("Compare the measurements on page two.")).toBeVisible();
+  await page.getByRole("button", { name: "Plain text", exact: true }).click();
+  await expect(page.locator(".rd-transcript-text").first()).toBeVisible();
+  await page.getByRole("button", { name: "Paper", exact: true }).click();
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(notesPanel(page)).toBeVisible();
+  await expect(notesPanel(page).locator(".rd-notes-foot")).toHaveCount(0);
+  const notebook = (await notesPanel(page).boundingBox())!;
+  const panel = (await research.boundingBox())!;
+  expect(notebook.x + notebook.width).toBeLessThanOrEqual(panel.x + 1);
+  await page.getByRole("searchbox", { name: "Search workspace" }).fill("sample");
+  await expect(page.getByRole("button", { name: "sample", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await research.getByRole("button", { name: "Hide document research" }).click();
+  await expect(research).toHaveCount(0);
+  await page.getByRole("button", { name: "Show document research" }).click();
+  await expect(research.getByText("Compare the measurements on page two.")).toBeVisible();
 });

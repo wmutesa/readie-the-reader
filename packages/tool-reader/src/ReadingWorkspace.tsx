@@ -1,11 +1,11 @@
-import { Archive, Bookmark, BookOpen, FileText, Hash, Library, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Archive, Bookmark, House, FileText, ChevronDown, ChevronRight, Library, Plus, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { Database, LibraryFileInfo, ReadieSchema, ResearchRecord } from "@readie/storage";
 import { ResearchInspector, type ResearchRequest } from "./ResearchInspector";
 import { usePref } from "./prefs";
 
 export type WorkspaceSection = "Reader" | "Library" | "Saved";
-const sections: [WorkspaceSection, LucideIcon][] = [["Reader", BookOpen], ["Library", Library], ["Saved", Bookmark]];
+const sections: [WorkspaceSection, LucideIcon][] = [["Reader", House], ["Library", Library], ["Saved", Bookmark]];
 const isSavedList = (value: unknown): value is string[] => Array.isArray(value) && value.every((id) => typeof id === "string");
 const title = (file: LibraryFileInfo) => file.name.replace(/\.pdf$/i, "");
 
@@ -56,7 +56,7 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
     <>
       <aside className={`rd-workspace-nav${railOpen ? "" : " rd-workspace-nav--compact"}`} aria-label="Reading workspace">
         <div className="rd-workspace-brand-row">
-          <strong className="rd-workspace-brand"><img src="/favicon-r-32.png" alt="" /><span>Readie</span></strong>
+          <div className="rd-workspace-brand-row-account">{account}</div>
           <button type="button" className="rd-workspace-rail-toggle" aria-label={railOpen ? "Collapse library sidebar" : "Expand library sidebar"} aria-expanded={railOpen} onClick={() => setRailOpen(!railOpen)}>
             {railOpen ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}
           </button>
@@ -64,7 +64,7 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
         <nav aria-label="Workspace views">
           {sections.map(([item, Icon]) => (
             <button key={item} type="button" aria-current={item === section ? "page" : undefined} aria-label={item} title={item} onClick={() => onSection(item)}>
-              <Icon size={17} aria-hidden="true" /> <span>{item}</span>
+              <Icon size={17} aria-hidden="true" /> <span>{item === "Reader" ? "Home" : item}</span>
             </button>
           ))}
           {section === "Reader" && current && <button type="button" aria-label="Inspector" title="Inspector" onClick={() => onInspect({ id: current.id })}><SlidersHorizontal size={17} aria-hidden="true" /> <span>Inspector</span></button>}
@@ -74,9 +74,11 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
             <label className="rd-workspace-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label="Find a library document" placeholder="Find in library" value={railQuery} onChange={(event) => setRailQuery(event.target.value)} /></label>
             {topics.length > 0 && (
               <section aria-label="Topics" className="rd-workspace-topics">
-                <h2>Topics</h2>
+                <h2>Themes {current && <button type="button" aria-label="Edit document themes" onClick={() => onInspect({ id: current.id })}><Plus size={15} aria-hidden="true" /></button>}</h2>
                 {topics.map((tag) => (
-                  <button key={tag} type="button" aria-pressed={activeTopic === tag} onClick={() => setTopic(activeTopic === tag ? null : tag)}><Hash size={14} aria-hidden="true" /><span>{tag}</span></button>
+                  <button key={tag} type="button" aria-expanded={activeTopic === tag} onClick={() => setTopic(activeTopic === tag ? null : tag)}>
+                    {activeTopic === tag ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}<span>{tag}</span>
+                  </button>
                 ))}
               </section>
             )}
@@ -90,7 +92,6 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
             </section>
           </div>
         )}
-        {account}
       </aside>
       {section !== "Reader" && (
         <main className="rd-workspace-library">

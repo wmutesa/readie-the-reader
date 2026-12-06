@@ -1,3 +1,4 @@
+import { PanelRightOpen } from "lucide-react";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@readie/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema, ResearchPassage, ResearchRecord } from "@readie/storage";
@@ -6,6 +7,7 @@ import type { Point } from "./ink";
 import { docTitle as baseName, notesDocx, notesMarkdown, notesPdf } from "./notesDoc";
 import type { NotesEditorHandle, QuoteRequest } from "./NotesEditor";
 import { PaperTranscript } from "./PaperTranscript";
+import { ResearchSidebar } from "./ResearchSidebar";
 import { ReaderCompanion, type CompanionView } from "./ReaderCompanion";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
@@ -72,6 +74,8 @@ export interface ViewerProps {
   db: Database<ReadieSchema>;
   temporary: boolean;
   workspace?: boolean;
+  workspaceHeader?: ReactNode;
+  onResearchEntry?(entry: string): Promise<void>;
   onInspect?(): void;
   research?: ResearchRecord;
   jump?: { page: number };
@@ -106,7 +110,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, temporary, workspace, onInspect, research, jump, onConnect, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEntry, onInspect, research, jump, onConnect, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -130,7 +134,8 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
   const [eraserSize, setEraserSize] = usePref<EraserSize>("eraser-size", "medium", isEraserSize);
   const [view, setView] = usePref<"single" | "two">("view", "single", isView);
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
-  const desktopNotes = usePref<boolean>("notes-open", true, isBool);
+  const desktopNotes = usePref<boolean>("notes-open", !workspace || !window.matchMedia?.("(min-width: 1180px)").matches, isBool);
+  const [researchOpen, setResearchOpen] = usePref<boolean>("workspace-research-open", true, isBool);
   const phoneNotes = usePref<boolean>("phone-notes-open", false, isBool);
   const [notesOpen, setNotesOpen] = phone ? phoneNotes : desktopNotes;
   const [companionView, setCompanionView] = useState<CompanionView>("Notes");
@@ -171,7 +176,7 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
   // Two pages sit side by side as separate sheets, with a gap between them.
-  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING, view === "two" ? widestPage * 2 : widestPage, view === "two" ? SPREAD_GAP : 0) : zoom;
+  const scale = zoom === "fit" ? fitScale(availableWidth - (workspace ? 40 : PAGES_PADDING), view === "two" ? widestPage * 2 : widestPage, view === "two" ? SPREAD_GAP : 0) : zoom;
   const padActive = isDrawingTool(tool) || tool === "eraser";
 
   // ---------- go back to where the reader stopped (once; the page may still be a stand-in) ----------
@@ -219,7 +224,10 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
   function onScroll() {
     cancelAnimationFrame(frameRef.current);
     frameRef.current = requestAnimationFrame(() => {
-      const page = pageAtMiddle(rootRef.current, window.innerHeight / 2);
+      const root = rootRef.current;
+      if (!root) return;
+      const bounds = root.getBoundingClientRect();
+      const page = pageAtMiddle(root, bounds.top + bounds.height / 2);
       setCurrentPage(page);
       setJumpValue(String(page));
       if (restoredRef.current) onRememberPage(page);
@@ -554,6 +562,7 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
           onView: (next) => { setNotesFocused(false); setCompanionView(next); },
           contents: companionView !== "Notes" && <ReaderCompanion view={companionView} highlights={highlights} drawingPages={inkPages} research={research} onPage={showPage} onInspect={onInspect} />,
         } : undefined}
+        showFooter={!workspace}
         formatHost={notesFormatHost}
         editorRef={notesEditor}
         onEditorFocus={() => setNotesFocused(true)}
@@ -571,23 +580,26 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
     ) : null;
 
   return (
-    <div className={`rd-root rd-tool-${textView ? "select" : tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+    <div className={`rd-root rd-tool-${textView ? "select" : tool}${workspace ? " rd-reference-reader" : ""}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+      <div className="rd-reading-main">
+      {workspaceHeader}
       {workspace && (!phone || textView) && active && (
         <div className="rd-document-heading">
           <div className="rd-document-title">
-            <p>Reader <span aria-hidden="true">/</span> {active.info.sourceType.toUpperCase()}</p>
+            <p>Library <span aria-hidden="true">›</span> {research?.tags[0] && <>{research.tags[0]} <span aria-hidden="true">›</span></>} <span>{baseName(active.name)}</span></p>
             <h1>{baseName(active.name)}</h1>
           </div>
-          {hasPages && (
-            <div className="rd-document-view" role="group" aria-label="Document view">
-              <button type="button" aria-pressed={!textView} onClick={() => switchPaperView(false)}>Paper</button>
-              <button type="button" aria-pressed={textView} onClick={() => switchPaperView(true)}>Plain text</button>
-            </div>
-          )}
         </div>
       )}
       <Toolbar
         library={phoneStart ? null : library}
+        documentView={workspace && (!phone || textView) && hasPages ? (
+          <div className="rd-document-view" role="group" aria-label="Document view">
+            <button type="button" aria-label="Paper" aria-pressed={!textView} onClick={() => switchPaperView(false)}>PDF</button>
+            <button type="button" aria-pressed={textView} onClick={() => switchPaperView(true)}>Plain text</button>
+          </div>
+        ) : undefined}
+        researchToggle={workspace && active && !researchOpen ? <button type="button" className="rd-icon rd-show-research" aria-label="Show document research" onClick={() => setResearchOpen(true)}><PanelRightOpen size={16} /></button> : undefined}
         notesFormatHost={setNotesFormatHost}
         onBackup={hasBackup ? () => onBackup(notebook.flush) : undefined}
         file={{
@@ -667,6 +679,7 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
         }}
         searchRef={findRef}
       />
+      <div className="rd-reader-notices">
       {infoOpen && active && firstPage && (
         <InfoPanel
           name={active.name}
@@ -715,7 +728,9 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
       )}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
+      </div>
       <div className="rd-body">
+        <div className="rd-reading-canvas">
         {!textView && thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
 
         <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onPointerDown={() => { setNotesFocused(false); }} onMouseUp={onPointerUp} onKeyUp={() => !textView && tool === "select" && readSelection()} onScroll={onScroll}>
@@ -782,10 +797,11 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
           </div>}
         </main>
 
+        </div>
         {notesLayout === "docked" && notesPanel}
       </div>
 
-      {hasPages && (
+      {hasPages && !workspace && (
         <ReaderFooter
           page={currentPage}
           pageCount={pageCount}
@@ -797,6 +813,11 @@ export function Viewer({ db, temporary, workspace, onInspect, research, jump, on
         />
       )}
 
+      </div>
+      {workspace && active && onInspect && onResearchEntry && researchOpen && (
+        <ResearchSidebar document={baseName(active.name)} record={research} onInspect={onInspect}
+          onClose={() => setResearchOpen(false)} onPage={showPage} onAdd={onResearchEntry} />
+      )}
       {notesLayout === "floating" && notesPanel}
 
       {pending && (

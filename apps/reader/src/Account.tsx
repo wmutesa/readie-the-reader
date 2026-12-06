@@ -19,9 +19,12 @@ export function Account() {
     return () => controller.abort();
   }, []);
 
+  const name = session?.user?.name || "Readie";
+  const initials = session?.user ? name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() : "R";
+
   return (
     <details className="rd-workspace-account">
-      <summary>{session?.user?.name || "Account"}</summary>
+      <summary aria-label={session?.user?.name || "Account"}><span aria-hidden="true" className="rd-account-avatar">{initials}</span><span className="rd-account-name">{name}</span></summary>
       <p>Your reading library is stored in this browser.</p>
       {session?.user ? (
         <form method="post" action="/api/account/sign-out"><button type="submit">Sign out</button></form>
