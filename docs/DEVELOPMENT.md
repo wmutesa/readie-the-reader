@@ -152,3 +152,12 @@ To do on github.com (settings the tools here cannot change):
 | 2026-11-01 | Docs created (this tracker, limits, architecture); CI, security policy, security headers, sandboxed link fetcher, lazy-loaded converter, parallel page loading, persistent storage request. |
 | 2026-11-01 | Corner page numbers (lighter), rounded controls, document list actions and search, dark-mode downloads, notes guide, intro video, guided tour, sample paper, website. |
 | 2026-10-31 | Repository created as a standalone app from the WRIDER reader; Cloudflare deploy. |
+
+### Optional web accounts
+
+Readie uses GitHub OAuth for web sign-in. Register an OAuth app with a callback of
+`https://<reader-host>/api/account/callback`, then configure Worker secrets
+`GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, and `READIE_SESSION_SECRET`
+(an independent random string of at least 32 characters). Test the callback on
+the intended hostname before enabling sign-in for readers. The session expires
+after one day. Documents, notes, and bookmarks belong to the browser library.

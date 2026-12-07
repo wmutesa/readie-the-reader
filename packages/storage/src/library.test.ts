@@ -18,6 +18,12 @@ async function fillLibrary() {
   await db.collection("summaries").put({ id: "s", fileId: "doc", scope: "all", fromPage: 1, toPage: 2, text: "summary", updatedAt: 2 });
   await db.collection("drawings").put({ id: "d", fileId: "doc", page: 1, tool: "pen", color: "black", width: 2, points: [[0, 1], [2, 3]], createdAt: 1 });
   await db.collection("notebooks").put({ id: "doc", fileId: "doc", text: "notes", updatedAt: 2 });
+  await db.collection("research").put({
+    id: "doc", fileId: "doc", status: "Reviewed", priority: "High", reviewDate: "2026-12-06",
+    tags: ["Methods"], resources: [],
+    passages: [{ id: "p", page: 1, start: 0, end: 3, quote: "abc", prefix: "", suffix: "" }],
+    connections: [], activity: [{ id: "a", at: 3, text: "Reviewed methods", kind: "note" }],
+  });
   await db.collection("markImports").put({ fileId: "doc", importedAt: 3 });
 }
 
@@ -26,7 +32,7 @@ function dump() {
 }
 
 describe("library storage", () => {
-  it("round trips documents, annotations, notebooks, summaries and import state", async () => {
+  it("round trips documents, annotations, notebooks, summaries, research and import state", async () => {
     await fillLibrary();
     await updateLastPage(db, file.id, 2);
     const original = await dump();
@@ -38,6 +44,26 @@ describe("library storage", () => {
     await restoreLibrary(db, backup);
     expect(await dump()).toEqual(original);
     expect(await db.collection("fileInfo").get(file.id)).not.toHaveProperty("data");
+  });
+
+  it("restores backups made before the research store was added", async () => {
+    await fillLibrary();
+    const legacy = JSON.parse(await (await exportLibrary(db)).text());
+    delete legacy.data.research;
+    await deleteLibraryFile(db, file.id);
+    await restoreLibrary(db, new Blob([JSON.stringify(legacy)]));
+    expect(await db.collection("notebooks").count()).toBe(1);
+    expect(await db.collection("research").count()).toBe(0);
+  });
+
+  it("removes links to deleted resources", async () => {
+    await fillLibrary();
+    await putLibraryFile(db, { ...file, id: "resource" });
+    const research = db.collection("research");
+    const record = (await research.get(file.id))!;
+    await research.put({ ...record, resources: ["resource"] });
+    await deleteLibraryFile(db, "resource");
+    expect(await research.get(file.id)).toEqual(record);
   });
 
   it("rejects corrupt records before modifying the library", async () => {

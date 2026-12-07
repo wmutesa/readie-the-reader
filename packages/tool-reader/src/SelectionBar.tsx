@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BookOpen, Copy, StickyNote, X } from "lucide-react";
+import { BookOpen, Copy, Link2, StickyNote, X } from "lucide-react";
 import { StrikeIcon, UnderlineIcon } from "./icons";
 import type { ColorTone, HighlightColor, MarkupStyle } from "@readie/storage";
 import { fillColor, HIGHLIGHT_COLOR_NAMES, INK_COLORS } from "./colors";
@@ -125,12 +125,13 @@ export interface SelectionBarProps {
   /** Quotes the selection into the notes document, ready to write about it. */
   onNote(): void;
   onCopy(): void;
+  onConnect?(): void;
   onDismiss(): void;
   define(text: string): Promise<Definition | null>;
 }
 
 /** The small bar over a text selection: colors, underline, strike-through, note, define, copy. */
-export function SelectionBar({ pending, color, tone, onMark, onNote, onCopy, define }: SelectionBarProps) {
+export function SelectionBar({ pending, color, tone, onMark, onNote, onCopy, onConnect, define }: SelectionBarProps) {
   const [mode, setMode] = useState<"bar" | "define">("bar");
   const quote = pending.pieces.map((p) => p.quote).join(" … ");
   const anchor = { left: pending.left, top: pending.top, bottom: pending.bottom };
@@ -159,6 +160,7 @@ export function SelectionBar({ pending, color, tone, onMark, onNote, onCopy, def
         <button type="button" title="Quote this in your notes" onClick={onNote}>
           <StickyNote size={15} aria-hidden="true" /> Note
         </button>
+        {onConnect && <button type="button" onClick={onConnect}><Link2 size={15} aria-hidden="true" /> Connect</button>}
         <button type="button" aria-expanded={mode === "define"} onClick={() => setMode(mode === "define" ? "bar" : "define")}>
           <BookOpen size={15} aria-hidden="true" /> Define
         </button>

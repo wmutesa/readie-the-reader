@@ -1,10 +1,14 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { PanelRightOpen } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@readie/pdf";
-import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema } from "@readie/storage";
+import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema, ResearchPassage, ResearchRecord } from "@readie/storage";
 import { dictionary } from "./dictionary";
 import type { Point } from "./ink";
-import { docTitle as baseName, notesDocx, notesPdf } from "./notesDoc";
+import { docTitle as baseName, notesDocx, notesMarkdown, notesPdf } from "./notesDoc";
 import type { NotesEditorHandle, QuoteRequest } from "./NotesEditor";
+import { PaperTranscript } from "./PaperTranscript";
+import { ResearchSidebar } from "./ResearchSidebar";
+import { ReaderCompanion, type CompanionView } from "./ReaderCompanion";
 import { NotesPanel, type NotesLayout } from "./NotesPanel";
 import { PageView } from "./PageView";
 import { oneOf, usePref } from "./prefs";
@@ -15,6 +19,7 @@ import { SelectionBar } from "./SelectionBar";
 import { installSelectionHelper } from "./selectionHelper";
 import { Thumbnails } from "./Thumbnails";
 import { InfoPanel, Toolbar, TOOL_KEYS, type ExportFormat } from "./Toolbar";
+import { passageMarks, type PassageMark } from "./research";
 import { ReaderFooter } from "./ReaderFooter";
 import { IssueCard } from "./IssueCard";
 import type { Theme } from "./MoreMenu";
@@ -29,6 +34,18 @@ import { isNearFull, storageShare, useStorageFull } from "./storageFull";
 const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
 const NO_DRAWINGS: DrawingRecord[] = [];
+const NO_PASSAGE_MARKS: PassageMark[] = [];
+const RESEARCH_LAYOUT = "(min-width: 1180px)";
+
+function subscribeToResearchLayout(notify: () => void) {
+  const query = window.matchMedia?.(RESEARCH_LAYOUT);
+  query?.addEventListener("change", notify);
+  return () => query?.removeEventListener("change", notify);
+}
+
+function isResearchLayout() {
+  return window.matchMedia?.(RESEARCH_LAYOUT).matches === true;
+}
 const NO_MATCHES: Match[] = [];
 /** Left plus right padding around the pages (see .rd-pages-inner). */
 const PAGES_PADDING = 56;
@@ -67,6 +84,14 @@ interface Pinch {
 export interface ViewerProps {
   db: Database<ReadieSchema>;
   temporary: boolean;
+  workspace?: boolean;
+  workspaceHeader?: ReactNode;
+  workspaceHome?: ReactNode;
+  onResearchEntry?(entry: string): Promise<void>;
+  onInspect?(): void;
+  research?: ResearchRecord;
+  jump?: { page: number };
+  onConnect?(passages: ResearchPassage[]): void;
   active: ActiveFile | null;
   loading: boolean;
   error: string | null;
@@ -97,7 +122,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, temporary, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, temporary, workspace, workspaceHeader, workspaceHome, onResearchEntry, onInspect, research, jump, onConnect, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -109,6 +134,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     };
   }, [active?.id, storageFull]);
   const pages = useMemo(() => active?.pages ?? [], [active]);
+  const researchByPage = useMemo(() => groupByPage(passageMarks(research)), [research]);
   const phoneStart = phone && !active;
   const annotations = useAnnotations(db, active?.id ?? null, active?.marksVersion ?? 0);
   const { highlights, summaries, drawings } = annotations;
@@ -121,9 +147,15 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   const [view, setView] = usePref<"single" | "two">("view", "single", isView);
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
   const desktopNotes = usePref<boolean>("notes-open", true, isBool);
+  const [researchOpen, setResearchOpen] = usePref<boolean>("workspace-research-open", true, isBool);
+  const researchLayout = useSyncExternalStore(subscribeToResearchLayout, isResearchLayout);
+  const showResearch = researchLayout && workspace && active && onInspect && onResearchEntry && researchOpen;
   const phoneNotes = usePref<boolean>("phone-notes-open", false, isBool);
   const [notesOpen, setNotesOpen] = phone ? phoneNotes : desktopNotes;
-  const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", true, isBool);
+  const [companionView, setCompanionView] = useState<CompanionView>("Notes");
+  const [textView, setTextView] = useState(false);
+  const [textZoom, setTextZoom] = useState(1);
+  const [thumbsOpen, setThumbsOpen] = usePref<boolean>("pages-open", !workspace, isBool);
 
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -145,7 +177,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   const [notesTool, setNotesTool] = useState<Tool>("select");
   const [notesZoom, setNotesZoom] = useState(1);
   const [notesSearch, setNotesSearch] = useState({ query: "", index: 0, count: 0 });
-  const notesTarget = notesOpen && notesFocused;
+  const notesTarget = notesOpen && notesFocused && companionView === "Notes";
 
   const rootRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -158,7 +190,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
 
   const widestPage = useMemo(() => pages.reduce((widest, p) => Math.max(widest, p.page.width), 0), [pages]);
   // Two pages sit side by side as separate sheets, with a gap between them.
-  const scale = zoom === "fit" ? fitScale(availableWidth - PAGES_PADDING, view === "two" ? widestPage * 2 : widestPage, view === "two" ? SPREAD_GAP : 0) : zoom;
+  const scale = zoom === "fit" ? fitScale(availableWidth - (workspace ? 40 : PAGES_PADDING), view === "two" ? widestPage * 2 : widestPage, view === "two" ? SPREAD_GAP : 0) : zoom;
   const padActive = isDrawingTool(tool) || tool === "eraser";
 
   // ---------- go back to where the reader stopped (once; the page may still be a stand-in) ----------
@@ -174,6 +206,15 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     });
     return () => cancelAnimationFrame(frame);
   }, [activeId]);
+  const completedJump = useRef<typeof jump>(undefined);
+  useEffect(() => {
+    if (!jump || completedJump.current === jump || pages.length < jump.page) return;
+    const frame = requestAnimationFrame(() => {
+      scrollToPage(rootRef.current, jump.page);
+      completedJump.current = jump;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump, pages.length]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -197,7 +238,10 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   function onScroll() {
     cancelAnimationFrame(frameRef.current);
     frameRef.current = requestAnimationFrame(() => {
-      const page = pageAtMiddle(rootRef.current, window.innerHeight / 2);
+      const root = rootRef.current;
+      if (!root) return;
+      const bounds = root.getBoundingClientRect();
+      const page = pageAtMiddle(root, bounds.top + bounds.height / 2);
       setCurrentPage(page);
       setJumpValue(String(page));
       if (restoredRef.current) onRememberPage(page);
@@ -207,6 +251,14 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   function showPage(page: number) {
     scrollToPage(rootRef.current, page);
     setJumpValue(String(page));
+  }
+
+  function switchPaperView(next: boolean) {
+    if (textView === next) return;
+    dismissSelection();
+    setNotesFocused(false);
+    setTextView(next);
+    requestAnimationFrame(() => scrollToPage(rootRef.current, currentPage));
   }
 
   function jumpToTyped() {
@@ -228,11 +280,13 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
 
   function stepZoom(direction: 1 | -1) {
     if (notesTarget) setNotesZoom(stepScale(notesZoom, direction));
+    else if (textView) setTextZoom(stepScale(textZoom, direction));
     else zoomTo(stepScale(scale, direction));
   }
 
   function resetZoom() {
     if (notesTarget) setNotesZoom(1);
+    else if (textView) setTextZoom(1);
     else setZoom("fit");
   }
 
@@ -258,7 +312,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         return;
       }
       // An Esc already used by a menu, popover or card does not also switch tools.
-      if (e.altKey || e.defaultPrevented || isTyping(e.target)) return;
+      if (textView || e.altKey || e.defaultPrevented || isTyping(e.target)) return;
       if (key === "escape") chooseTool("select");
       else if (TOOL_KEYS[key]) chooseTool(TOOL_KEYS[key]);
     }
@@ -269,7 +323,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   // Trackpad pinch (a wheel event with ctrlKey) zooms around the pointer.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || textView) return;
     function onWheel(e: WheelEvent) {
       if (!e.ctrlKey || !innerRef.current || !root) return;
       e.preventDefault();
@@ -302,7 +356,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     }
     root.addEventListener("wheel", onWheel, { passive: false });
     return () => root.removeEventListener("wheel", onWheel);
-  }, [scale]);
+  }, [scale, textView]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -328,7 +382,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
 
   useEffect(() => {
     if (current) scrollToCurrentMatch(rootRef.current, current.page);
-  }, [current]);
+  }, [current, textView]);
 
   // ---------- selection, marks ----------
   function selectedPieces(): { pieces: SelectionPiece[]; rect: DOMRect } | null {
@@ -369,7 +423,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   }
 
   function onPointerUp() {
-    if (padActive) return;
+    if (textView || padActive) return;
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed) {
       setActiveMark(null);
@@ -398,6 +452,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   function quoteToNotes(pieces: SelectionPiece[]) {
     // The notes editor puts the quote where the caret was, then a fresh line to write on.
     if (!notesOpen) setNotesOpen(true);
+    setCompanionView("Notes");
     setQuoteRequest({ quotes: pieces.map((p) => ({ quote: p.quote, page: p.page })), at: Date.now() });
     dismissSelection();
   }
@@ -449,6 +504,11 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     const input = { fileName: active.name, notebook: notebook.text, highlights, summaries, dark };
     setExporting(true);
     try {
+      if (format === "notes-markdown") {
+        const related = await Promise.all((research?.resources ?? []).map((id) => db.collection("fileInfo").get(id)));
+        const markdown = notesMarkdown(input, research, related.flatMap((file) => file ? [file.name] : []));
+        return saveFile(new TextEncoder().encode(markdown), `${base} - notes.md`, "text/markdown");
+      }
       if (format === "notes-pdf") return saveFile(await notesPdf(input), `${base} - notes.pdf`, "application/pdf");
       if (format === "notes-word" || format === "notes-gdocs") {
         return saveFile(await notesDocx(input), `${base} - notes.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -506,10 +566,19 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
   const lastLoaded = pages[pages.length - 1]?.page;
   const standIn = lastLoaded && pageCount > pages.length ? pageBox(lastLoaded.width, lastLoaded.height, scale) : null;
   const firstPage = pages[0]?.page;
+  const inkPages = useMemo(() => [...drawingsByPage.keys()].sort((a, b) => a - b), [drawingsByPage]);
 
   const notesPanel =
     notesOpen && hasPages ? (
       <NotesPanel
+        companion={onInspect ? {
+          view: companionView,
+          onView: (next) => { setNotesFocused(false); setCompanionView(next); },
+          contents: companionView !== "Notes" && <ReaderCompanion view={companionView} highlights={highlights} drawingPages={inkPages} research={research} onPage={showPage} onInspect={onInspect} />,
+        } : undefined}
+        designWidth={!!workspace}
+        compactTools={!!showResearch && notesLayout === "docked"}
+        showFooter={!workspace}
         formatHost={notesFormatHost}
         editorRef={notesEditor}
         onEditorFocus={() => setNotesFocused(true)}
@@ -527,9 +596,19 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
     ) : null;
 
   return (
-    <div className={`rd-root rd-tool-${tool}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+    <div className={`rd-root rd-tool-${textView ? "select" : tool}${workspace ? " rd-reference-reader" : ""}${workspaceHome && !active ? " rd-reference-home" : ""}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+      <div className="rd-reading-main">
+      {workspaceHeader}
       <Toolbar
-        library={phoneStart ? null : library}
+        home={!!workspaceHome && !active}
+        library={phoneStart || (workspaceHome && !active) ? null : library}
+        documentView={workspace && (!phone || textView) && hasPages ? (
+          <div className="rd-document-view" role="group" aria-label="Document view">
+            <button type="button" aria-label="Paper" aria-pressed={!textView} onClick={() => switchPaperView(false)}>PDF</button>
+            <button type="button" aria-pressed={textView} onClick={() => switchPaperView(true)}>Plain text</button>
+          </div>
+        ) : undefined}
+        researchToggle={workspace && active && !researchOpen ? <button type="button" className="rd-icon rd-show-research" aria-label="Show document research" onClick={() => setResearchOpen(true)}><PanelRightOpen size={16} /></button> : undefined}
         notesFormatHost={setNotesFormatHost}
         onBackup={hasBackup ? () => onBackup(notebook.flush) : undefined}
         file={{
@@ -545,6 +624,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         onTour={onTour}
         onNotesFolder={onNotesFolder}
         hasPages={hasPages}
+        textView={textView}
         thumbsOpen={thumbsOpen}
         onThumbs={() => setThumbsOpen(!thumbsOpen)}
         jumpValue={jumpValue}
@@ -576,9 +656,9 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         onClearAll={() => clearMarks("all")}
         view={view}
         onView={setView}
-        scale={notesTarget ? notesZoom : scale * (pinch?.factor ?? 1)}
-        fit={notesTarget ? notesZoom === 1 : zoom === "fit"}
-        onZoom={notesTarget ? setNotesZoom : zoomTo}
+        scale={notesTarget ? notesZoom : textView ? textZoom : scale * (pinch?.factor ?? 1)}
+        fit={notesTarget ? notesZoom === 1 : textView ? textZoom === 1 : zoom === "fit"}
+        onZoom={notesTarget ? setNotesZoom : textView ? setTextZoom : zoomTo}
         onZoomIn={() => stepZoom(1)}
         onZoomOut={() => stepZoom(-1)}
         onFit={resetZoom}
@@ -608,6 +688,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         }}
         searchRef={findRef}
       />
+      <div className="rd-reader-notices">
       {infoOpen && active && firstPage && (
         <InfoPanel
           name={active.name}
@@ -656,16 +737,25 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
       )}
       {lostCount > 0 && <p className="rd-warn">{lostCount} saved mark(s) could not be found in this text.</p>}
 
+      </div>
       <div className="rd-body">
-        {thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
+        <div className="rd-reading-canvas">
+        {!textView && thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
 
-        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onPointerDown={() => { setNotesFocused(false); }} onMouseUp={onPointerUp} onKeyUp={() => tool === "select" && readSelection()} onScroll={onScroll}>
-          <div
+        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} aria-label={active ? baseName(active.name) : undefined} ref={rootRef} onPointerDown={() => { setNotesFocused(false); }} onMouseUp={onPointerUp} onKeyUp={() => !textView && tool === "select" && readSelection()} onScroll={onScroll}>
+          {textView ? (
+            <div className="rd-transcript" style={{ fontSize: `${textZoom}em` }}>
+              {pages.map(({ text }, index) => (
+                <PaperTranscript key={index} number={index + 1} text={text.text} matches={matchesByPage.get(index + 1) ?? NO_MATCHES} current={current} />
+              ))}
+            </div>
+          ) : <div
             className={view === "two" ? "rd-pages-inner rd-pages-inner--two" : "rd-pages-inner"}
             ref={innerRef}
             style={pinch ? { transform: `scale(${pinch.factor})`, transformOrigin: `${pinch.originX}px ${pinch.originY}px` } : undefined}
           >
-            {!hasPages && (
+            {!hasPages && !loading && !busy && workspaceHome}
+            {!hasPages && (!workspaceHome || loading || busy) && (
               <div className={phoneStart ? "rd-empty rd-empty--phone" : "rd-empty"}>
                 <p className="rd-empty-title">{busy ?? (loading ? "Opening…" : "Open something to read")}</p>
                 {!loading && !busy && (
@@ -690,6 +780,7 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
                 scale={scale}
                 highlights={highlightsByPage.get(i + 1) ?? NO_HIGHLIGHTS}
                 notes={NO_NOTES}
+                passageMarks={researchByPage.get(i + 1) ?? NO_PASSAGE_MARKS}
                 drawings={drawingsByPage.get(i + 1) ?? NO_DRAWINGS}
                 matches={matchesByPage.get(i + 1) ?? NO_MATCHES}
                 currentMatch={current && current.page === i + 1 ? current : null}
@@ -713,13 +804,14 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
                   </div>
                 );
               })}
-          </div>
+          </div>}
         </main>
 
+        </div>
         {notesLayout === "docked" && notesPanel}
       </div>
 
-      {hasPages && (
+      {hasPages && !workspace && (
         <ReaderFooter
           page={currentPage}
           pageCount={pageCount}
@@ -731,6 +823,11 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
         />
       )}
 
+      </div>
+      {showResearch && (
+        <ResearchSidebar document={baseName(active.name)} record={research} onInspect={onInspect}
+          onClose={() => setResearchOpen(false)} onPage={showPage} onAdd={onResearchEntry} />
+      )}
       {notesLayout === "floating" && notesPanel}
 
       {pending && (
@@ -742,6 +839,14 @@ export function Viewer({ db, temporary, active, loading, error, library, phone, 
           define={define}
           onMark={(c, style) => void mark(pending.pieces, c, style)}
           onNote={() => quoteToNotes(pending.pieces)}
+          onConnect={onConnect && (() => {
+            const passages = pending.pieces.flatMap(({ page, start, end }) => {
+              const text = pages[page - 1]?.text.text;
+              return text ? [{ id: crypto.randomUUID(), page, ...makeAnchor(text, start, end) }] : [];
+            });
+            if (passages.length) onConnect(passages);
+            dismissSelection();
+          })}
           onCopy={copySelection}
           onDismiss={dismissSelection}
         />

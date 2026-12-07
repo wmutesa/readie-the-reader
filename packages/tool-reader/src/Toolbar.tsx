@@ -150,7 +150,7 @@ function EraserOptions({ size, onSize, onClearPage, onClearAll, page }: { size: 
   );
 }
 
-function ZoomMenu({ scale, fit, view, onZoom, onFit, onView }: { scale: number; fit: boolean; view: "single" | "two"; onZoom(scale: number): void; onFit(): void; onView(view: "single" | "two"): void }) {
+function ZoomMenu({ scale, fit, view, textView, onZoom, onFit, onView }: { scale: number; fit: boolean; textView?: boolean; view: "single" | "two"; onZoom(scale: number): void; onFit(): void; onView(view: "single" | "two"): void }) {
   const { open, setOpen, ref } = usePopover();
   const pick = (fn: () => void) => () => {
     fn();
@@ -164,7 +164,7 @@ function ZoomMenu({ scale, fit, view, onZoom, onFit, onView }: { scale: number; 
       {open && (
         <div className="rd-menu rd-menu--right" role="menu" aria-label="Zoom and layout">
           <button type="button" role="menuitemradio" aria-checked={fit} onClick={pick(onFit)}>
-            <span className="rd-menu-check">{fit && <Check size={14} aria-hidden="true" />}</span>Fit width
+            <span className="rd-menu-check">{fit && <Check size={14} aria-hidden="true" />}</span>{textView ? "Default text size" : "Fit width"}
           </button>
           {SCALE_STEPS.map((s) => (
             <button key={s} type="button" role="menuitemradio" aria-checked={!fit && Math.abs(scale - s) < 0.005} onClick={pick(() => onZoom(s))}>
@@ -172,13 +172,15 @@ function ZoomMenu({ scale, fit, view, onZoom, onFit, onView }: { scale: number; 
               {Math.round(s * 100)}%
             </button>
           ))}
-          <div className="rd-menu-sep" role="separator" />
-          <button type="button" role="menuitemradio" aria-checked={view === "single"} onClick={pick(() => onView("single"))}>
-            <span className="rd-menu-check">{view === "single" && <Check size={14} aria-hidden="true" />}</span>Single page
-          </button>
-          <button type="button" role="menuitemradio" aria-checked={view === "two"} onClick={pick(() => onView("two"))}>
-            <span className="rd-menu-check">{view === "two" && <Check size={14} aria-hidden="true" />}</span>Two pages
-          </button>
+          {!textView && <>
+            <div className="rd-menu-sep" role="separator" />
+            <button type="button" role="menuitemradio" aria-checked={view === "single"} onClick={pick(() => onView("single"))}>
+              <span className="rd-menu-check">{view === "single" && <Check size={14} aria-hidden="true" />}</span>Single page
+            </button>
+            <button type="button" role="menuitemradio" aria-checked={view === "two"} onClick={pick(() => onView("two"))}>
+              <span className="rd-menu-check">{view === "two" && <Check size={14} aria-hidden="true" />}</span>Two pages
+            </button>
+          </>}
         </div>
       )}
     </div>
@@ -261,6 +263,10 @@ export interface ToolbarProps {
   onTour(): void;
   onNotesFolder?(): void;
   hasPages: boolean;
+  home?: boolean;
+  documentView?: React.ReactNode;
+  researchToggle?: React.ReactNode;
+  textView?: boolean;
   thumbsOpen: boolean;
   onThumbs(): void;
   jumpValue: string;
@@ -316,6 +322,7 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
   const cls = [
     p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start",
     collapsed && "rd-toolbar--collapsed",
+    p.home && "rd-toolbar--workspace-home",
     desktop && "rd-toolbar--app",
     isMacApp() && "rd-toolbar--mac",
     isWindowsApp() && "rd-toolbar--win",
@@ -334,7 +341,7 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
       ) : (
         <>
       <div className="rd-toolbar-group rd-toolbar-doc">
-        {p.hasPages && (
+        {p.hasPages && !p.textView && (
           <button type="button" className="rd-icon rd-pages-toggle" aria-label={p.thumbsOpen ? "Hide pages" : "Show pages"} aria-pressed={p.thumbsOpen} title="Pages sidebar" onClick={p.onThumbs}>
             <PanelLeft size={17} aria-hidden="true" />
           </button>
@@ -357,25 +364,27 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
       {p.hasPages && (
         <>
           <div className="rd-toolbar-group rd-toolbar-tools">
-            <ToolPicker tool={p.tool} onTool={p.onTool} />
-            <div
-              className="rd-segmented rd-segmented--tools"
-              role="group"
-              aria-label="Markup tools"
-              style={{ "--tool-index": Math.max(0, TOOL_BUTTONS.findIndex((b) => b.tool === p.tool)) } as React.CSSProperties}
-            >
-              <span className="rd-tool-slider" aria-hidden="true" />
-              {TOOL_BUTTONS.map((b) => (
-                <button key={b.tool} type="button" className="rd-icon" aria-label={b.label} title={`${b.label} (${b.key})`} aria-pressed={p.tool === b.tool} onClick={() => p.onTool(b.tool)}>
-                  <span aria-hidden="true">{b.icon}</span>
-                </button>
-              ))}
-            </div>
-            {p.tool === "eraser" && !p.notesTarget ? (
-              <EraserOptions size={p.eraserSize} onSize={p.onEraserSize} onClearPage={p.onClearPage} onClearAll={p.onClearAll} page={p.currentPage} />
-            ) : (
-              <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} dark={p.dark} />
-            )}
+            {(!p.textView || p.notesTarget) && <>
+              <ToolPicker tool={p.tool} onTool={p.onTool} />
+              <div
+                className="rd-segmented rd-segmented--tools"
+                role="group"
+                aria-label="Markup tools"
+                style={{ "--tool-index": Math.max(0, TOOL_BUTTONS.findIndex((b) => b.tool === p.tool)) } as React.CSSProperties}
+              >
+                <span className="rd-tool-slider" aria-hidden="true" />
+                {TOOL_BUTTONS.map((b) => (
+                  <button key={b.tool} type="button" className="rd-icon" aria-label={b.label} title={`${b.label} (${b.key})`} aria-pressed={p.tool === b.tool} onClick={() => p.onTool(b.tool)}>
+                    <span aria-hidden="true">{b.icon}</span>
+                  </button>
+                ))}
+              </div>
+              {p.tool === "eraser" && !p.notesTarget ? (
+                <EraserOptions size={p.eraserSize} onSize={p.onEraserSize} onClearPage={p.onClearPage} onClearAll={p.onClearAll} page={p.currentPage} />
+              ) : (
+                <ColorPicker color={p.color} tone={p.tone} onColor={p.onColor} dark={p.dark} />
+              )}
+            </>}
             {p.notesOpen && <div className="rd-toolbar-notes" ref={notesFormatHost} />}
           </div>
 
@@ -429,25 +438,27 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
                 </>
               )}
             </form>
+            {p.documentView}
+            {p.researchToggle}
             <button type="button" className="rd-icon rd-badged" aria-label="Notes" title="Notes" aria-pressed={p.notesOpen} onClick={p.onNotes}>
               <StickyNote size={17} aria-hidden="true" />
             </button>
             <div className="rd-wide-only">
               <DownloadMenu onExport={p.onExport} busy={p.exporting} />
             </div>
-            <div className="rd-segmented rd-layout-toggle" role="group" aria-label="Page layout">
+            {!p.textView && <div className="rd-segmented rd-layout-toggle" role="group" aria-label="Page layout">
               <button type="button" className="rd-icon" aria-label="Single page" title="Single page" aria-pressed={p.view === "single"} onClick={() => p.onView("single")}>
                 <RectangleVertical size={16} aria-hidden="true" />
               </button>
               <button type="button" className="rd-icon" aria-label="Two pages" title="Two pages side by side" aria-pressed={p.view === "two"} onClick={() => p.onView("two")}>
                 <Columns2 size={16} aria-hidden="true" />
               </button>
-            </div>
+            </div>}
             <div className="rd-segmented rd-zoom" role="group" aria-label="Zoom">
               <button type="button" className="rd-icon rd-zoom-step" aria-label="Zoom out" title="Zoom out (⌘−)" disabled={p.scale <= MIN_SCALE} onClick={p.onZoomOut}>
                 <ZoomOut size={16} aria-hidden="true" />
               </button>
-              <ZoomMenu scale={p.scale} fit={p.fit} view={p.view} onZoom={p.onZoom} onFit={p.onFit} onView={p.onView} />
+              <ZoomMenu scale={p.scale} fit={p.fit} view={p.view} textView={p.textView} onZoom={p.onZoom} onFit={p.onFit} onView={p.onView} />
               <button type="button" className="rd-icon rd-zoom-step" aria-label="Zoom in" title="Zoom in (⌘+)" disabled={p.scale >= MAX_SCALE} onClick={p.onZoomIn}>
                 <ZoomIn size={16} aria-hidden="true" />
               </button>
@@ -459,7 +470,7 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
         <MoreMenu
           file={p.file}
           onBackup={p.onBackup}
-          phone={p.hasPages ? { view: p.view, onView: p.onView, onZoomIn: p.onZoomIn, onZoomOut: p.onZoomOut, onFit: p.onFit, onFind: () => searchRef.current?.focus() } : undefined}
+          phone={p.hasPages ? { textView: p.textView, view: p.view, onView: p.onView, onZoomIn: p.onZoomIn, onZoomOut: p.onZoomOut, onFit: p.onFit, onFind: () => searchRef.current?.focus() } : undefined}
           theme={p.theme} onTheme={p.onTheme} onTour={p.onTour} onNotesFolder={p.onNotesFolder} onExport={p.hasPages ? p.onExport : undefined} />
       </div>
         <button ref={hideRef} type="button" className="rd-icon rd-toolbar-hide" aria-label="Hide toolbar" aria-expanded={true} title="Hide toolbar" onClick={() => fold(true)}>
