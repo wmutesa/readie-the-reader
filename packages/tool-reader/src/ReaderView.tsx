@@ -13,10 +13,14 @@ import { tabSource } from "./tabSource";
 import { ReadingWorkspace, type WorkspaceSection } from "./ReadingWorkspace";
 import type { ResearchRequest } from "./ResearchInspector";
 import { updateResearch } from "./research";
+import { WorkspaceHome } from "./WorkspaceHome";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { Viewer } from "./Viewer";
 import "./reader.css";
 import "./workspace.css";
+import "@fontsource/roboto/latin-400.css";
+import "@fontsource/roboto/latin-500.css";
+import "@fontsource/roboto/latin-600.css";
 
 export interface ReaderViewProps {
   db: Database<ReadieSchema>;
@@ -81,8 +85,14 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
     return !touchWeb && !isPhoneLayout() && !readPref("tour-done", false, (v): v is boolean => typeof v === "boolean");
   });
 
+  function showTour() {
+    setSection("Reader");
+    setTourOpen(true);
+  }
+
   async function openSample() {
     if (fetchingSample.current || library.busy) return;
+    setSection("Reader");
     fetchingSample.current = true;
     setSampleBusy(true);
     library.setError(null);
@@ -113,11 +123,24 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
   }
 
   const activeId = library.active?.id;
+  const archivedIds = new Set(research.filter((record) => record.status === "Archived").map((record) => record.id));
+  const availableFiles = library.files.filter((file) => !archivedIds.has(file.id));
+  const workspaceHeader = webAccount && <WorkspaceHeader files={availableFiles} activeId={activeId} onOpen={openFromWorkspace} />;
+  const sourceActions = {
+    onImport: (files: File[]) => { setSection("Reader"); void library.importFiles(files); },
+    onOpenLink: (url: string) => { setSection("Reader"); void library.importUrl(url); },
+    onLearn: showTour,
+    busy: sampleBusy || library.busy !== null || library.loading,
+  };
+  const home = webAccount && !phone && (
+    <WorkspaceHome {...sourceActions} files={availableFiles} onOpen={openFromWorkspace} onSample={() => void openSample()} onLibrary={() => setSection("Library")}
+      onRestore={!library.files.length ? (file) => { setSection("Reader"); void library.importBackup(file); } : undefined} />
+  );
 
   return (
     <>
     <div className={webAccount ? `rd-workspace${dark ? " rd-workspace--dark" : ""}` : undefined} style={webAccount ? undefined : { height: "100%" }}>
-    {webAccount && <ReadingWorkspace db={db} inspection={inspection} onInspect={setInspection} records={research} onRecords={setResearch} section={section} onSection={setSection} files={library.files} recent={library.active && position?.id === library.active.id ? position : library.active ?? undefined} onOpen={openFromWorkspace} account={webAccount} />}
+    {webAccount && <ReadingWorkspace db={db} inspection={inspection} onInspect={setInspection} records={research} onRecords={setResearch} section={section} onSection={setSection} files={library.files} recent={library.active && position?.id === library.active.id ? position : library.active ?? undefined} onOpen={openFromWorkspace} account={webAccount} header={workspaceHeader} home={home} sourceActions={sourceActions} />}
     {researchError && <p className="rd-warn" role="alert">Research records couldn’t be loaded.</p>}
     <div className="rd-workspace-reader" hidden={section !== "Reader"}>
     {/* A new key for each file gives it fresh find, selection and sidebar state. */}
@@ -125,7 +148,8 @@ export function ReaderView({ db, temporary = false, webAccount }: ReaderViewProp
       key={library.active?.id ?? "none"}
       db={db}
       workspace={!!webAccount}
-      workspaceHeader={webAccount && <WorkspaceHeader files={library.files.filter((file) => !research.some((record) => record.id === file.id && record.status === "Archived"))} activeId={activeId} onOpen={openFromWorkspace} />}
+      workspaceHeader={workspaceHeader}
+      workspaceHome={home}
       onResearchEntry={webAccount && activeId ? async (entry) => {
         setResearch(await updateResearch(db, activeId, (current) => current, entry, "note"));
       } : undefined}

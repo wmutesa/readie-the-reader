@@ -1,4 +1,4 @@
-import { ArrowUp, History, PanelRightClose, Plus, StickyNote } from "lucide-react";
+import { ArrowUp, Copy, History, PanelRightClose, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ResearchRecord } from "@readie/storage";
 
@@ -16,6 +16,7 @@ export function ResearchSidebar({ document, record, onInspect, onClose, onPage, 
   const [entry, setEntry] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const feed = [...(record?.activity.filter((item) => item.kind === "note") ?? [])].reverse();
   return (
     <aside className="rd-research-sidebar" aria-label="Document research">
@@ -32,6 +33,16 @@ export function ResearchSidebar({ document, record, onInspect, onClose, onPage, 
           <blockquote key={passage.id}>{passage.quote}<button type="button" onClick={() => onPage(passage.page)}>Page {passage.page}</button></blockquote>
         ))}
       </div>
+      {!!feed.length && (
+        <div className="rd-research-response-actions">
+          <button type="button" aria-label="Copy reading log" title={copied ? "Copied" : "Copy reading log"} onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(feed.map((item) => item.text).join("\n\n"));
+              setCopied(true);
+            } catch { setCopied(false); }
+          }}><Copy size={17} aria-hidden="true" /></button>
+        </div>
+      )}
       <form onSubmit={async (event) => {
         event.preventDefault();
         if (!entry.trim() || saving) return;
@@ -46,10 +57,11 @@ export function ResearchSidebar({ document, record, onInspect, onClose, onPage, 
           setSaving(false);
         }
       }}>
-        <div className="rd-research-context"><StickyNote size={14} aria-hidden="true" /> <span>{document}</span></div>
+        <div className="rd-research-context"><span aria-hidden="true">@</span><span>{document}</span></div>
         <textarea ref={input} aria-label="Write a research entry" maxLength={2000} value={entry} onChange={(event) => setEntry(event.target.value)} placeholder="Write a thought about this document…" />
         {error && <p role="alert">{error}</p>}
         <div className="rd-research-compose-actions">
+          <span>Reading log</span>
           <button type="submit" aria-label="Save research entry" disabled={saving || !entry.trim()}><ArrowUp size={16} /></button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
-import { CircleHelp, Download, FileText, GripHorizontal, PanelRight, PictureInPicture2, X } from "lucide-react";
+import { CircleHelp, Download, FileText, GripHorizontal, PanelRight, PictureInPicture2, Ellipsis, X } from "lucide-react";
 import type { CompanionView } from "./ReaderCompanion";
 import { NotesGuide } from "./NotesGuide";
 import { NotesEditor, type NotesEditorHandle, type QuoteRequest } from "./NotesEditor";
@@ -48,6 +48,8 @@ const isFrame = (v: unknown): v is Frame =>
 
 export interface NotesPanelProps {
   showFooter?: boolean;
+  designWidth?: boolean;
+  compactTools?: boolean;
   companion?: { view: CompanionView; onView(view: CompanionView): void; contents?: ReactNode };
   zoom: number;
   formatHost: HTMLElement | null;
@@ -94,7 +96,8 @@ export function NotesPanel(props: NotesPanelProps) {
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const floating = layout === "floating";
   // Docked width: drag the left edge (or use the arrow keys on it) to make the notes wider or narrower.
-  const [width, setWidth] = useState(() => clampWidth(readPref(WIDTH_KEY, 340, (v): v is number => typeof v === "number")));
+  const fallbackWidth = props.designWidth ? clampWidth(window.innerWidth * (408 / 1848)) : 340;
+  const [width, setWidth] = useState(() => clampWidth(readPref(WIDTH_KEY, fallbackWidth, (v): v is number => typeof v === "number")));
   const resize = useRef<{ x: number; width: number } | null>(null);
   const setWidthSaved = (w: number) => {
     const next = clampWidth(w);
@@ -231,7 +234,7 @@ export function NotesPanel(props: NotesPanelProps) {
             writePref(WIDTH_KEY, width);
           }}
           onPointerCancel={() => (resize.current = null)}
-          onDoubleClick={() => setWidthSaved(340)}
+          onDoubleClick={() => setWidthSaved(fallbackWidth)}
           onKeyDown={(e) => {
             const step = e.shiftKey ? 60 : 20;
             if (e.key === "ArrowLeft") setWidthSaved(width + step);
@@ -241,7 +244,7 @@ export function NotesPanel(props: NotesPanelProps) {
           }}
         />
       )}
-      <header className="rd-panel-head" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+      {!props.compactTools && <header className="rd-panel-head" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         {floating && (
           <button type="button" className="rd-panel-grip rd-icon" aria-label="Move notes panel (arrow keys)" title="Drag to move" onKeyDown={onGripKey}>
             <GripHorizontal size={16} aria-hidden="true" />
@@ -250,15 +253,20 @@ export function NotesPanel(props: NotesPanelProps) {
         <h2>{companion ? "Notebook" : "Notes"}</h2>
         <span className="rd-notes-status" aria-live="polite">{saving ? "Saving…" : text.trim() ? "Saved" : ""}</span>
         {tools}
-      </header>
+      </header>}
 
       {companion && (
         <div className="rd-companion-tabs" role="group" aria-label="Notebook views">
           {(["Notes", "Annotations", "Research"] as const).map((view) => (
             <button key={view} type="button" aria-label={view === "Notes" ? "Notebook notes" : undefined} aria-pressed={companion.view === view} onClick={() => companion.onView(view)}>{view}</button>
           ))}
+          {props.compactTools && <details className="rd-companion-more">
+            <summary aria-label="Notebook actions" title="Notebook actions" className="rd-icon"><Ellipsis size={17} aria-hidden="true" /></summary>
+            {tools}
+          </details>}
         </div>
       )}
+      {companion && <div className="rd-companion-count">{showingNotes ? (notesPlainText(text).trim() ? "1 note" : "No notes yet") : companion.view}</div>}
       {!showingNotes && <div className="rd-panel-body">{companion?.contents}</div>}
       <div className="rd-panel-body rd-notes-doc" hidden={!showingNotes}>
         {showingNotes && guide && <NotesGuide empty={text.trim() === ""} onUseFormat={() => insertTemplate()} onClose={closeGuide} />}

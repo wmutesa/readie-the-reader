@@ -263,6 +263,7 @@ export interface ToolbarProps {
   onTour(): void;
   onNotesFolder?(): void;
   hasPages: boolean;
+  home?: boolean;
   documentView?: React.ReactNode;
   researchToggle?: React.ReactNode;
   textView?: boolean;
@@ -321,6 +322,7 @@ export function Toolbar({ searchRef, notesFormatHost, ...p }: ToolbarProps) {
   const cls = [
     p.hasPages ? "rd-toolbar" : "rd-toolbar rd-toolbar--start",
     collapsed && "rd-toolbar--collapsed",
+    p.home && "rd-toolbar--workspace-home",
     desktop && "rd-toolbar--app",
     isMacApp() && "rd-toolbar--mac",
     isWindowsApp() && "rd-toolbar--win",

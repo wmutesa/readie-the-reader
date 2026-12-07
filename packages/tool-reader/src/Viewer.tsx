@@ -1,5 +1,5 @@
 import { PanelRightOpen } from "lucide-react";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { makeAnchor, pageBox, resolveAnchor, trimRange } from "@readie/pdf";
 import type { ColorTone, Database, DrawingRecord, HighlightColor, HighlightRecord, MarkupStyle, NoteRecord, ReadieSchema, ResearchPassage, ResearchRecord } from "@readie/storage";
 import { dictionary } from "./dictionary";
@@ -35,6 +35,17 @@ const NO_HIGHLIGHTS: HighlightRecord[] = [];
 const NO_NOTES: NoteRecord[] = [];
 const NO_DRAWINGS: DrawingRecord[] = [];
 const NO_PASSAGE_MARKS: PassageMark[] = [];
+const RESEARCH_LAYOUT = "(min-width: 1180px)";
+
+function subscribeToResearchLayout(notify: () => void) {
+  const query = window.matchMedia?.(RESEARCH_LAYOUT);
+  query?.addEventListener("change", notify);
+  return () => query?.removeEventListener("change", notify);
+}
+
+function isResearchLayout() {
+  return window.matchMedia?.(RESEARCH_LAYOUT).matches === true;
+}
 const NO_MATCHES: Match[] = [];
 /** Left plus right padding around the pages (see .rd-pages-inner). */
 const PAGES_PADDING = 56;
@@ -75,6 +86,7 @@ export interface ViewerProps {
   temporary: boolean;
   workspace?: boolean;
   workspaceHeader?: ReactNode;
+  workspaceHome?: ReactNode;
   onResearchEntry?(entry: string): Promise<void>;
   onInspect?(): void;
   research?: ResearchRecord;
@@ -110,7 +122,7 @@ export interface ViewerProps {
 }
 
 /** Everything about the open PDF. Remount it (give it a new key) for another file. */
-export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEntry, onInspect, research, jump, onConnect, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
+export function Viewer({ db, temporary, workspace, workspaceHeader, workspaceHome, onResearchEntry, onInspect, research, jump, onConnect, active, loading, error, library, phone, hasBackup, onBackup, busy, onImport, onOpenLink, onRemove, onRememberPage, onTour, onSample, onDismissError, theme, dark, onTheme, onNotesFolder }: ViewerProps) {
   const storageFull = useStorageFull();
   // How full the browser says Readie's space is; checked when a document opens and after each save.
   const [share, setShare] = useState<number | null>(null);
@@ -134,8 +146,10 @@ export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEn
   const [eraserSize, setEraserSize] = usePref<EraserSize>("eraser-size", "medium", isEraserSize);
   const [view, setView] = usePref<"single" | "two">("view", "single", isView);
   const [notesLayout, setNotesLayout] = usePref<NotesLayout>("notes-layout", "docked", isLayout);
-  const desktopNotes = usePref<boolean>("notes-open", !workspace || !window.matchMedia?.("(min-width: 1180px)").matches, isBool);
+  const desktopNotes = usePref<boolean>("notes-open", true, isBool);
   const [researchOpen, setResearchOpen] = usePref<boolean>("workspace-research-open", true, isBool);
+  const researchLayout = useSyncExternalStore(subscribeToResearchLayout, isResearchLayout);
+  const showResearch = researchLayout && workspace && active && onInspect && onResearchEntry && researchOpen;
   const phoneNotes = usePref<boolean>("phone-notes-open", false, isBool);
   const [notesOpen, setNotesOpen] = phone ? phoneNotes : desktopNotes;
   const [companionView, setCompanionView] = useState<CompanionView>("Notes");
@@ -562,6 +576,8 @@ export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEn
           onView: (next) => { setNotesFocused(false); setCompanionView(next); },
           contents: companionView !== "Notes" && <ReaderCompanion view={companionView} highlights={highlights} drawingPages={inkPages} research={research} onPage={showPage} onInspect={onInspect} />,
         } : undefined}
+        designWidth={!!workspace}
+        compactTools={!!showResearch && notesLayout === "docked"}
         showFooter={!workspace}
         formatHost={notesFormatHost}
         editorRef={notesEditor}
@@ -580,19 +596,12 @@ export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEn
     ) : null;
 
   return (
-    <div className={`rd-root rd-tool-${textView ? "select" : tool}${workspace ? " rd-reference-reader" : ""}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+    <div className={`rd-root rd-tool-${textView ? "select" : tool}${workspace ? " rd-reference-reader" : ""}${workspaceHome && !active ? " rd-reference-home" : ""}`} onDragOver={onDragOver} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
       <div className="rd-reading-main">
       {workspaceHeader}
-      {workspace && (!phone || textView) && active && (
-        <div className="rd-document-heading">
-          <div className="rd-document-title">
-            <p>Library <span aria-hidden="true">›</span> {research?.tags[0] && <>{research.tags[0]} <span aria-hidden="true">›</span></>} <span>{baseName(active.name)}</span></p>
-            <h1>{baseName(active.name)}</h1>
-          </div>
-        </div>
-      )}
       <Toolbar
-        library={phoneStart ? null : library}
+        home={!!workspaceHome && !active}
+        library={phoneStart || (workspaceHome && !active) ? null : library}
         documentView={workspace && (!phone || textView) && hasPages ? (
           <div className="rd-document-view" role="group" aria-label="Document view">
             <button type="button" aria-label="Paper" aria-pressed={!textView} onClick={() => switchPaperView(false)}>PDF</button>
@@ -733,7 +742,7 @@ export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEn
         <div className="rd-reading-canvas">
         {!textView && thumbsOpen && hasPages && <Thumbnails pages={pages} currentPage={currentPage} markedPages={markedPages} onSelect={showPage} />}
 
-        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} ref={rootRef} onPointerDown={() => { setNotesFocused(false); }} onMouseUp={onPointerUp} onKeyUp={() => !textView && tool === "select" && readSelection()} onScroll={onScroll}>
+        <main className={`rd-pages${dragging ? " rd-pages--drop" : ""}`} aria-label={active ? baseName(active.name) : undefined} ref={rootRef} onPointerDown={() => { setNotesFocused(false); }} onMouseUp={onPointerUp} onKeyUp={() => !textView && tool === "select" && readSelection()} onScroll={onScroll}>
           {textView ? (
             <div className="rd-transcript" style={{ fontSize: `${textZoom}em` }}>
               {pages.map(({ text }, index) => (
@@ -745,7 +754,8 @@ export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEn
             ref={innerRef}
             style={pinch ? { transform: `scale(${pinch.factor})`, transformOrigin: `${pinch.originX}px ${pinch.originY}px` } : undefined}
           >
-            {!hasPages && (
+            {!hasPages && !loading && !busy && workspaceHome}
+            {!hasPages && (!workspaceHome || loading || busy) && (
               <div className={phoneStart ? "rd-empty rd-empty--phone" : "rd-empty"}>
                 <p className="rd-empty-title">{busy ?? (loading ? "Opening…" : "Open something to read")}</p>
                 {!loading && !busy && (
@@ -814,7 +824,7 @@ export function Viewer({ db, temporary, workspace, workspaceHeader, onResearchEn
       )}
 
       </div>
-      {workspace && active && onInspect && onResearchEntry && researchOpen && (
+      {showResearch && (
         <ResearchSidebar document={baseName(active.name)} record={research} onInspect={onInspect}
           onClose={() => setResearchOpen(false)} onPage={showPage} onAdd={onResearchEntry} />
       )}

@@ -31,7 +31,10 @@ export function WorkspaceHeader({ files, activeId, onOpen }: Props) {
         event.preventDefault();
         if (result[0]) choose(result[0].id);
       }} onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}>
-        <label><Search size={15} aria-hidden="true" /><input type="search" aria-label="Search workspace" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        <label>
+          <input type="search" aria-label="Search workspace" value={query} onChange={(event) => setQuery(event.target.value)} />
+          {!query && <span className="rd-workspace-search-prompt" aria-hidden="true"><Search size={15} /> Search</span>}
+        </label>
         {term && <div className="rd-workspace-search-results">
           {result.length ? <ul>{result.map((file) => <li key={file.id}><button type="button" onClick={() => choose(file.id)}>{docTitle(file.name)}</button></li>)}</ul> : <p>No matching documents.</p>}
         </div>}

@@ -19,19 +19,31 @@ export function Account() {
     return () => controller.abort();
   }, []);
 
-  const name = session?.user?.name || "Readie";
-  const initials = session?.user ? name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() : "R";
+  const name = session?.user?.name.trim() || "Guest";
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
 
   return (
-    <details className="rd-workspace-account">
-      <summary aria-label={session?.user?.name || "Account"}><span aria-hidden="true" className="rd-account-avatar">{initials}</span><span className="rd-account-name">{name}</span></summary>
-      <p>Your reading library is stored in this browser.</p>
-      {session?.user ? (
-        <form method="post" action="/api/account/sign-out"><button type="submit">Sign out</button></form>
-      ) : session?.enabled ? (
-        <a href="/api/account/sign-in">Continue with GitHub</a>
-      ) : <p>{failed ? "Account service is unavailable." : session ? "Sign-in is unavailable on this deployment." : "Checking sign-in…"}</p>}
-      {new URLSearchParams(window.location.search).has("account-error") && <p role="alert">Sign-in didn’t finish. Try again.</p>}
+    <details className="rd-workspace-account" onKeyDown={(event) => {
+      if (event.key !== "Escape" || !event.currentTarget.open) return;
+      event.stopPropagation();
+      event.currentTarget.open = false;
+      event.currentTarget.querySelector("summary")?.focus();
+    }}>
+      <summary aria-label={`${name} account`} title={name}>
+        <span aria-hidden="true" className="rd-account-avatar">{initials}</span>
+        <span className="rd-account-name">{name}</span>
+        <span className="rd-account-chevron" aria-hidden="true" />
+      </summary>
+      <div className="rd-account-card">
+        <strong>{name}</strong>
+        <p>Your reading library is stored in this browser.</p>
+        {session?.user ? (
+          <form method="post" action="/api/account/sign-out"><button type="submit">Sign out</button></form>
+        ) : session?.enabled ? (
+          <a href="/api/account/sign-in">Continue with GitHub</a>
+        ) : <p>{failed ? "Account service is unavailable." : session ? "Sign-in is unavailable on this deployment." : "Checking sign-in…"}</p>}
+        {new URLSearchParams(window.location.search).has("account-error") && <p role="alert">Sign-in didn’t finish. Try again.</p>}
+      </div>
     </details>
   );
 }

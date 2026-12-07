@@ -1,11 +1,13 @@
-import { Archive, Bookmark, House, FileText, ChevronDown, ChevronRight, Library, Plus, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Archive, Bookmark, House, FileText, ChevronDown, ChevronRight, Library, Plus, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Headphones, MessageSquarePlus, Share2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { Database, LibraryFileInfo, ReadieSchema, ResearchRecord } from "@readie/storage";
 import { ResearchInspector, type ResearchRequest } from "./ResearchInspector";
+import { ThemeCollection } from "./ThemeCollection";
+import { WorkspaceActions, type SourceActions } from "./WorkspaceHome";
 import { usePref } from "./prefs";
 
-export type WorkspaceSection = "Reader" | "Library" | "Saved";
-const sections: [WorkspaceSection, LucideIcon][] = [["Reader", House], ["Library", Library], ["Saved", Bookmark]];
+export type WorkspaceSection = "Reader" | "Home" | "Library" | "Saved" | "Theme";
+const sections: [WorkspaceSection, LucideIcon][] = [["Home", House], ["Library", Library]];
 const isSavedList = (value: unknown): value is string[] => Array.isArray(value) && value.every((id) => typeof id === "string");
 const title = (file: LibraryFileInfo) => file.name.replace(/\.pdf$/i, "");
 
@@ -21,15 +23,19 @@ interface Props {
   inspection: ResearchRequest | null;
   onInspect(request: ResearchRequest | null): void;
   account: ReactNode;
+  header: ReactNode;
+  home: ReactNode;
+  sourceActions: SourceActions;
 }
 
-export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen, account, inspection, onInspect, records, onRecords }: Props) {
+export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen, account, inspection, onInspect, records, onRecords, header, home, sourceActions }: Props) {
   const [saved, setSaved] = usePref("saved-documents", [], isSavedList);
   const [query, setQuery] = useState("");
   const [railQuery, setRailQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
   const [railOpen, setRailOpen] = usePref("workspace-rail-open", true, (value): value is boolean => typeof value === "boolean");
   const [archive, setArchive] = useState(false);
+  const [shareStatus, setShareStatus] = useState("");
   const byId = new Map(records.map((record) => [record.id, record]));
   const visible = files.filter((file) => {
     const record = byId.get(file.id);
@@ -45,6 +51,7 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
     return (!activeTopic || tags.includes(activeTopic))
       && [file.name, ...tags].some((value) => value.toLowerCase().includes(railQuery.trim().toLowerCase()));
   });
+  const themedFiles = activeTopic ? available.filter((file) => byId.get(file.id)?.tags.includes(activeTopic)) : [];
   const current = files.find((file) => file.id === recent?.id);
   const continuing = current && byId.get(current.id)?.status !== "Archived" ? current : undefined;
   const inspected = files.find((file) => file.id === inspection?.id);
@@ -63,54 +70,69 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
         </div>
         <nav aria-label="Workspace views">
           {sections.map(([item, Icon]) => (
-            <button key={item} type="button" aria-current={item === section ? "page" : undefined} aria-label={item} title={item} onClick={() => onSection(item)}>
-              <Icon size={17} aria-hidden="true" /> <span>{item === "Reader" ? "Home" : item}</span>
+            <button key={item} type="button" aria-current={item === section || (item === "Home" && section === "Reader" && !current) || (item === "Library" && section === "Saved") ? "page" : undefined} aria-label={item} title={item} onClick={() => onSection(item === "Home" && !home ? "Reader" : item)}>
+              <Icon size={17} aria-hidden="true" /> <span>{item}</span>
             </button>
           ))}
           {section === "Reader" && current && <button type="button" aria-label="Inspector" title="Inspector" onClick={() => onInspect({ id: current.id })}><SlidersHorizontal size={17} aria-hidden="true" /> <span>Inspector</span></button>}
         </nav>
-        {railOpen && section === "Reader" && available.length > 0 && (
+        {railOpen && (
           <div className="rd-workspace-rail-content">
             <label className="rd-workspace-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label="Find a library document" placeholder="Find in library" value={railQuery} onChange={(event) => setRailQuery(event.target.value)} /></label>
             {topics.length > 0 && (
               <section aria-label="Topics" className="rd-workspace-topics">
                 <h2>Themes {current && <button type="button" aria-label="Edit document themes" onClick={() => onInspect({ id: current.id })}><Plus size={15} aria-hidden="true" /></button>}</h2>
                 {topics.map((tag) => (
-                  <button key={tag} type="button" aria-expanded={activeTopic === tag} onClick={() => setTopic(activeTopic === tag ? null : tag)}>
+                  <button key={tag} type="button" aria-expanded={activeTopic === tag} onClick={() => {
+                    const next = activeTopic === tag && section === "Theme" ? null : tag;
+                    setTopic(next);
+                    onSection(next ? "Theme" : "Library");
+                  }}>
                     {activeTopic === tag ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}<span>{tag}</span>
                   </button>
                 ))}
               </section>
             )}
-            <section aria-label="Library documents" className="rd-workspace-files">
+            {section === "Reader" && available.length > 0 && <section aria-label="Library documents" className="rd-workspace-files">
               <h2>Documents</h2>
               {railFiles.length ? <ul>{railFiles.map((file) => (
                 <li key={file.id}><button type="button" aria-label={`Read ${title(file)}`} title={title(file)} aria-current={current?.id === file.id ? "true" : undefined} onClick={() => onOpen(file.id)}>
                   <FileText size={15} aria-hidden="true" /><span>{title(file)}</span>
                 </button></li>
               ))}</ul> : <p>No matching documents.</p>}
-            </section>
+            </section>}
           </div>
         )}
+        <div className="rd-workspace-support">
+          <button type="button" onClick={async () => {
+            try {
+              await navigator.clipboard.writeText("https://readie.engineering-willy-mutesa.workers.dev/");
+              setShareStatus("Readie link copied.");
+            } catch { setShareStatus("Couldn’t copy the Readie link."); }
+          }}><Share2 size={17} aria-hidden="true" /><span>Share Readie</span></button>
+          <a href="https://github.com/wmutesa/readie-the-reader/issues/new" target="_blank" rel="noreferrer"><MessageSquarePlus size={17} aria-hidden="true" /><span>Feedback</span></a>
+          <a href="https://github.com/wmutesa/readie-the-reader/blob/main/SUPPORT.md" target="_blank" rel="noreferrer"><Headphones size={17} aria-hidden="true" /><span>Support</span></a>
+          <span className="visually-hidden" role="status">{shareStatus}</span>
+        </div>
       </aside>
       {section !== "Reader" && (
-        <main className="rd-workspace-library">
+        <div className="rd-workspace-destination">
+        {(section !== "Theme" || !activeTopic) && header}
+        {section === "Home" ? <main className="rd-workspace-home-destination">{home}</main>
+          : section === "Theme" && activeTopic ? <ThemeCollection key={activeTopic} db={db} theme={activeTopic} files={themedFiles} records={records} header={header} onOpen={onOpen} onLibrary={() => onSection("Library")} />
+          : <main className="rd-workspace-library">
           <header>
-            <h2>{section === "Library" ? "Your library" : "Saved documents"}</h2>
-            <button className="rd-workspace-archive" type="button" aria-pressed={archive} onClick={() => setArchive(!archive)}><Archive size={16} /> Archive</button>
-            <label className="rd-workspace-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Search library" placeholder="Search titles and tags" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+            <p>Your research</p>
+            <h2>{section === "Saved" ? "Saved documents" : "Library"}</h2>
+            <p>Browse your sources or open a document in the reader.</p>
           </header>
-          {section === "Library" && continuing && recent && !archive && !query.trim() && (
-            <section className="rd-workspace-continue" aria-label="Continue reading">
-              <p>Continue reading</p>
-              <h3>{title(continuing)}</h3>
-              {continuing.pageCount > 0 && <>
-                <progress aria-label="Position in document" value={recent.lastPage} max={continuing.pageCount} />
-                <p>Page {recent.lastPage} of {continuing.pageCount}</p>
-              </>}
-              <button type="button" onClick={() => onOpen(continuing.id)}>Continue reading</button>
-            </section>
-          )}
+          <WorkspaceActions {...sourceActions} />
+          <div className="rd-workspace-library-controls">
+            <h3>Sources</h3>
+            <label className="rd-workspace-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Search library" placeholder="Search titles and tags" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+            <button type="button" className="rd-workspace-archive" aria-pressed={section === "Saved"} onClick={() => onSection(section === "Saved" ? "Library" : "Saved")}><Bookmark size={16} /> Saved</button>
+            <button className="rd-workspace-archive" type="button" aria-pressed={archive} onClick={() => setArchive(!archive)}><Archive size={16} /> Archive</button>
+          </div>
           {visible.length ? (
             <ul className="rd-workspace-docs">
               {visible.map((file) => (
@@ -132,7 +154,11 @@ export function ReadingWorkspace({ db, section, onSection, files, recent, onOpen
               ))}
             </ul>
           ) : <p>{query.trim() ? "No matching documents." : archive ? "No archived documents." : section === "Saved" ? "Bookmarked documents appear here." : "Open a document in Reader to add it to your library."}</p>}
-        </main>
+          {section === "Library" && continuing && recent && !archive && !query.trim() && (
+            <button type="button" className="rd-workspace-resume" onClick={() => onOpen(continuing.id)}>Continue reading · {title(continuing)} · Page {recent.lastPage}</button>
+          )}
+        </main>}
+        </div>
       )}
       {inspected && <ResearchInspector
         key={`${inspected.id}:${inspection?.capture?.[0]?.id ?? ""}`}
